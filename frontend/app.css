@@ -307,3 +307,4 @@ body.publico .ov.zoom{left:auto;right:12px;top:58px}
   body.publico:not(.pub-fechado) .pubtog{left:12px}
 }
 @media (max-width:700px){body.publico .ov.zoom{left:12px;right:auto;top:64px}}
+body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}

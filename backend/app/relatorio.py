@@ -589,7 +589,7 @@ ul.concl li{margin-bottom:6px;text-align:justify}
 
 
 def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha: float = 0.05, formato: str = "laudo",
-          mapa_k: str | None = None, publico: bool = False, correl: str = "pearson", modelo: str = "auto", imagens: str = "todas") -> str:
+          mapa_k: str | None = None, publico: bool = False, correl: str = "pearson", modelo: str = "auto", imagens: str = "todas", so: str = "") -> str:
     ficha = dict(t.ficha or {})
     trts = t.tratamentos or []
     plots = plots_of(t.croqui or {}, trts)
@@ -824,6 +824,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         page("<h2>Resultados</h2><p>Ainda não há voos processados nem avaliações de campo neste ensaio.</p>")
 
     # correlação drone × campo
+    i_cor = len(pages)
     from . import modelos as md
     sp = correl == "spearman"
     rs = "ρ" if sp else "r"
@@ -902,6 +903,12 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
              f'Azul: correlação positiva; vermelho: negativa; quanto mais forte a cor, maior |{rs}|. {e(leg)}.</p>')
         fig_n += 1
 
+    f_cor = len(pages)
+    if so == "correlacoes":  # só as correlações (aba do link do cliente)
+        pages = pages[i_cor:f_cor] or []
+        if not pages:
+            page("<h2>Correlação entre drone e campo</h2><p>Ainda não há avaliações de campo suficientes neste ensaio para calcular as correlações.</p>")
+
     # conclusões (rascunho editável)
     itens = []
     for k in ks:
@@ -922,7 +929,9 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         txt += (f"; houve diferença significativa entre os tratamentos ({'P < 0,0001' if an['P'] < 0.0001 else 'P = ' + num(an['P'], 4)})." if sig
                 else "; não houve diferença significativa entre os tratamentos.")
         itens.append(f"<li contenteditable>{e(txt)}</li>")
-    if itens and publico:
+    if so == "correlacoes":
+        pass
+    elif itens and publico:
         page(f'<h2>Resumo dos resultados</h2><ul class="concl">{"".join(itens)}</ul>'
              f'<p class="nota" style="margin-top:14px">Tratamentos: {e(legenda_trt)}.</p>')
     elif itens:

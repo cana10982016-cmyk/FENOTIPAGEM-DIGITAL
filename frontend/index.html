@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fenotipagem">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 <link rel="stylesheet" href="tema.css?v=29">
 </head>
 <body>
@@ -177,7 +177,7 @@
       </section>
 
       <section data-p="mapa" hidden>
-        <div class="pubhead"><img src="img/logo.png" alt="INOVAAGRO" class="pubLogo"><h2 id="pubTitle"></h2><p class="hint" id="pubSub"></p><a class="btn primary" id="pubRel" href="#" target="_blank" rel="noopener">Ver relatório completo</a></div>
+        <div class="pubhead"><img src="img/logo.png" alt="INOVAAGRO" class="pubLogo"><h2 id="pubTitle"></h2><p class="hint" id="pubSub"></p><div class="pubbtns"><a class="btn primary" id="pubRel" href="#" target="_blank" rel="noopener">Ver relatório completo</a><a class="btn" id="pubCor" href="#" target="_blank" rel="noopener" hidden>Correlações campo × drone</a></div></div>
         <h2 class="nopub">Processar e ver no mapa</h2>
         <details class="proc" id="procBox" open><summary>Processamento</summary>
         <p class="hint">O servidor calcula os índices de cada parcela e de cada célula da grade, em todos os voos.</p>
@@ -282,6 +282,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>

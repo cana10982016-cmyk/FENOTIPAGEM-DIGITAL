@@ -1011,6 +1011,20 @@ def public_report(token: str, s: Session = Depends(get_session)):
     return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
 
 
+@app.get("/p/{token}/correlacoes")
+def public_correl(token: str, s: Session = Depends(get_session)):
+    """Só as correlações drone × campo (dispersões e matriz), para a aba do link do cliente."""
+    from . import relatorio
+    try:
+        t, p = _pub_trial(s, token)
+    except HTTPException:
+        return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    # todas as variáveis disponíveis (drone e campo), para não faltar nenhum par
+    html_ = relatorio.gerar(t, None, p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
+                           correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto", imagens="ultima", so="correlacoes")
+    return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
+
+
 @app.get("/api/p/{token}/ensaio")
 def public_trial(token: str, s: Session = Depends(get_session)):
     t, p = _pub_trial(s, token)

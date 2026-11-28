@@ -1165,6 +1165,7 @@ async function abrirPublico() {
   $("pubTitle").textContent = t.nome || "Ensaio";
   $("pubSub").textContent = [t.cultura, t.variedade, t.local, t.cliente].filter(Boolean).join(" · ");
   $("pubRel").href = `/p/${encodeURIComponent(PUB)}/relatorio`;
+  $("pubCor").href = `/p/${encodeURIComponent(PUB)}/correlacoes`; $("pubCor").hidden = !(t.campo || []).length;
   if (t.publico && t.publico.teste) $("rTest").value = t.publico.teste;
   document.title = (t.nome || "Ensaio") + " · INOVAAGRO";
   loadSatFontes();
