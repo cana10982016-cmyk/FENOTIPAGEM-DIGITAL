@@ -1141,3 +1141,6 @@ $("relForm").onsubmit = async ev => {
     $("relDlg").close();
   } catch (e) { if (w) w.close(); $("relErr").textContent = e.message; }
 };
+
+// instalação como aplicativo (precisa de HTTPS ou localhost)
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });

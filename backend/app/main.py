@@ -1126,6 +1126,10 @@ def export_xlsx(tid: int, alpha: float = 0.1, teste: str = "tukey", _: User = De
 
 # ------------------------------------------------------------------ site
 
+import mimetypes
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
+
 class _Site(StaticFiles):
     """Arquivos do site sempre conferidos com o servidor, para uma atualização aparecer sem Ctrl+F5."""
     async def get_response(self, path, scope):
