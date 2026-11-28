@@ -229,7 +229,54 @@ document.querySelectorAll("#steps a").forEach(b => b.addEventListener("click", e
 
 /* ---------------------------------------------------------------- ensaio */
 const TF = { tNome: "nome", tCliente: "cliente", tLocal: "local", tCultura: "cultura", tVar: "variedade", tObs: "observacoes" };
-function fillTrial() { for (const [k, f] of Object.entries(TF)) $(k).value = S.trial[f] || ""; renderTrts(); }
+function fillTrial() { for (const [k, f] of Object.entries(TF)) $(k).value = S.trial[f] || ""; renderTrts(); renderFicha(); }
+/* ficha do ensaio e clima */
+const FICHA = [["titulo", "Título do relatório", 2], ["responsavel", "Responsável técnico"], ["cidade_emissao", "Cidade de emissão"],
+  ["fazenda", "Fazenda"], ["municipio", "Município / UF"], ["latitude", "Latitude (ex.: -19,30 ou 19°18'S)"], ["longitude", "Longitude (ex.: -48,40)"],
+  ["altitude", "Altitude (m)"], ["solo", "Solo"], ["koppen", "Clima (Köppen)"], ["chuva_anual", "Chuva média anual (mm)"], ["corte", "Corte"],
+  ["espacamento", "Espaçamento (m)"], ["area_parcela", "Área da parcela (m²)"], ["data_instalacao", "Instalação / 1ª aplicação", 0, "date"],
+  ["data_colheita", "Colheita", 0, "date"], ["sigla_dias", "Sigla dos dias (ex.: DA1A, DAP)"], ["producao_anterior", "Produção do corte anterior"],
+  ["aplicacao", "Aplicação (equipamento, condições)", 2]];
+function renderFicha() {
+  const F = S.trial.ficha || (S.trial.ficha = {});
+  let h = "", pend = [];
+  const flush = () => { if (pend.length) { h += `<div class="row2">${pend.join("")}</div>`; pend = []; } };
+  FICHA.forEach(([k, l, w, ty]) => {
+    const f = `<div class="field"><label for="fi_${k}">${esc(l)}</label><input type="${ty || "text"}" id="fi_${k}" data-k="${k}" value="${esc(F[k] || "")}"></div>`;
+    if (w === 2) { flush(); h += f; } else { pend.push(f); if (pend.length === 2) flush(); }
+  });
+  flush(); $("fichaFields").innerHTML = h; renderClima();
+}
+$("fichaFields").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; S.trial.ficha = S.trial.ficha || {}; S.trial.ficha[k] = e.target.value; save(); });
+function renderClima() {
+  const cl = (S.trial.ficha || {}).clima, v = $("climaView");
+  $("climaDel").hidden = !cl;
+  if (!cl || !(cl.dias || []).length) { v.innerHTML = ""; return; }
+  const D = cl.dias, ch = D.reduce((a, x) => a + (+x.chuva || 0), 0), tx = D.filter(x => x.tmax != null), tn = D.filter(x => x.tmin != null);
+  const br = d => d.split("-").reverse().join("/");
+  const M = {}; D.forEach(x => { const m = M[x.d.slice(0, 7)] || (M[x.d.slice(0, 7)] = { c: 0, tx: [], tn: [] }); m.c += +x.chuva || 0; if (x.tmax != null) m.tx.push(x.tmax); if (x.tmin != null) m.tn.push(x.tmin); });
+  const daily = D.length <= 62, pts = daily ? D.map(x => ({ l: br(x.d).slice(0, 5), c: +x.chuva || 0, tx: x.tmax, tn: x.tmin }))
+    : Object.entries(M).sort().map(([m, o]) => ({ l: m.slice(5) + "/" + m.slice(2, 4), c: o.c, tx: o.tx.length ? o.tx.reduce((a, b) => a + b) / o.tx.length : null, tn: o.tn.length ? o.tn.reduce((a, b) => a + b) / o.tn.length : null }));
+  const W = 420, H = 190, L = 34, R = 386, T = 10, B = 170, n = pts.length, bw = (R - L) / n, cm = Math.max(1, ...pts.map(p => p.c)) * 1.15;
+  const ts = pts.flatMap(p => [p.tx, p.tn]).filter(x => x != null), lo = Math.min(...ts) - 2, hi = Math.max(...ts) + 2;
+  const yc = c => B - c / cm * (B - T), yt = t => B - (t - lo) / (hi - lo) * (B - T), st = Math.max(1, Math.ceil(n / 8));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Chuva e temperatura">`;
+  [0, .5, 1].forEach(f => s += `<line class="gl" x1="${L}" x2="${R}" y1="${yc(cm * f)}" y2="${yc(cm * f)}"/><text class="ax" x="${L - 4}" y="${yc(cm * f) + 4}" text-anchor="end">${fmt(cm * f, 0)}</text>` + (ts.length ? `<text class="ax" x="${R + 4}" y="${yc(cm * f) + 4}">${fmt(lo + (hi - lo) * f, 0)}°</text>` : ""));
+  pts.forEach((p, i) => { s += `<rect x="${L + i * bw + bw * .15}" y="${yc(p.c)}" width="${bw * .7}" height="${B - yc(p.c)}" fill="#5b9bd5"><title>${p.l}: ${fmt(p.c, 1)} mm</title></rect>`; if (i % st === 0) s += `<text class="ax" x="${L + (i + .5) * bw}" y="${B + 14}" text-anchor="middle">${p.l}</text>`; });
+  if (ts.length) [["tx", "#dc2626"], ["tn", "#d97706"]].forEach(([k, c]) => s += `<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${pts.map((p, i) => p[k] == null ? "" : `${L + (i + .5) * bw},${yt(p[k])}`).join(" ")}"/>`);
+  s += `</svg><p class="resumo"><span style="color:#5b9bd5">■</span> chuva ${daily ? "diária" : "mensal"} (mm) · <span style="color:#dc2626">━</span> temp. máxima · <span style="color:#d97706">━</span> temp. mínima (°C)</p>`;
+  const tm = tx.length && tn.length ? (tx.reduce((a, x) => a + x.tmax, 0) / tx.length + tn.reduce((a, x) => a + x.tmin, 0) / tn.length) / 2 : null;
+  v.innerHTML = `<p class="resumo">${esc(cl.fonte || "")} · ${br(D[0].d)} a ${br(D[D.length - 1].d)} · chuva ${fmt(ch, 0)} mm${tm != null ? ` · temperatura média ${fmt(tm, 1)} °C` : ""}</p>${s}`;
+}
+async function climaReq(body) {
+  await flushSave();
+  try { const t = await API.post(`/api/ensaios/${S.trial.id}/clima`, body); S.trial.ficha = t.ficha; renderClima(); toast("Clima atualizado"); return true; }
+  catch (e) { toast(e.message); return false; }
+}
+$("climaBuscar").onclick = async () => { $("climaBuscar").disabled = true; $("climaBuscar").textContent = "Buscando…"; await climaReq({ modo: "buscar" }); $("climaBuscar").disabled = false; $("climaBuscar").textContent = "Buscar pelas coordenadas"; };
+$("climaColarBtn").onclick = () => { $("climaColarBox").hidden = !$("climaColarBox").hidden; if (!$("climaColarBox").hidden) $("climaTxt").focus(); };
+$("climaColarOk").onclick = async () => { if (await climaReq({ modo: "colar", texto: $("climaTxt").value })) { $("climaColarBox").hidden = true; $("climaTxt").value = ""; } };
+$("climaDel").onclick = async () => { try { const t = await API.del(`/api/ensaios/${S.trial.id}/clima`); S.trial.ficha = t.ficha; renderClima(); } catch (e) { toast(e.message); } };
 for (const [k, f] of Object.entries(TF)) $(k).addEventListener("input", e => { S.trial[f] = e.target.value; markDone(); save(); });
 function renderTrts() {
   $("trtBody").innerHTML = S.trial.tratamentos.map((t, i) => `<tr>

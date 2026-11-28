@@ -25,7 +25,7 @@ MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "a
 FICHA_ROTULOS = [
     ("cliente", "Empresa requerente"), ("local", "Local"), ("fazenda", "Fazenda"), ("municipio", "Município"),
     ("latitude", "Latitude"), ("longitude", "Longitude"), ("altitude", "Altitude (m)"), ("solo", "Solo"),
-    ("clima", "Clima (Köppen)"), ("chuva_anual", "Pluviosidade média anual (mm)"), ("cultura", "Cultura"),
+    ("koppen", "Clima (Köppen)"), ("chuva_anual", "Pluviosidade média anual (mm)"), ("cultura", "Cultura"),
     ("variedade", "Variedade"), ("corte", "Corte"), ("espacamento", "Espaçamento (m)"), ("area_parcela", "Área da parcela (m²)"),
     ("data_instalacao", "Instalação / 1ª aplicação"), ("data_colheita", "Colheita"), ("producao_anterior", "Produção do corte anterior"),
     ("aplicacao", "Aplicação"), ("responsavel", "Responsável técnico"),
@@ -185,6 +185,51 @@ def svg_linhas(series: list[dict], cols: list[str], k: str, trts: list) -> str:
                    f'<text x="{W - R + 30}" y="{ly - 2}" class="ax">{e(trt_label(s["trt"]))}</text>')
     out.append(f'<text x="14" y="{(H - B + T) / 2:.0f}" class="ax" transform="rotate(-90 14 {(H - B + T) / 2:.0f})" text-anchor="middle">'
                f'{e(nome)}{(" (" + e(un) + ")") if un else ""}</text></svg>')
+    return "".join(out)
+
+
+def svg_clima(cl: dict) -> str:
+    """Chuva em barras (mm) e temperaturas máxima e mínima em linhas (°C), por dia (até 62 dias) ou por mês."""
+    from . import clima as clima_mod
+    dias = (cl or {}).get("dias") or []
+    if not dias:
+        return ""
+    if len(dias) <= 62:
+        pts = [{"lab": dbr(x["d"])[:5], "chuva": x.get("chuva") or 0, "tmax": x.get("tmax"), "tmin": x.get("tmin")} for x in dias]
+        rot = "Chuva diária (mm)"
+    else:
+        pts = [{"lab": f"{MESES[int(m['m'][5:7]) - 1][:3]}/{m['m'][2:4]}", "chuva": m["chuva"], "tmax": m["tmax"], "tmin": m["tmin"]}
+               for m in clima_mod.mensal(cl)]
+        rot = "Chuva mensal (mm)"
+    W, H, L, R, T, B = 640, 280, 50, 590, 20, 236
+    cmax = max([p["chuva"] for p in pts] + [1]) * 1.15
+    ts = [v for p in pts for v in (p["tmax"], p["tmin"]) if isinstance(v, (int, float))]
+    tlo, thi = (min(ts) - 2, max(ts) + 2) if ts else (0, 40)
+    n = len(pts)
+    bw = (R - L) / n
+    yc = lambda v: B - v / cmax * (B - T)  # noqa: E731
+    yt = lambda v: B - (v - tlo) / (thi - tlo) * (B - T)  # noqa: E731
+    out = [f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" aria-label="Clima">']
+    for i in range(5):
+        v = cmax * i / 4
+        out.append(f'<line x1="{L}" x2="{R}" y1="{yc(v):.1f}" y2="{yc(v):.1f}" class="grid"/>'
+                   f'<text x="{L - 6}" y="{yc(v) + 4:.1f}" class="ax" text-anchor="end">{num(v, 0)}</text>'
+                   f'<text x="{R + 6}" y="{yc(v) + 4:.1f}" class="ax">{num(tlo + (thi - tlo) * i / 4, 0)}</text>')
+    step = max(1, n // 12)
+    for i, p in enumerate(pts):
+        x = L + i * bw
+        out.append(f'<rect x="{x + bw * 0.15:.1f}" y="{yc(p["chuva"]):.1f}" width="{bw * 0.7:.1f}" height="{B - yc(p["chuva"]):.1f}" fill="#5b9bd5"/>')
+        if i % step == 0:
+            out.append(f'<text x="{x + bw / 2:.1f}" y="{B + 14}" class="ax" text-anchor="middle">{e(p["lab"])}</text>')
+    for k, cor in (("tmax", "#dc2626"), ("tmin", "#d97706")):
+        xy = [(L + (i + 0.5) * bw, yt(p[k])) for i, p in enumerate(pts) if isinstance(p[k], (int, float))]
+        if xy:
+            out.append(f'<polyline fill="none" stroke="{cor}" stroke-width="2" points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in xy)}"/>')
+    out.append(f'<text x="12" y="{(B + T) / 2:.0f}" class="ax" transform="rotate(-90 12 {(B + T) / 2:.0f})" text-anchor="middle">{rot}</text>'
+               f'<text x="{W - 8}" y="{(B + T) / 2:.0f}" class="ax" transform="rotate(90 {W - 8} {(B + T) / 2:.0f})" text-anchor="middle">Temperatura (°C)</text>'
+               f'<rect x="{L}" y="{H - 16}" width="12" height="8" fill="#5b9bd5"/><text x="{L + 16}" y="{H - 8}" class="ax">Chuva</text>'
+               f'<rect x="{L + 70}" y="{H - 14}" width="12" height="3" fill="#dc2626"/><text x="{L + 86}" y="{H - 8}" class="ax">T. máxima</text>'
+               f'<rect x="{L + 160}" y="{H - 14}" width="12" height="3" fill="#d97706"/><text x="{L + 176}" y="{H - 8}" class="ax">T. mínima</text></svg>')
     return "".join(out)
 
 
@@ -412,6 +457,12 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
             v = dbr(v)
         if v:
             ficha_rows.append((rot, v))
+    from . import clima as clima_mod
+    rc = clima_mod.resumo(ficha.get("clima"))
+    if rc:
+        ficha_rows.append(("Chuva no período (mm)", f"{num(rc['chuva_total'], 0)} ({dbr(rc['inicio'])} a {dbr(rc['fim'])})"))
+        if rc.get("tmed") is not None:
+            ficha_rows.append(("Temperatura média (°C)", f"{num(rc['tmed'], 1)} (máx. {num(rc['tmax_media'], 1)}; mín. {num(rc['tmin_media'], 1)})"))
     ficha_rows.append(("Delineamento", f"{'Blocos ao acaso' if len(blocos) > 1 else 'Inteiramente casualizado'}, "
                                        f"{len(trts)} tratamentos{f' e {len(blocos)} repetições' if len(blocos) > 1 else ''}"
                                        f" ({len([p for p in plots if p.trt])} parcelas)"))
@@ -430,16 +481,30 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
             f"{tnome} a {pct} de probabilidade.")
     body = ['<h2>Ficha do ensaio</h2><table class="ficha"><tbody>' +
             "".join(f"<tr><td>{e(a)}</td><td contenteditable>{e(b)}</td></tr>" for a, b in ficha_rows) + "</tbody></table>"]
-    body.append('<p class="cap"><b>Tabela 1.</b> Tratamentos avaliados.</p><table><thead><tr><th>Trat.</th><th>Produto / dose</th></tr></thead><tbody>' +
-                "".join(f"<tr><td>{e(trt_label(x))}{'. Testemunha' if x.get('ctrl') else ''}</td><td style='text-align:left' contenteditable>{e(x.get('nome'))}</td></tr>" for x in trts) +
-                "</tbody></table>")
     if slides:
         page("".join(body))
         body = []
-    body.append(f'<h2 style="margin-top:14px">Metodologia</h2><p contenteditable>{e(met)}</p>')
+    body.append('<p class="cap"><b>Tabela 1.</b> Tratamentos avaliados.</p><table><thead><tr><th>Trat.</th><th>Produto / dose</th></tr></thead><tbody>' +
+                "".join(f"<tr><td>{e(trt_label(x))}{'. Testemunha' if x.get('ctrl') else ''}</td><td style='text-align:left' contenteditable>{e(x.get('nome'))}</td></tr>" for x in trts) +
+                "</tbody></table>")
+    page("".join(body))
+    body = [f'<h2>Metodologia</h2><p contenteditable>{e(met)}</p>']
     if datas:
         body.append('<p class="cap"><b>Tabela 2.</b> Épocas de avaliação.</p><table><thead><tr><th>Data</th><th>Época</th><th>Avaliação</th></tr></thead>'
                     f"<tbody>{tab_ep}</tbody></table>")
+    fig_n = 1
+    cl = ficha.get("clima")
+    gc = svg_clima(cl) if cl else ""
+    if gc:
+        fonte = cl.get("fonte") or ""
+        fig_clima = (f'<h2 style="margin-top:14px">Dados climáticos</h2><p class="cap"><b>Figura {fig_n}.</b> Chuva e temperaturas máxima e mínima ao longo do '
+                     f'estudo. Fonte: {e(fonte)}.</p>{gc}')
+        fig_n += 1
+        if slides:
+            page("".join(body))
+            body = [fig_clima]
+        else:
+            body.append(fig_clima)
     page("".join(body))
 
     # mapa
@@ -450,13 +515,14 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         m1 = svg_mapa(t, ult["voo"], None, None)
         m2 = svg_mapa(t, ult["voo"], mk, ult["vals"]) if mk else ""
         if m1:
-            page(f'<h2>Área experimental</h2><p class="cap"><b>Figura 1.</b> Ortomosaico de {e(dbr(ult["data"]) or ult["rotulo"])} com as parcelas do croqui.</p>{m1}'
-                 + ("" if slides or not m2 else f'<p class="cap"><b>Figura 2.</b> {e(var_info(mk)[0])} por parcela no mesmo voo.</p>{m2}'))
+            page(f'<h2>Área experimental</h2><p class="cap"><b>Figura {fig_n}.</b> Ortomosaico de {e(dbr(ult["data"]) or ult["rotulo"])} com as parcelas do croqui.</p>{m1}'
+                 + ("" if slides or not m2 else f'<p class="cap"><b>Figura {fig_n + 1}.</b> {e(var_info(mk)[0])} por parcela no mesmo voo.</p>{m2}'))
             if slides and m2:
                 page(f'<h2>{e(var_info(mk)[0])} por parcela</h2>{m2}')
+            fig_n += 2 if m2 else 1
 
     # resultados
-    tab_n, fig_n = 3, 3
+    tab_n = 3
     multi = [k for k in ks if len(analises.get(k, [])) > 1]
     unica = [k for k in ks if len(analises.get(k, [])) == 1]
     blocos_res: list[tuple[str, float]] = []

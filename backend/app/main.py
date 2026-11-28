@@ -672,6 +672,33 @@ def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), 
     return stats._clean({"fonte_x": lx, "fonte_y": ly, "nivel": nivel, "vx": vx, "vy": vy, "matriz": matriz, "detalhe": det})
 
 
+class ClimaIn(BaseModel):
+    modo: str = "buscar"  # buscar (pelas coordenadas) | colar (tabela da estação)
+    texto: str = ""
+
+
+@app.post("/api/ensaios/{tid}/clima")
+def trial_climate(tid: int, body: ClimaIn, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    from . import clima
+    t = get_trial(s, tid)
+    try:
+        cl = clima.colar(body.texto) if body.modo == "colar" else clima.buscar(t)
+    except clima.ClimaError as e:
+        raise HTTPException(400, str(e))
+    t.ficha = {**(t.ficha or {}), "clima": cl}
+    t.atualizado_em = datetime.now(timezone.utc)
+    s.commit()
+    return trial_out(t)
+
+
+@app.delete("/api/ensaios/{tid}/clima")
+def trial_climate_delete(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    t = get_trial(s, tid)
+    t.ficha = {k: v for k, v in (t.ficha or {}).items() if k != "clima"}
+    s.commit()
+    return trial_out(t)
+
+
 @app.get("/api/ensaios/{tid}/relatorio/opcoes")
 def report_options(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
     from . import relatorio

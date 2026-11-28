@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 
@@ -101,6 +101,15 @@
           <div class="field"><label for="tVar">Variedade</label><input type="text" id="tVar"></div>
         </div>
         <div class="field"><label for="tObs">Observações (solo, corte, aplicação…)</label><textarea id="tObs" style="font-family:var(--f-body);font-size:13px;min-height:60px"></textarea></div>
+        <details class="ficha" id="fichaBox"><summary>Ficha do ensaio (para o relatório)</summary>
+          <p class="hint">Aparece na ficha e na capa do relatório. A data de instalação conta os dias das avaliações (ex.: 60 DA1A).</p>
+          <div id="fichaFields"></div>
+          <h4 style="margin:12px 0 4px">Clima durante o ensaio</h4>
+          <p class="hint" style="margin-top:0">Chuva e temperatura diárias pela latitude e longitude (Open-Meteo, gratuito) ou coladas da estação da fazenda.</p>
+          <div class="btns" style="margin:0 0 8px"><button class="btn" id="climaBuscar" type="button">Buscar pelas coordenadas</button><button class="btn" id="climaColarBtn" type="button">Colar da estação</button><button class="btn" id="climaDel" type="button" hidden>Remover</button></div>
+          <div id="climaColarBox" hidden><textarea id="climaTxt" placeholder="data;chuva (mm);T. máx;T. mín;UR (%)" style="width:100%;min-height:90px;font-family:var(--f-mono, monospace);font-size:12px"></textarea><div class="btns" style="margin:6px 0"><button class="btn primary" id="climaColarOk" type="button">Usar estes dados</button></div></div>
+          <div id="climaView"></div>
+        </details>
         <h3>Tratamentos</h3>
         <table class="ed"><thead><tr><th>Nº</th><th>Sigla</th><th>Produto / dose</th><th title="Controle">Ctrl</th><th></th></tr></thead><tbody id="trtBody"></tbody></table>
         <div class="btns"><button class="btn" id="addTrt">+ Tratamento</button></div>
@@ -239,6 +248,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

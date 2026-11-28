@@ -1,0 +1,165 @@
+"""Dados de clima do ensaio: chuva e temperatura diárias pelas coordenadas (Open-Meteo, gratuito e sem chave)
+ou colados da estação meteorológica da fazenda. Ficam guardados na ficha do ensaio (ficha["clima"])."""
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, timedelta
+
+import requests
+
+API = "https://archive-api.open-meteo.com/v1/archive"
+
+
+class ClimaError(Exception):
+    pass
+
+
+def coord(txt) -> float | None:
+    """-19.30 · -19,30 · 21°15'05.53''S · 47 38 19 W"""
+    if txt is None:
+        return None
+    if isinstance(txt, (int, float)):
+        return float(txt)
+    s = str(txt).strip().upper().replace(",", ".")
+    if not s:
+        return None
+    neg = s.startswith("-") or s.endswith(("S", "W", "O"))
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", s)]
+    if not nums:
+        return None
+    v = nums[0] + (nums[1] / 60 if len(nums) > 1 else 0) + (nums[2] / 3600 if len(nums) > 2 else 0)
+    return -v if neg else v
+
+
+def ponto(t) -> tuple[float, float] | None:
+    """(lat, lon) da ficha; senão o centro do croqui georreferenciado."""
+    f = t.ficha or {}
+    lat, lon = coord(f.get("latitude")), coord(f.get("longitude"))
+    if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
+        return lat, lon
+    cq = t.croqui or {}
+    if cq.get("kind") == "lonlat" and cq.get("corners") and len(cq["corners"]) == 4:
+        return sum(c[1] for c in cq["corners"]) / 4, sum(c[0] for c in cq["corners"]) / 4
+    return None
+
+
+def _d(s) -> date | None:
+    try:
+        return datetime.strptime(str(s or "")[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def periodo(t, hoje: date | None = None) -> tuple[date, date]:
+    """Da instalação (ou do primeiro voo/avaliação) até a colheita (ou hoje). O arquivo tem uns 5 dias de atraso."""
+    hoje = hoje or date.today()
+    f = t.ficha or {}
+    datas = [_d(v.data_voo) for v in t.voos] + [_d(a.get("data")) for a in (t.campo or [])]
+    datas = [d for d in datas if d]
+    ini = _d(f.get("data_instalacao")) or (min(datas) - timedelta(days=30) if datas else hoje - timedelta(days=365))
+    fim = _d(f.get("data_colheita")) or (max(datas) if datas else hoje)
+    fim = min(max(fim, max(datas) if datas else fim), hoje - timedelta(days=6))
+    if fim < ini:
+        raise ClimaError("O período do ensaio ainda não tem dados de clima (o arquivo atrasa uns 5 dias).")
+    return ini, fim
+
+
+def buscar(t) -> dict:
+    p = ponto(t)
+    if not p:
+        raise ClimaError("Preencha a latitude e a longitude na ficha (ou marque o croqui num ortomosaico georreferenciado).")
+    ini, fim = periodo(t)
+    params = {"latitude": round(p[0], 4), "longitude": round(p[1], 4), "start_date": ini.isoformat(), "end_date": fim.isoformat(),
+              "daily": "precipitation_sum,temperature_2m_max,temperature_2m_min,relative_humidity_2m_mean", "timezone": "America/Sao_Paulo"}
+    try:
+        r = requests.get(API, params=params, timeout=40)
+    except requests.RequestException as e:
+        raise ClimaError(f"Sem acesso ao serviço de clima ({type(e).__name__}). Confira a internet do computador.") from e
+    try:
+        d = r.json()
+    except ValueError:
+        d = {}
+    if r.status_code >= 400 or d.get("error"):
+        raise ClimaError(f"O serviço de clima recusou o pedido: {d.get('reason') or r.status_code}.")
+    dd = d.get("daily") or {}
+    dias = [{"d": x, "chuva": c, "tmax": a, "tmin": b, "ur": u} for x, c, a, b, u in
+            zip(dd.get("time", []), dd.get("precipitation_sum", []), dd.get("temperature_2m_max", []),
+                dd.get("temperature_2m_min", []), dd.get("relative_humidity_2m_mean", []))]
+    if not dias:
+        raise ClimaError("O serviço de clima não devolveu dados para este período.")
+    return {"fonte": "Open-Meteo (ERA5)", "lat": round(p[0], 4), "lon": round(p[1], 4), "dias": dias}
+
+
+def _num(s: str) -> float | None:
+    s = (s or "").strip().replace(",", ".")
+    try:
+        return float(s) if s else None
+    except ValueError:
+        return None
+
+
+def _data_txt(s: str) -> str | None:
+    s = s.strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(s, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            pass
+    return None
+
+
+def colar(txt: str) -> dict:
+    """Tabela colada do Excel: data, chuva (mm), temp. máxima, temp. mínima e umidade (%), nessa ordem ou com cabeçalho."""
+    linhas = [re.split(r"\t|;", ln) for ln in (txt or "").splitlines() if ln.strip()]
+    if not linhas:
+        raise ClimaError("Cole as linhas da planilha de clima.")
+    ordem = ["d", "chuva", "tmax", "tmin", "ur"]
+    if not _data_txt(linhas[0][0]):
+        nomes = []
+        for h in linhas[0]:
+            h = h.strip().lower()
+            nomes.append("d" if "data" in h or h == "dia" else "chuva" if ("chuva" in h or "precip" in h or h == "mm") else
+                         "tmax" if ("máx" in h or "max" in h) else "tmin" if ("mín" in h or "min" in h) else
+                         "ur" if ("umid" in h or h.startswith("ur")) else "")
+        if "d" in nomes:
+            ordem = nomes
+        linhas = linhas[1:]
+    dias = []
+    for ln in linhas:
+        row = dict(zip(ordem, ln))
+        d = _data_txt(row.get("d", ""))
+        if not d:
+            continue
+        dias.append({"d": d, **{k: _num(row.get(k, "")) for k in ("chuva", "tmax", "tmin", "ur")}})
+    if not dias:
+        raise ClimaError("Não encontrei datas na tabela colada (use dd/mm/aaaa na primeira coluna).")
+    dias.sort(key=lambda x: x["d"])
+    return {"fonte": "Estação da área", "dias": dias}
+
+
+def resumo(cl: dict | None) -> dict | None:
+    dias = (cl or {}).get("dias") or []
+    if not dias:
+        return None
+    ch = [x["chuva"] for x in dias if isinstance(x.get("chuva"), (int, float))]
+    tx = [x["tmax"] for x in dias if isinstance(x.get("tmax"), (int, float))]
+    tn = [x["tmin"] for x in dias if isinstance(x.get("tmin"), (int, float))]
+    return {"inicio": dias[0]["d"], "fim": dias[-1]["d"], "chuva_total": sum(ch) if ch else None,
+            "dias_chuva": sum(1 for c in ch if c >= 1), "tmax_media": sum(tx) / len(tx) if tx else None,
+            "tmin_media": sum(tn) / len(tn) if tn else None, "tmed": (sum(tx) / len(tx) + sum(tn) / len(tn)) / 2 if tx and tn else None}
+
+
+def mensal(cl: dict | None) -> list[dict]:
+    """Chuva somada e temperaturas médias por mês (para o gráfico)."""
+    meses: dict[str, dict] = {}
+    for x in (cl or {}).get("dias") or []:
+        m = meses.setdefault(x["d"][:7], {"m": x["d"][:7], "chuva": 0.0, "tmax": [], "tmin": [], "ur": []})
+        if isinstance(x.get("chuva"), (int, float)):
+            m["chuva"] += x["chuva"]
+        for k in ("tmax", "tmin", "ur"):
+            if isinstance(x.get(k), (int, float)):
+                m[k].append(x[k])
+    out = []
+    for m in meses.values():
+        out.append({"m": m["m"], "chuva": m["chuva"], **{k: (sum(m[k]) / len(m[k]) if m[k] else None) for k in ("tmax", "tmin", "ur")}})
+    return sorted(out, key=lambda x: x["m"])
