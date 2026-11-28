@@ -244,3 +244,12 @@ def test_fundo_google_pelo_servidor(client, monkeypatch):
     assert client.get("/api/fundo/google/18/1/1?k=errado").status_code == 401
     assert client.get(f"/api/fundo/google/credito?k={k}&zoom=18").json()["texto"] == "Imagens ©2025 Airbus"
     assert sum("createSession" in c for c in chamadas) == 1  # a sessão do Google é reaproveitada
+
+
+def test_caminhos_de_outro_computador(client):
+    from app import config, main
+    (config.UPLOAD_DIR / "9_abc.tif").write_bytes(b"x")
+    assert main._local_path(r"C:\Users\inova\fenotipagem-digital\dados\voos\9_abc.tif") == str(config.UPLOAD_DIR / "9_abc.tif")
+    assert main._local_path("/dados/voos/9_abc.tif") == str(config.UPLOAD_DIR / "9_abc.tif")
+    assert main._local_path(r"C:\x\voos\nao_existe.tif") == r"C:\x\voos\nao_existe.tif"
+    assert main._local_path("") == ""

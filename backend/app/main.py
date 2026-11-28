@@ -51,6 +51,32 @@ def _fix_bad_dates(s: Session) -> None:
     s.commit()
 
 
+def _local_path(p: str) -> str:
+    """Caminho gravado em outro computador (ex.: C:\\...\\dados\\voos\\x.tif) -> o mesmo arquivo na pasta de dados daqui."""
+    if not p or Path(p).exists():
+        return p
+    parts = [x for x in re.split(r"[\\/]", p) if x]
+    if len(parts) >= 2:
+        cand = config.DATA_DIR / parts[-2] / parts[-1]
+        if cand.exists() or Path(str(cand).removesuffix(ORIG)).exists():
+            return str(cand)
+    return p
+
+
+def _fix_paths(s: Session) -> None:
+    """Depois de mudar o sistema de computador (ex.: do PC para o servidor), acerta os caminhos dos arquivos."""
+    n = 0
+    for f in s.scalars(select(Flight)):
+        for k in ("caminho", "previa", "dsm_caminho"):
+            v = getattr(f, k) or ""
+            nv = _local_path(v)
+            if nv != v:
+                setattr(f, k, nv); n += 1
+    if n:
+        log.info("caminhos de %d arquivos acertados para a pasta %s", n, config.DATA_DIR)
+    s.commit()
+
+
 def _sem_senha(msg: str) -> str:
     return re.sub(r"(://[^:/@\s]+:)[^@\s]+@", r"\1***@", msg)[:500]
 
@@ -68,6 +94,8 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as s:
         bootstrap_admin(s)
         _fix_bad_dates(s)
+        if config.PERMITIR_ENVIO:
+            _fix_paths(s)
         if config.PERMITIR_ENVIO:
             # voos que estavam no meio do processamento quando o servidor parou
             for f in s.scalars(select(Flight).where(Flight.status.in_(["preparando", "calculando"]))):

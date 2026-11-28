@@ -1,0 +1,24 @@
+# Sistema completo num servidor (ex.: Hetzner), com HTTPS automático pelo Caddy.
+# Instalado pelo instalar.sh; os dados ficam em /opt/fenotipagem/dados e a configuração em /opt/fenotipagem/.env
+services:
+  app:
+    build: ../..
+    env_file: /opt/fenotipagem/.env
+    environment:
+      DATA_DIR: /dados
+      FRONTEND_DIR: /app/frontend
+      PERMITIR_ENVIO: "true"
+    volumes: ["/opt/fenotipagem/dados:/dados"]
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMINIO: ${DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+    restart: unless-stopped
+volumes:
+  caddy_data:
