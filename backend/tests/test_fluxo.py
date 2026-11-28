@@ -253,3 +253,12 @@ def test_caminhos_de_outro_computador(client):
     assert main._local_path("/dados/voos/9_abc.tif") == str(config.UPLOAD_DIR / "9_abc.tif")
     assert main._local_path(r"C:\x\voos\nao_existe.tif") == r"C:\x\voos\nao_existe.tif"
     assert main._local_path("") == ""
+
+
+def test_copia_do_banco(client):
+    import gzip, json
+    from app import copia
+    out = copia.fazer()
+    d = json.load(gzip.open(out, "rt", encoding="utf-8"))
+    assert {"usuarios", "ensaios", "voos"} <= set(d["tabelas"])
+    assert any(u["email"] == "admin@teste.com" for u in d["tabelas"]["usuarios"])

@@ -54,6 +54,9 @@ def ensure_dirs() -> None:
     for d in (DATA_DIR, UPLOAD_DIR, PREVIEW_DIR, FOTOS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
+# cópia diária do banco em DATA_DIR/backup (ligada no servidor online)
+COPIA_DIARIA = _env("COPIA_DIARIA", "false").lower() in ("1", "true", "sim")
+
 # fundo de satélite mais recente (opcional): token público do Mapbox (pk...), criado pelo dono do sistema
 MAPBOX_TOKEN = _env("MAPBOX_TOKEN", "")
 # ou Google Map Tiles API (satélite): chave do Google Cloud; fica só no servidor, os ladrilhos passam por ele

@@ -105,6 +105,9 @@ async def lifespan(app: FastAPI):
     if config.PERMITIR_ENVIO:
         from . import odm
         odm.start_worker(_prepare)
+        if config.COPIA_DIARIA:
+            from . import copia
+            copia.iniciar()
     yield
 
 

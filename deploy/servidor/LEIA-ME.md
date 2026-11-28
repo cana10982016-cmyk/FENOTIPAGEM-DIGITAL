@@ -7,4 +7,4 @@ Sistema completo online: envio de ortomosaicos, processamento, mapa e relatório
 - Arquivos (ortomosaicos, prévias) em `/opt/fenotipagem/dados` (pastas `voos`, `previas`, `fotos`). Ao copiar a pasta `dados` do PC para lá, o sistema acerta sozinho os caminhos gravados no banco.
 - Endereço: `https://<ip-com-traços>.sslip.io`, ou um domínio próprio com `DOMINIO=meu.dominio` em `deploy/servidor/.env` (o DNS precisa apontar para o IP).
 - Atualizar: `/opt/fenotipagem/atualizar.sh`
-- Backup: `backup.sh` roda todo dia às 3h (cron) e guarda uma cópia do banco em `/opt/fenotipagem/backup` (últimas 30). Os arquivos e essas cópias ficam protegidos pelos backups automáticos da Hetzner (ativar no painel do servidor).
+- Backup: o próprio sistema copia o banco todo dia às 3h para `/opt/fenotipagem/dados/backup` (últimas 30, `COPIA_DIARIA=true`). Os arquivos e essas cópias ficam protegidos pelos backups automáticos da Hetzner. `backup.sh` faz um pg_dump avulso, se precisar.

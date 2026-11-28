@@ -24,7 +24,5 @@ set -e
 cd /opt/fenotipagem/app && git pull --ff-only && cd deploy/servidor && docker compose up -d --build
 EOS
 chmod +x $B/atualizar.sh
-# cópia diária do banco às 3h (horário do servidor)
-echo "0 3 * * * root $B/app/deploy/servidor/backup.sh >> /var/log/fenotipagem-backup.log 2>&1" > /etc/cron.d/fenotipagem-backup
 cd $B/app/deploy/servidor && docker compose up -d --build
 echo "PRONTO https://$DOMINIO"
