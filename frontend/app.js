@@ -1065,12 +1065,12 @@ $("expRel").onclick = async () => {
     const dr = o.disponiveis.filter(v => v.origem === "drone");
     $("relMapa").innerHTML = '<option value="">Automático</option>' + dr.map(v => `<option value="${esc(v.k)}">${esc(v.nome)}</option>`).join("");
     const pl = (await API.get(`/api/ensaios/${S.trial.id}/publico`)).link; renderPub(pl);
-    if (pl) { if (pl.vars) $("relVars").querySelectorAll("input").forEach(x => x.checked = pl.vars.includes(x.value)); if (pl.teste) $("relTest").value = pl.teste; if (pl.alpha) $("relAlpha").value = String(pl.alpha); if (pl.mapa) $("relMapa").value = pl.mapa; if (pl.correl) $("relCorrel").value = pl.correl; if (pl.modelo) $("relModelo").value = pl.modelo; }
+    if (pl) { if (pl.vars) $("relVars").querySelectorAll("input").forEach(x => x.checked = pl.vars.includes(x.value)); if (pl.teste) $("relTest").value = pl.teste; if (pl.alpha) $("relAlpha").value = String(pl.alpha); if (pl.mapa) $("relMapa").value = pl.mapa; if (pl.correl) $("relCorrel").value = pl.correl; if (pl.modelo) $("relModelo").value = pl.modelo; if (pl.imagens) $("relImgs").value = pl.imagens; }
   } catch (e) { $("relErr").textContent = e.message; }
 };
 $("relCancel").onclick = () => $("relDlg").close();
 function relOpts() {
-  return { vars: [...$("relVars").querySelectorAll("input:checked")].map(x => x.value), teste: $("relTest").value, alpha: +$("relAlpha").value, mapa: $("relMapa").value || null, correl: $("relCorrel").value, modelo: $("relModelo").value };
+  return { vars: [...$("relVars").querySelectorAll("input:checked")].map(x => x.value), teste: $("relTest").value, alpha: +$("relAlpha").value, mapa: $("relMapa").value || null, correl: $("relCorrel").value, modelo: $("relModelo").value, imagens: $("relImgs").value };
 }
 function pubUrl(l) { return l.url || (location.origin + l.caminho); }
 function renderPub(l) {
@@ -1094,6 +1094,7 @@ $("relForm").onsubmit = async ev => {
   if (!ks.length) { $("relErr").textContent = "Escolha pelo menos uma variável."; return; }
   const q = new URLSearchParams({ teste: $("relTest").value, alpha: $("relAlpha").value, formato: $("relFmt").value, correl: $("relCorrel").value, modelo: $("relModelo").value });
   if ($("relMapa").value) q.set("mapa", $("relMapa").value);
+  q.set("imagens", $("relImgs").value);
   ks.forEach(k => q.append("vars", k));
   const w = window.open("", "_blank");
   if (w) w.document.write("<p style='font:16px sans-serif;padding:24px'>Gerando o relatório…</p>");

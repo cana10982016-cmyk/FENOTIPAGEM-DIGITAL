@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 </head>
 <body>
 
@@ -255,6 +255,7 @@
       <div class="field"><label for="relTest">Teste</label><select id="relTest"><option value="scottknott" selected>Scott-Knott</option><option value="tukey">Tukey</option><option value="duncan">Duncan</option><option value="snk">SNK</option><option value="dms">DMS (t)</option><option value="bonferroni">Bonferroni</option><option value="dunnett">Dunnett</option></select></div>
       <div class="field"><label for="relAlpha">Significância</label><select id="relAlpha"><option value="0.05" selected>5%</option><option value="0.1">10%</option></select></div>
       <div class="field"><label for="relMapa">Mapa colorido por</label><select id="relMapa"></select></div>
+      <div class="field"><label for="relImgs">Imagens do drone</label><select id="relImgs"><option value="todas">Todos os voos, com a evolução</option><option value="ultima">Só o último voo</option></select></div>
       <div class="field"><label for="relCorrel">Correlação</label><select id="relCorrel"><option value="pearson">Pearson (r)</option><option value="spearman">Spearman (ρ)</option></select></div>
       <div class="field"><label for="relModelo">Regressão</label><select id="relModelo"><option value="auto">Automático (menor AIC)</option><option value="linear">Linear</option><option value="quadratico">Quadrático</option><option value="exponencial">Exponencial</option><option value="logaritmico">Logarítmico</option><option value="potencia">Potência</option></select></div>
     </div>
@@ -270,6 +271,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

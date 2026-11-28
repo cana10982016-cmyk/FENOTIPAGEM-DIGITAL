@@ -831,6 +831,7 @@ class PublicoIn(BaseModel):
     mapa: str | None = None
     correl: str = "pearson"
     modelo: str = "auto"
+    imagens: str = "todas"
 
 
 def _link(t: Trial) -> dict | None:
@@ -852,7 +853,7 @@ def public_link_create(tid: int, body: PublicoIn, _: User = Depends(current_user
     t = get_trial(s, tid)
     old = (t.ficha or {}).get("publico") or {}
     t.ficha = {**(t.ficha or {}), "publico": {"token": old.get("token") or _sec.token_urlsafe(18), "vars": body.vars, "teste": body.teste,
-                                              "alpha": body.alpha, "mapa": body.mapa, "correl": body.correl, "modelo": body.modelo,
+                                              "alpha": body.alpha, "mapa": body.mapa, "correl": body.correl, "modelo": body.modelo, "imagens": body.imagens,
                                               "criado_em": old.get("criado_em") or datetime.now(timezone.utc).isoformat()}}
     s.commit()
     return {"link": _link(t), "ficha": t.ficha}
@@ -876,7 +877,8 @@ def public_report(token: str, s: Session = Depends(get_session)):
         p = (t.ficha or {}).get("publico") or {}
         if p.get("token") and secrets_eq(p["token"], token):
             html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
-                                   correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto")
+                                   correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto",
+                                   imagens=p.get("imagens") or "todas")
             return Response(html_, media_type="text/html; charset=utf-8",
                             headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
     return Response("<!doctype html><meta charset=utf-8><title>Link desativado</title><p style='font:16px sans-serif;padding:24px'>"
@@ -899,11 +901,11 @@ def report_options(tid: int, _: User = Depends(current_user), s: Session = Depen
 
 @app.get("/api/ensaios/{tid}/relatorio.html")
 def report_html(tid: int, vars: list[str] | None = Query(None), teste: str = "scottknott", alpha: float = Query(0.05, gt=0, lt=1),
-                formato: str = "laudo", mapa: str | None = None, correl: str = "pearson", modelo: str = "auto",
+                formato: str = "laudo", mapa: str | None = None, correl: str = "pearson", modelo: str = "auto", imagens: str = "todas",
                 _: User = Depends(current_user), s: Session = Depends(get_session)):
     from . import relatorio
     t = get_trial(s, tid)
-    return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo), media_type="text/html; charset=utf-8")
+    return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo, imagens=imagens), media_type="text/html; charset=utf-8")
 
 
 @app.get("/api/ensaios/{tid}/parcelas.geojson")

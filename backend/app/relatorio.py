@@ -273,8 +273,8 @@ def _previa_b64(f) -> tuple[str, int, int] | None:
     return base64.b64encode(buf.getvalue()).decode(), bg.width, bg.height
 
 
-def svg_mapa(t, f, k: str | None, vals: dict | None) -> str:
-    """Ortomosaico com as parcelas. Com k, pinta cada parcela pelo valor do índice."""
+def svg_mapa(t, f, k: str | None, vals: dict | None, rng: tuple[float, float] | None = None, escala: bool = True) -> str:
+    """Ortomosaico com as parcelas. Com k, pinta cada parcela pelo valor do índice (rng: mesma escala em vários voos)."""
     cq = t.croqui or {}
     if not (cq.get("corners") and len(cq["corners"]) == 4 and cq.get("rows") and cq.get("cols")):
         return ""
@@ -292,7 +292,7 @@ def svg_mapa(t, f, k: str | None, vals: dict | None) -> str:
         P = lambda p: (p[0] * W, p[1] * H)  # noqa: E731
     plots = plots_of(cq, t.tratamentos or [])
     vv = [vals[p.id][k] for p in plots if vals and k and isinstance((vals.get(p.id) or {}).get(k), (int, float))]
-    lo, hi = (min(vv), max(vv)) if vv else (0, 1)
+    lo, hi = rng if rng else ((min(vv), max(vv)) if vv else (0, 1))
     idx = {str(x.get("code")): i for i, x in enumerate(t.tratamentos or [])}
     out = [f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" class="mapa"><image href="data:image/jpeg;base64,{b64}" width="{W}" height="{H}"/>']
     for p in plots:
@@ -317,7 +317,7 @@ def svg_mapa(t, f, k: str | None, vals: dict | None) -> str:
         out.append(f'<polygon points="{pts}" fill="{fill}" stroke="#fff" stroke-width="{max(1, W / 600):.1f}"/>'
                    f'<text x="{cx:.1f}" y="{cy + size / 3:.1f}" font-size="{size:.0f}" class="plab" text-anchor="middle">{e(label)}</text>')
     out.append("</svg>")
-    if k and vv:
+    if k and vv and escala:
         nome, un, casas, _ = var_info(k)
         out.append(f'<div class="escala"><span>{num(lo, casas)}</span><i></i><span>{num(hi, casas)}</span> {e(nome)}{(" (" + e(un) + ")") if un else ""}</div>')
     return "".join(out)
@@ -559,6 +559,9 @@ table.modelos{font-size:8.5pt}
 table.modelos td:nth-child(3){text-align:left}
 table.modelos tr.esc td{font-weight:700;background:#eef6f0}
 .mapa{max-width:100%;max-height:112mm;width:auto;height:auto;display:block;margin:4px auto}
+.prancha{display:grid;grid-template-columns:1fr 1fr;gap:4mm 6mm;margin-top:4px}.prancha figure{margin:0}.prancha .mapa{max-height:66mm}
+.prancha figcaption{text-align:center;font-size:9.5pt;font-weight:600;margin-top:1mm}
+.slides .prancha .mapa{max-height:62mm}
 .plab{fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px}
 .escala{display:flex;align-items:center;gap:8px;font-size:8.5pt;color:var(--cinza)}
 .escala i{display:inline-block;width:120px;height:10px;background:linear-gradient(90deg,#dc3c32,#dcc832,#1ec832);border-radius:2px}
@@ -586,7 +589,7 @@ ul.concl li{margin-bottom:6px;text-align:justify}
 
 
 def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha: float = 0.05, formato: str = "laudo",
-          mapa_k: str | None = None, publico: bool = False, correl: str = "pearson", modelo: str = "auto") -> str:
+          mapa_k: str | None = None, publico: bool = False, correl: str = "pearson", modelo: str = "auto", imagens: str = "todas") -> str:
     ficha = dict(t.ficha or {})
     trts = t.tratamentos or []
     plots = plots_of(t.croqui or {}, trts)
@@ -690,19 +693,41 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
             body.append(fig_clima)
     page("".join(body))
 
-    # mapa
+    # imagens do drone: ortomosaico e índice de cada voo (ou só do último) e, com 2 ou mais voos, a evolução na mesma escala
     voos = [s for s in srcs if s["tipo"] == "drone"]
     if voos:
+        sel = voos[-1:] if imagens == "ultima" else voos
         ult = voos[-1]
         mk = mapa_k if mapa_k and tem_var(ult, mapa_k) else next((k for k in ("CC", "NDVI", "ALT") if tem_var(ult, k) and k in ks), None)
-        m1 = svg_mapa(t, ult["voo"], None, None)
-        m2 = svg_mapa(t, ult["voo"], mk, ult["vals"]) if mk else ""
-        if m1:
-            page(f'<h2>Área experimental</h2><p class="cap"><b>Figura {fig_n}.</b> Ortomosaico de {e(dbr(ult["data"]) or ult["rotulo"])} com as parcelas do croqui.</p>{m1}'
-                 + ("" if slides or not m2 else f'<p class="cap"><b>Figura {fig_n + 1}.</b> {e(var_info(mk)[0])} por parcela no mesmo voo.</p>{m2}'))
+        quando = lambda v: dbr(v["data"]) + (f' ({v["col"]})' if v["col"] != dbr(v["data"]) else "") if v["data"] else v["col"]  # noqa: E731
+        nimg = 0
+        for i, v in enumerate(sel):
+            m1 = svg_mapa(t, v["voo"], None, None)
+            m2 = svg_mapa(t, v["voo"], mk, v["vals"]) if mk and tem_var(v, mk) else ""
+            if not m1:
+                continue
+            nimg += 1
+            tit = "Área experimental" if nimg == 1 else f"Imagens do drone: {e(quando(v))}"
+            page(f'<h2>{tit}</h2><p class="cap"><b>Figura {fig_n}.</b> Ortomosaico de {e(quando(v))} com as parcelas do croqui.</p>{m1}'
+                 + ("" if slides or not m2 else f'<p class="cap"><b>Figura {fig_n + 1}.</b> {e(var_info(mk)[0])} por parcela no voo de {e(quando(v))}.</p>{m2}'))
             if slides and m2:
-                page(f'<h2>{e(var_info(mk)[0])} por parcela</h2>{m2}')
+                page(f'<h2>{e(var_info(mk)[0])} por parcela: {e(quando(v))}</h2>{m2}')
             fig_n += 2 if m2 else 1
+        com = [v for v in sel if mk and tem_var(v, mk)]
+        if mk and len(com) >= 2:
+            vv = [x[mk] for v in com for x in v["vals"].values() if isinstance(x.get(mk), (int, float))]
+            rng = (min(vv), max(vv)) if vv else None
+            nome, un, casas, _ = var_info(mk)
+            por = 4 if slides else 6
+            for j in range(0, len(com), por):
+                grupo = com[j:j + por]
+                cel = "".join(f'<figure>{svg_mapa(t, v["voo"], mk, v["vals"], rng, escala=False)}<figcaption>{e(quando(v))}</figcaption></figure>' for v in grupo)
+                esc = (f'<div class="escala"><span>{num(rng[0], casas)}</span><i></i><span>{num(rng[1], casas)}</span> {e(nome)}'
+                       f'{(" (" + e(un) + ")") if un else ""}</div>') if rng else ""
+                cont = "" if j == 0 else " (continuação)"
+                page(f'<h2>Evolução de {e(nome_min(mk))} entre os voos{cont}</h2><p class="cap"><b>Figura {fig_n}.</b> {e(nome)} por parcela em cada voo, '
+                     f'na mesma escala de cores para comparar as datas.</p><div class="prancha">{cel}</div>{esc}')
+                fig_n += 1
 
     # resultados
     tab_n = 3
