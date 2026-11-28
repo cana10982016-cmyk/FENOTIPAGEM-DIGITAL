@@ -36,6 +36,11 @@ QUALIDADES = {
                  {"name": "feature-quality", "value": "high"}, {"name": "auto-boundary", "value": True},
                  # economiza memória: o modelo 3D texturizado completo não é usado na fenotipagem
                  {"name": "skip-3dmodel", "value": True}, {"name": "texturing-skip-global-seam-leveling", "value": True}],
+    # máxima: resolução nativa das fotos, nuvem de pontos densa e DSM fino (mais lento, servidor de 32 GB)
+    "maxima": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": 0.5},
+               {"name": "dem-resolution", "value": 1}, {"name": "pc-quality", "value": "high"},
+               {"name": "feature-quality", "value": "ultra"}, {"name": "min-num-features", "value": 16000},
+               {"name": "auto-boundary", "value": True}, {"name": "skip-3dmodel", "value": True}],
 }
 # códigos de status do NodeODM
 QUEUED, RUNNING, FAILED, COMPLETED, CANCELED = 10, 20, 30, 40, 50

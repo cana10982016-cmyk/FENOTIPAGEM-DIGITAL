@@ -487,7 +487,7 @@ def start_photos(tid: int, body: FotosIn, _: User = Depends(current_user), s: Se
     """Cria um voo que será montado pelo OpenDroneMap a partir das fotos (enviadas em lotes depois)."""
     _need_envio()
     t = get_trial(s, tid)
-    q = body.qualidade if body.qualidade in ("rapido", "completo") else "completo"
+    q = body.qualidade if body.qualidade in ("rapido", "completo", "maxima") else "completo"
     f = Flight(ensaio_id=t.id, rotulo=body.rotulo or body.data_voo or "Fotos do drone", data_voo=_data_ok(body.data_voo),
                arquivo="Fotos do drone", status="fotos", odm_qualidade=q, odm_fotos=0, tamanho=0)
     s.add(f)

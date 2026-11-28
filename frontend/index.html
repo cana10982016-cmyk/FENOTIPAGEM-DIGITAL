@@ -140,7 +140,7 @@
         <h3>Montar a partir das fotos do drone</h3>
         <div id="odmBox" hidden>
           <p class="hint">O OpenDroneMap monta o ortomosaico (e o modelo 3D para a altura) a partir das fotos do voo. Use o rótulo e a data acima.</p>
-          <div class="field"><label for="odmQual">Resultado</label><select id="odmQual"><option value="completo">Ortomosaico + altura (DSM), mais demorado</option><option value="rapido">Só ortomosaico, mais rápido</option></select></div>
+          <div class="field"><label for="odmQual">Resultado</label><select id="odmQual"><option value="completo">Ortomosaico + altura (DSM)</option><option value="maxima">Máxima qualidade (resolução das fotos), bem mais demorado</option><option value="rapido">Só ortomosaico, mais rápido</option></select></div>
           <div class="btns"><button class="btn primary" id="odmDir">Escolher a pasta das fotos</button><button class="btn" id="odmFiles">Escolher fotos</button></div>
           <input type="file" id="odmDirIn" webkitdirectory multiple hidden><input type="file" id="odmFilesIn" accept=".jpg,.jpeg,.tif,.tiff,.png,.dng" multiple hidden>
           <div id="odmProg" hidden><div class="status" id="odmTxt"></div><div class="bar"><span id="odmBar"></span></div></div>
@@ -280,6 +280,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
