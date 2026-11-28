@@ -663,6 +663,8 @@ async function renderResults() {
   let h = `<div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><b style="font-family:var(--f-display);font-size:15px">${ix.l}${ix.u ? " (" + ix.u + ")" : ""}</b>` +
     (A.F != null ? `<span class="pill ${sig ? "sig" : ""}">${sig ? "Diferença significativa" : "Não significativo"} a ${alpha * 100}%</span><span style="color:var(--muted);font-size:12.5px">${A.delineamento} · F = ${fmt(A.F, 2)} · P = ${A.P < 1e-4 ? "<0,0001" : fmt(A.P, 4)} · CV = ${fmt(A.CV, 2)}% ${te[1] && A.dif_minima != null ? ` · ${te[1]} = ${fmt(A.dif_minima, d + 1)}` : ""}</span>` : `<span style="color:var(--muted)">Repetições insuficientes para a análise de variância.</span>`) + `</div>`;
   h += barChart(A, ix, sig || A.teste === "dunnett") + assumptions(A) + `</div>`;
+  const dif = diffChart(A, ix);
+  if (dif) h += `<h3>Diferença em relação à testemunha</h3><div class="card"><p class="hint" style="margin-top:0">Quanto cada tratamento ficou acima ou abaixo da testemunha (${esc(A.grupos.find(g => g.ctrl).sigla || "controle")}), em ${ix.u === "%" ? "pontos percentuais (p.p.)" : ix.u || "valor do índice"} e em % da testemunha.${ix.inv ? " Neste índice, menos é melhor." : ""}</p>${dif}</div>`;
   h += `<h3>Médias por tratamento</h3><div class="tw"><table class="res" id="trtTable"><thead><tr><th>Tratamento</th><th>n</th><th>Média</th><th>Grupo</th><th>Desvio</th><th>Ganho s/ controle</th><th>Ganho %</th></tr></thead><tbody>` +
     A.grupos.map(g => `<tr><td>${esc((g.sigla || g.code) + " · " + (g.nome || ""))}${g.ctrl ? " <span class='pill'>controle</span>" : ""}</td><td>${g.n}</td><td>${fmt(g.media, d)}</td><td class="l">${g.letras || ""}</td><td>${fmt(g.desvio, d)}</td>
       <td class="${g.ganho > 0 ? "pos" : g.ganho < 0 ? "neg" : ""}">${g.ctrl || g.ganho == null ? "–" : (g.ganho > 0 ? "+" : "") + fmt(g.ganho, d)}</td><td class="${g.ganho > 0 ? "pos" : g.ganho < 0 ? "neg" : ""}">${g.ctrl || g.ganho_pct == null ? "–" : (g.ganho_pct > 0 ? "+" : "") + fmt(g.ganho_pct, 1) + "%"}</td></tr>`).join("") +
@@ -670,6 +672,8 @@ async function renderResults() {
   const serie = cmp ? avs.filter(a => avVars(a).includes(k)).map(a => ({ id: "c:" + a.id, rotulo: a.rotulo || "Avaliação" })) : done;
   const evo = serie.length > 1 ? await lineChart(serie, k, alpha) : "";
   if (evo) h += `<h3>Evolução entre ${cmp ? "as avaliações" : "os voos"}</h3><div class="card">${evo}</div>`;
+  const evoD = serie.length > 1 && A.grupos.some(g => g.ctrl) ? await lineChart(serie, k, alpha, 0, true) : "";
+  if (evoD) h += `<h3>Diferença em relação à testemunha ao longo ${cmp ? "das avaliações" : "dos voos"}</h3><div class="card"><p class="hint" style="margin-top:0">Média de cada tratamento menos a média da testemunha em cada data. Acima da linha tracejada, o tratamento superou a testemunha.</p>${evoD}</div>`;
   if (!cmp && done.length > 1) h += await closureSection(done, alpha);
   const ks0 = cmp ? avVars(av) : idxAvail(), all0 = await Promise.all(ks0.map(x => getStats(fid, x, alpha).catch(() => null)));
   const KS = ks0.filter((x, i) => all0[i] && all0[i].grupos.length), all = all0.filter(a => a && a.grupos.length);
@@ -769,10 +773,26 @@ function barChart(A, ix, sig) {
   return s + "</svg>";
 }
 const PAL = ["#1d8a3a", "#155fa6", "#d4563a", "#8a5cc2", "#e0a11b", "#1e9fa8", "#7a7f78", "#c2417e", "#5a8f1d", "#3d4fb8"];
-async function lineChart(fl, k, alpha, ref) {
+function diffChart(A, ix) {
+  const G = A.grupos.filter(g => !g.ctrl && g.ganho != null);
+  if (!A.grupos.some(g => g.ctrl) || !G.length) return "";
+  const W = 900, rowH = 34, T = 10, H = T * 2 + rowH * G.length + 20, L = 120, R = W - 150;
+  const lo = Math.min(0, ...G.map(g => g.ganho)), hi = Math.max(0, ...G.map(g => g.ganho)), sp = (hi - lo) || 1, x = v => L + (v - lo) / sp * (R - L), u = ix.u === "%" ? "p.p." : ix.u;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diferença em relação à testemunha">`;
+  s += `<line x1="${x(0)}" x2="${x(0)}" y1="${T - 4}" y2="${H - 22}" stroke="var(--fg)" stroke-width="1.2"/><text class="ax" x="${x(0)}" y="${H - 6}" text-anchor="middle">testemunha</text>`;
+  G.forEach((g, i) => {
+    const y = T + i * rowH, good = ix.inv ? g.ganho < 0 : g.ganho > 0, c = g.ganho === 0 ? "var(--muted)" : good ? "var(--green)" : "#c0392b";
+    s += `<text x="${L - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" font-weight="600">${esc(g.sigla || g.code)}</text>`;
+    s += `<rect x="${Math.min(x(0), x(g.ganho))}" y="${y + 6}" width="${Math.max(1, Math.abs(x(g.ganho) - x(0)))}" height="${rowH - 12}" rx="3" fill="${c}" opacity=".9"><title>${esc(g.nome)}</title></rect>`;
+    const lab = `${g.ganho > 0 ? "+" : ""}${fmt(g.ganho, ix.d)}${u ? " " + u : ""}${g.ganho_pct != null ? ` (${g.ganho_pct > 0 ? "+" : ""}${fmt(g.ganho_pct, 1)}%)` : ""}${g.letras && A.P < A.alpha ? " " + g.letras : ""}`;
+    s += `<text x="${g.ganho >= 0 ? x(g.ganho) + 8 : x(g.ganho) - 8}" y="${y + rowH / 2 + 4}" text-anchor="${g.ganho >= 0 ? "start" : "end"}">${lab}</text>`;
+  });
+  return s + "</svg>";
+}
+async function lineChart(fl, k, alpha, ref, dif) {
   const stats = await Promise.all(fl.map(f => getStats(f.id, k, alpha).catch(() => null)));
   const W = 900, H = 300, L = 60, R = W - 150, T = 16, B = H - 40;
-  const series = S.trial.tratamentos.map((t, ti) => ({ t, c: PAL[ti % PAL.length], pts: stats.map(a => { const g = a && a.grupos.find(g => g.code === t.code); return g ? g.media : null; }) })).filter(s => s.pts.some(v => v != null));
+  const series = S.trial.tratamentos.filter(t => !(dif && t.ctrl)).map((t, ti) => ({ t, c: PAL[S.trial.tratamentos.indexOf(t) % PAL.length], pts: stats.map(a => { const g = a && a.grupos.find(g => g.code === t.code); return g ? (dif ? g.ganho : g.media) : null; }) })).filter(s => s.pts.some(v => v != null));
   const all = series.flatMap(s => s.pts.filter(v => v != null)); if (!all.length) return "";
   if (ref != null) all.push(ref);
   const tk = niceTicks(Math.min(...all), Math.max(...all)), lo = tk[0], hi = tk[tk.length - 1];
@@ -780,7 +800,7 @@ async function lineChart(fl, k, alpha, ref) {
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução do índice entre os voos">`;
   tk.forEach(t => s += `<line class="gl" x1="${L}" x2="${R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t, Math.abs(t) < 10 ? 2 : 0)}</text>`);
   fl.forEach((f, i) => s += `<text class="ax" x="${x(i)}" y="${B + 20}" text-anchor="middle">${esc(f.rotulo)}</text>`);
-  if (ref != null) s += `<line x1="${L}" x2="${R}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--fg)" stroke-dasharray="5 4" opacity=".6"/><text class="ax" x="${R - 4}" y="${y(ref) - 6}" text-anchor="end">${ref}%</text>`;
+  if (ref != null) s += `<line x1="${L}" x2="${R}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--fg)" stroke-dasharray="5 4" opacity=".6"/><text class="ax" x="${R - 4}" y="${y(ref) - 6}" text-anchor="end">${dif ? "testemunha" : ref + "%"}</text>`;
   series.forEach((se, j) => {
     const pts = se.pts.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
     s += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${se.c}" stroke-width="2.2"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${se.c}"/>`).join("");
