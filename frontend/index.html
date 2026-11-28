@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 
@@ -206,7 +206,7 @@
         <div class="field"><label for="rDate">Voo</label><select id="rDate"></select></div>
         <div class="field"><label for="rAlpha">Significância</label><select id="rAlpha"><option value="0.05">5%</option><option value="0.1" selected>10%</option></select></div>
         <div class="field"><label for="rTest">Teste de médias</label><select id="rTest"><option value="tukey" selected>Tukey</option><option value="scottknott">Scott-Knott</option><option value="duncan">Duncan</option><option value="snk">SNK (Student-Newman-Keuls)</option><option value="dms">DMS (t)</option><option value="bonferroni">Bonferroni</option><option value="dunnett">Dunnett (contra o controle)</option></select></div>
-        <div class="btns" style="margin:0"><button class="btn" id="expXlsx">Exportar Excel</button><button class="btn" id="expCsv">Parcelas (CSV)</button><button class="btn" id="copyTsv">Copiar tabela</button></div>
+        <div class="btns" style="margin:0"><button class="btn primary" id="expRel">Relatório do cliente</button><button class="btn" id="expXlsx">Exportar Excel</button><button class="btn" id="expCsv">Parcelas (CSV)</button><button class="btn" id="copyTsv">Copiar tabela</button></div>
       </div>
       <div id="resBody"></div>
     </section>
@@ -222,7 +222,23 @@
     <div class="btns"><button class="btn primary" id="pwOk" type="submit">Salvar</button><button class="btn" id="pwCancel" type="button">Cancelar</button></div>
   </form>
 </dialog>
+<dialog id="relDlg" class="card">
+  <form id="relForm" method="dialog">
+    <h2 style="font-family:var(--f-display);margin-top:0">Relatório do cliente</h2>
+    <p class="hint" style="color:var(--muted);margin-top:0">Abre numa nova aba, no formato do laudo: tabelas com letras, CV e médias, IR (%) sobre a testemunha, gráficos, mapa e conclusões. Os textos podem ser editados na própria página antes de salvar em PDF.</p>
+    <div class="ctrls" style="margin:0">
+      <div class="field"><label for="relFmt">Formato</label><select id="relFmt"><option value="laudo">Laudo (A4 em pé)</option><option value="slides">Apresentação (A4 deitado)</option></select></div>
+      <div class="field"><label for="relTest">Teste</label><select id="relTest"><option value="scottknott" selected>Scott-Knott</option><option value="tukey">Tukey</option><option value="duncan">Duncan</option><option value="snk">SNK</option><option value="dms">DMS (t)</option><option value="bonferroni">Bonferroni</option><option value="dunnett">Dunnett</option></select></div>
+      <div class="field"><label for="relAlpha">Significância</label><select id="relAlpha"><option value="0.05" selected>5%</option><option value="0.1">10%</option></select></div>
+      <div class="field"><label for="relMapa">Mapa colorido por</label><select id="relMapa"></select></div>
+    </div>
+    <label style="display:block;margin:12px 0 6px;font-weight:600">Variáveis</label>
+    <div class="chips" id="relVars"></div>
+    <div class="err" id="relErr"></div>
+    <div class="btns"><button class="btn primary" id="relOk" type="submit">Gerar relatório</button><button class="btn" id="relCancel" type="button">Cancelar</button></div>
+  </form>
+</dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

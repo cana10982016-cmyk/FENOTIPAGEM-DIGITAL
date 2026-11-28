@@ -234,3 +234,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:color-mix(in s
 .ed-grid input{width:84px;padding:4px 6px;text-align:right;font-family:var(--f-data);font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 .ed-grid td.calc{color:var(--muted);font-family:var(--f-data)}
 #campoView .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+dialog#relDlg{color:var(--fg);max-width:640px;width:calc(100% - 32px);box-sizing:border-box}
+dialog#relDlg::backdrop{background:rgba(0,0,0,.45)}
+#relVars .chip small{color:var(--muted);margin-left:4px}

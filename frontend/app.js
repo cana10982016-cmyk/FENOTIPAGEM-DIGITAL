@@ -800,3 +800,33 @@ $("copyTsv").onclick = () => {
   if (!API.token) { showLogin(); return; }
   try { ME = await API.get("/api/auth/eu"); openList(); } catch (_) { showLogin(); }
 })();
+
+/* ---------------------------------------------------------------- relatório do cliente */
+$("expRel").onclick = async () => {
+  $("relErr").textContent = ""; $("relVars").innerHTML = "Carregando…"; $("relDlg").showModal();
+  $("relAlpha").value = "0.05";
+  try {
+    const o = await API.get(`/api/ensaios/${S.trial.id}/relatorio/opcoes`);
+    if (!o.disponiveis.length) { $("relVars").innerHTML = '<span class="hint">Ainda não há voos processados nem avaliações de campo.</span>'; return; }
+    $("relVars").innerHTML = o.disponiveis.map(v => `<label class="chip"><input type="checkbox" value="${esc(v.k)}"${o.padrao.includes(v.k) ? " checked" : ""}> ${esc(v.nome)}<small>${v.origem === "drone" ? "drone" : "campo"}</small></label>`).join("");
+    const dr = o.disponiveis.filter(v => v.origem === "drone");
+    $("relMapa").innerHTML = '<option value="">Automático</option>' + dr.map(v => `<option value="${esc(v.k)}">${esc(v.nome)}</option>`).join("");
+  } catch (e) { $("relErr").textContent = e.message; }
+};
+$("relCancel").onclick = () => $("relDlg").close();
+$("relForm").onsubmit = async ev => {
+  ev.preventDefault();
+  const ks = [...$("relVars").querySelectorAll("input:checked")].map(x => x.value);
+  if (!ks.length) { $("relErr").textContent = "Escolha pelo menos uma variável."; return; }
+  const q = new URLSearchParams({ teste: $("relTest").value, alpha: $("relAlpha").value, formato: $("relFmt").value });
+  if ($("relMapa").value) q.set("mapa", $("relMapa").value);
+  ks.forEach(k => q.append("vars", k));
+  const w = window.open("", "_blank");
+  if (w) w.document.write("<p style='font:16px sans-serif;padding:24px'>Gerando o relatório…</p>");
+  try {
+    const r = await API.req("GET", `/api/ensaios/${S.trial.id}/relatorio.html?${q}`, undefined, true);
+    const url = URL.createObjectURL(new Blob([await r.text()], { type: "text/html" }));
+    if (w) w.location = url; else location.assign(url);
+    $("relDlg").close();
+  } catch (e) { if (w) w.close(); $("relErr").textContent = e.message; }
+};

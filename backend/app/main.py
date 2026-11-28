@@ -672,6 +672,23 @@ def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), 
     return stats._clean({"fonte_x": lx, "fonte_y": ly, "nivel": nivel, "vx": vx, "vy": vy, "matriz": matriz, "detalhe": det})
 
 
+@app.get("/api/ensaios/{tid}/relatorio/opcoes")
+def report_options(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    from . import relatorio
+    t = get_trial(s, tid)
+    disp = relatorio.vars_disponiveis(t)
+    return {"disponiveis": [{"k": k, "nome": relatorio.var_info(k)[0], "origem": relatorio.var_info(k)[3]} for k in disp],
+            "padrao": relatorio.vars_padrao(disp)}
+
+
+@app.get("/api/ensaios/{tid}/relatorio.html")
+def report_html(tid: int, vars: list[str] | None = Query(None), teste: str = "scottknott", alpha: float = Query(0.05, gt=0, lt=1),
+                formato: str = "laudo", mapa: str | None = None, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    from . import relatorio
+    t = get_trial(s, tid)
+    return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa), media_type="text/html; charset=utf-8")
+
+
 @app.get("/api/ensaios/{tid}/parcelas.geojson")
 def trial_geojson(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
     t = get_trial(s, tid)

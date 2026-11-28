@@ -1,0 +1,594 @@
+"""Relatório técnico do ensaio em HTML pronto para imprimir (salvar em PDF pelo navegador).
+
+Segue o formato do laudo da INOVAAGRO: capa, ficha do ensaio, tratamentos, metodologia, tabelas de médias
+com letras (m), CV (%) e Médias, incremento em relação à testemunha (IR %), gráficos, mapa e conclusões.
+Os textos ficam editáveis na própria página antes de imprimir. formato="slides" gera páginas deitadas, uma
+tabela ou gráfico por página, para apresentar ao cliente.
+"""
+from __future__ import annotations
+
+import base64
+import html
+import io
+import math
+from datetime import date, datetime
+from pathlib import Path
+
+from . import campo as campo_mod
+from . import config, stats
+from .geometry import plot_quad, plots_of
+from .indices import INDICES
+
+CORES = ["#1d8a3a", "#2563eb", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#65a30d", "#db2777", "#475569", "#a16207",
+         "#4f46e5", "#059669"]
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+FICHA_ROTULOS = [
+    ("cliente", "Empresa requerente"), ("local", "Local"), ("fazenda", "Fazenda"), ("municipio", "Município"),
+    ("latitude", "Latitude"), ("longitude", "Longitude"), ("altitude", "Altitude (m)"), ("solo", "Solo"),
+    ("clima", "Clima (Köppen)"), ("chuva_anual", "Pluviosidade média anual (mm)"), ("cultura", "Cultura"),
+    ("variedade", "Variedade"), ("corte", "Corte"), ("espacamento", "Espaçamento (m)"), ("area_parcela", "Área da parcela (m²)"),
+    ("data_instalacao", "Instalação / 1ª aplicação"), ("data_colheita", "Colheita"), ("producao_anterior", "Produção do corte anterior"),
+    ("aplicacao", "Aplicação"), ("responsavel", "Responsável técnico"),
+]
+
+
+def e(x) -> str:
+    return html.escape("" if x is None else str(x))
+
+
+def num(x, d=1) -> str:
+    if x is None or not isinstance(x, (int, float)) or not math.isfinite(x):
+        return "–"
+    s = f"{x:,.{d}f}"
+    return s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def dbr(d: str | None) -> str:
+    try:
+        return datetime.strptime(d or "", "%Y-%m-%d").strftime("%d/%m/%Y")
+    except ValueError:
+        return d or ""
+
+
+def _dias(d0: str | None, d1: str | None) -> int | None:
+    try:
+        return (datetime.strptime(d1 or "", "%Y-%m-%d") - datetime.strptime(d0 or "", "%Y-%m-%d")).days
+    except ValueError:
+        return None
+
+
+def var_info(k: str) -> tuple[str, str, int, str]:
+    """(nome, unidade, casas, origem)"""
+    if k in INDICES:
+        i = INDICES[k]
+        return i["nome"], i.get("unidade", ""), i.get("casas", 2), "drone"
+    v = campo_mod.VARS.get(k)
+    if v:
+        return v[0], v[1], v[2], "campo"
+    return k, "", 2, "campo"
+
+
+def trt_label(t: dict) -> str:
+    return str(t.get("sigla") or f"T{t.get('code')}")
+
+
+# ------------------------------------------------------------------ dados
+
+def fontes(t, ficha: dict) -> list[dict]:
+    """Épocas de avaliação: voos processados e avaliações de campo, em ordem de data."""
+    out = []
+    d0 = ficha.get("data_instalacao")
+    sig = ficha.get("sigla_dias") or "DA1A"
+    for f in t.voos:
+        if f.resultados:
+            vals = {k: {kk: vv for kk, vv in v.items() if kk != "cells"} for k, v in f.resultados.items()}
+            out.append({"id": f"v{f.id}", "tipo": "drone", "rotulo": f.rotulo or dbr(f.data_voo), "data": f.data_voo or "",
+                        "vals": vals, "voo": f})
+    for a in t.campo or []:
+        if a.get("valores"):
+            out.append({"id": f"c{a.get('id')}", "tipo": "campo", "rotulo": a.get("rotulo") or "Avaliação",
+                        "data": a.get("data") or "", "vals": campo_mod.valores(a), "vars": campo_mod.variaveis(a)})
+    out.sort(key=lambda x: (x["data"] or "9999", x["id"]))
+    for x in out:
+        n = _dias(d0, x["data"])
+        x["col"] = f"{n} {sig}" if n is not None and n >= 0 else (x["rotulo"] if not x["data"] else dbr(x["data"]))
+        x["sub"] = dbr(x["data"]) if n is not None and n >= 0 else (x["rotulo"] if x["data"] else "")
+    return out
+
+
+def tem_var(src: dict, k: str) -> bool:
+    return any(isinstance(v.get(k), (int, float)) for v in src["vals"].values())
+
+
+def vars_disponiveis(t) -> list[str]:
+    srcs = fontes(t, t.ficha or {})
+    ks = []
+    for k in list(INDICES) + list(campo_mod.VARS):
+        if any(tem_var(s, k) for s in srcs):
+            ks.append(k)
+    return ks
+
+
+def vars_padrao(disp: list[str]) -> list[str]:
+    pref = ["CC", "ALT", "FALHA", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
+            "PUREZA", "BAGACO", "PALHA", "ENERGIA", "AR"]
+    return [k for k in pref if k in disp] or disp[:6]
+
+
+# ------------------------------------------------------------------ gráficos (SVG)
+
+def svg_barras(an: dict, k: str, trts: list) -> str:
+    gs = an.get("grupos") or []
+    if not gs:
+        return ""
+    nome, un, casas, _ = var_info(k)
+    W, H, L, B, T = 640, 300, 56, 46, 24
+    vals = [g["media"] for g in gs if g.get("media") is not None]
+    top = max(vals + [0]) or 1
+    bot = min(vals + [0])
+    rng = (top - bot) or 1
+    top += rng * 0.12
+    y = lambda v: T + (top - v) / (top - bot) * (H - T - B)  # noqa: E731
+    bw = (W - L - 10) / len(gs)
+    out = [f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" aria-label="{e(nome)}">']
+    for i in range(5):
+        v = bot + (top - bot) * i / 4
+        out.append(f'<line x1="{L}" x2="{W - 6}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="grid"/>'
+                   f'<text x="{L - 6}" y="{y(v) + 4:.1f}" class="ax" text-anchor="end">{num(v, casas if casas < 3 else 2)}</text>')
+    idx = {str(t.get("code")): i for i, t in enumerate(trts)}
+    for i, g in enumerate(gs):
+        if g.get("media") is None:
+            continue
+        x = L + i * bw + bw * 0.18
+        w = bw * 0.64
+        y0, y1 = y(max(g["media"], 0) if bot >= 0 else g["media"]), y(0 if bot <= 0 <= top else bot)
+        cor = CORES[idx.get(str(g["code"]), i) % len(CORES)]
+        out.append(f'<rect x="{x:.1f}" y="{min(y0, y1):.1f}" width="{w:.1f}" height="{abs(y1 - y0):.1f}" rx="2" fill="{cor}"/>')
+        out.append(f'<text x="{x + w / 2:.1f}" y="{min(y0, y1) - 6:.1f}" class="val" text-anchor="middle">{num(g["media"], casas)} '
+                   f'{e(g.get("letras", ""))}</text>')
+        out.append(f'<text x="{x + w / 2:.1f}" y="{H - B + 16:.1f}" class="ax" text-anchor="middle">{e(g.get("sigla") or "T" + str(g["code"]))}</text>')
+    out.append(f'<text x="14" y="{(H - B + T) / 2:.0f}" class="ax" transform="rotate(-90 14 {(H - B + T) / 2:.0f})" text-anchor="middle">'
+               f'{e(nome)}{(" (" + e(un) + ")") if un else ""}</text></svg>')
+    return "".join(out)
+
+
+def svg_linhas(series: list[dict], cols: list[str], k: str, trts: list) -> str:
+    """series: [{trt, medias: [v|None por época]}]"""
+    nome, un, casas, _ = var_info(k)
+    W, H, L, B, T, R = 640, 300, 56, 40, 18, 120
+    vals = [v for s in series for v in s["medias"] if v is not None]
+    if not vals:
+        return ""
+    lo, hi = min(vals), max(vals)
+    pad = (hi - lo) * 0.1 or abs(hi) * 0.1 or 1
+    lo, hi = lo - pad, hi + pad
+    n = len(cols)
+    x = lambda i: L + (i + 0.5) * (W - L - R) / n  # noqa: E731
+    y = lambda v: T + (hi - v) / (hi - lo) * (H - T - B)  # noqa: E731
+    out = [f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" aria-label="{e(nome)}">']
+    for i in range(5):
+        v = lo + (hi - lo) * i / 4
+        out.append(f'<line x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="grid"/>'
+                   f'<text x="{L - 6}" y="{y(v) + 4:.1f}" class="ax" text-anchor="end">{num(v, casas if casas < 3 else 2)}</text>')
+    for i, c in enumerate(cols):
+        out.append(f'<text x="{x(i):.1f}" y="{H - B + 16}" class="ax" text-anchor="middle">{e(c)}</text>')
+    idx = {str(t.get("code")): i for i, t in enumerate(trts)}
+    for j, s in enumerate(series):
+        cor = CORES[idx.get(str(s["trt"].get("code")), j) % len(CORES)]
+        pts = [(x(i), y(v)) for i, v in enumerate(s["medias"]) if v is not None]
+        if len(pts) > 1:
+            out.append(f'<polyline fill="none" stroke="{cor}" stroke-width="2.2" points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}"/>')
+        for a, b in pts:
+            out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="3.2" fill="{cor}"/>')
+        ly = T + 6 + j * 17
+        out.append(f'<rect x="{W - R + 14}" y="{ly - 8}" width="12" height="4" fill="{cor}"/>'
+                   f'<text x="{W - R + 30}" y="{ly - 2}" class="ax">{e(trt_label(s["trt"]))}</text>')
+    out.append(f'<text x="14" y="{(H - B + T) / 2:.0f}" class="ax" transform="rotate(-90 14 {(H - B + T) / 2:.0f})" text-anchor="middle">'
+               f'{e(nome)}{(" (" + e(un) + ")") if un else ""}</text></svg>')
+    return "".join(out)
+
+
+def _previa_b64(f) -> tuple[str, int, int] | None:
+    from PIL import Image
+
+    from .db import PreviewImage, SessionLocal
+    data = None
+    with SessionLocal() as s:
+        row = s.get(PreviewImage, f.id)
+        if row:
+            data = row.dados
+    try:
+        im = Image.open(io.BytesIO(data)) if data else (Image.open(f.previa) if f.previa and Path(f.previa).exists() else None)
+    except Exception:  # noqa: BLE001
+        im = None
+    if im is None:
+        return None
+    im = im.convert("RGBA")
+    bg = Image.new("RGB", im.size, (255, 255, 255))
+    bg.paste(im, mask=im.split()[3])
+    bg.thumbnail((1400, 1400))
+    buf = io.BytesIO()
+    bg.save(buf, "JPEG", quality=80)
+    return base64.b64encode(buf.getvalue()).decode(), bg.width, bg.height
+
+
+def svg_mapa(t, f, k: str | None, vals: dict | None) -> str:
+    """Ortomosaico com as parcelas. Com k, pinta cada parcela pelo valor do índice."""
+    cq = t.croqui or {}
+    if not (cq.get("corners") and len(cq["corners"]) == 4 and cq.get("rows") and cq.get("cols")):
+        return ""
+    pv = _previa_b64(f)
+    if not pv:
+        return ""
+    b64, W, H = pv
+    lim = f.limites
+    if cq.get("kind") == "lonlat":
+        if not lim:
+            return ""
+        w0, s0, e0, n0 = lim
+        P = lambda p: ((p[0] - w0) / (e0 - w0) * W, (n0 - p[1]) / (n0 - s0) * H)  # noqa: E731
+    else:
+        P = lambda p: (p[0] * W, p[1] * H)  # noqa: E731
+    plots = plots_of(cq, t.tratamentos or [])
+    vv = [vals[p.id][k] for p in plots if vals and k and isinstance((vals.get(p.id) or {}).get(k), (int, float))]
+    lo, hi = (min(vv), max(vv)) if vv else (0, 1)
+    idx = {str(x.get("code")): i for i, x in enumerate(t.tratamentos or [])}
+    out = [f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" class="mapa"><image href="data:image/jpeg;base64,{b64}" width="{W}" height="{H}"/>']
+    for p in plots:
+        q = [P(x) for x in plot_quad(cq, p.r, p.c)]
+        pts = " ".join(f"{a:.1f},{b:.1f}" for a, b in q)
+        cx, cy = sum(a for a, _ in q) / 4, sum(b for _, b in q) / 4
+        size = max(9, min(28, abs(q[1][0] - q[0][0]) / 4))
+        if k:
+            v = (vals.get(p.id) or {}).get(k) if vals else None
+            if not isinstance(v, (int, float)):
+                fill = "rgba(150,150,150,.5)"
+            else:
+                u = (v - lo) / (hi - lo) if hi > lo else 0.5
+                # vermelho -> amarelo -> verde
+                r_, g_ = (220, int(60 + 380 * u)) if u < 0.5 else (int(220 - 380 * (u - 0.5)), 200)
+                fill = f"rgba({max(r_, 30)},{min(g_, 200)},50,.72)"
+            label = num(v, var_info(k)[2]) if isinstance(v, (int, float)) else ""
+        else:
+            cor = CORES[idx.get(str((p.trt or {}).get("code")), 0) % len(CORES)]
+            fill = cor + "40"
+            label = p.id
+        out.append(f'<polygon points="{pts}" fill="{fill}" stroke="#fff" stroke-width="{max(1, W / 600):.1f}"/>'
+                   f'<text x="{cx:.1f}" y="{cy + size / 3:.1f}" font-size="{size:.0f}" class="plab" text-anchor="middle">{e(label)}</text>')
+    out.append("</svg>")
+    if k and vv:
+        nome, un, casas, _ = var_info(k)
+        out.append(f'<div class="escala"><span>{num(lo, casas)}</span><i></i><span>{num(hi, casas)}</span> {e(nome)}{(" (" + e(un) + ")") if un else ""}</div>')
+    return "".join(out)
+
+
+# ------------------------------------------------------------------ correlação
+
+def correlacoes(t, srcs: list[dict], ks: list[str]) -> list[dict]:
+    from scipy import stats as st
+    plots = [p for p in plots_of(t.croqui or {}, t.tratamentos or []) if p.trt]
+    voos = [s for s in srcs if s["tipo"] == "drone"]
+    avs = [s for s in srcs if s["tipo"] == "campo"]
+    out = []
+    dk = [k for k in ks if k in INDICES]
+    for a in avs:
+        ck = [k for k in ks if k not in INDICES and tem_var(a, k)]
+        for f in voos:
+            for x in dk:
+                if not tem_var(f, x):
+                    continue
+                for yk in ck:
+                    xs, ys = [], []
+                    for p in plots:
+                        vx, vy = (f["vals"].get(p.id) or {}).get(x), (a["vals"].get(p.id) or {}).get(yk)
+                        if isinstance(vx, (int, float)) and isinstance(vy, (int, float)) and math.isfinite(vx) and math.isfinite(vy):
+                            xs.append(vx)
+                            ys.append(vy)
+                    if len(xs) < 4 or max(xs) - min(xs) < 1e-12 or max(ys) - min(ys) < 1e-12:
+                        continue
+                    r, P = st.pearsonr(xs, ys)
+                    out.append({"voo": f, "aval": a, "x": x, "y": yk, "n": len(xs), "r": float(r), "P": float(P)})
+    return out
+
+
+def estrela(P) -> str:
+    if P is None:
+        return ""
+    return "**" if P < 0.01 else "*" if P < 0.05 else "ns"
+
+
+# ------------------------------------------------------------------ página
+
+CSS = """
+:root{--verde:#1d8a3a;--tinta:#1c2430;--cinza:#5b6675;--linha:#d5dbe3;--fundo:#ffffff}
+*{box-sizing:border-box}
+html,body{background:#eef1f4;margin:0;color:var(--tinta);font:11pt/1.45 Inter,"Segoe UI",Arial,sans-serif}
+.barra{position:sticky;top:0;z-index:5;background:#1c2430;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.barra button{background:var(--verde);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.barra span{opacity:.8;font-size:10pt}
+.pag{background:var(--fundo);width:210mm;min-height:297mm;margin:16px auto;padding:22mm 18mm 20mm;box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative}
+.cab{position:absolute;top:8mm;left:18mm;right:18mm;text-align:center;font-size:8pt;font-weight:700;color:var(--cinza);letter-spacing:.02em;border-bottom:1px solid var(--linha);padding-bottom:3px}
+.rod{position:absolute;bottom:8mm;left:18mm;right:18mm;text-align:center;font-size:7.5pt;color:var(--cinza);border-top:1px solid var(--linha);padding-top:3px}
+.capa-in{min-height:250mm;display:flex;flex-direction:column;justify-content:space-around;text-align:center}
+.slides .capa-in{min-height:170mm}
+.capa-in img{width:62mm;margin:6mm auto 0}
+.capa-in h1{font-size:17pt;line-height:1.3;margin:16mm 0 8mm;text-transform:uppercase}
+.capa-in .inst{font-size:11pt;font-weight:700}
+.capa-in dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;margin:0 auto;max-width:150mm}
+.capa-in dt{font-weight:700}.capa-in dd{margin:0}
+h2{font-size:12.5pt;margin:0 0 6px;color:var(--verde);text-transform:uppercase}
+h3{font-size:11pt;margin:14px 0 6px}
+p{margin:0 0 8px;text-align:justify}
+[contenteditable]:hover{outline:1px dashed #9bb7a3;outline-offset:2px}
+[contenteditable]:focus{outline:2px solid var(--verde);outline-offset:2px}
+table{border-collapse:collapse;width:100%;margin:4px 0 4px;font-size:9.5pt}
+th,td{padding:3px 6px;text-align:center}
+thead th{border-top:1.5px solid var(--tinta);border-bottom:1px solid var(--tinta);font-weight:700}
+tbody tr:last-child td{border-bottom:1.5px solid var(--tinta)}
+td:first-child,th:first-child{text-align:left;white-space:nowrap}
+tr.rodape td{font-weight:600}
+tr.sep td{border-top:1px solid var(--tinta)}
+.cap{font-size:9.5pt;margin:12px 0 4px}
+.cap b{text-transform:uppercase}
+.nota{font-size:7.5pt;color:var(--cinza);line-height:1.35;margin:2px 0 10px;text-align:justify}
+.ficha td{text-align:left;border-bottom:1px solid var(--linha)}
+.ficha td:first-child{font-weight:600;width:42%}
+.chart{width:100%;height:auto;max-height:82mm;margin:4px 0}
+.chart .grid{stroke:#e3e7ec}
+.chart .ax{font-size:11px;fill:#5b6675}
+.chart .val{font-size:11px;font-weight:700;fill:#1c2430}
+.mapa{max-width:100%;max-height:112mm;width:auto;height:auto;display:block;margin:4px auto}
+.plab{fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px}
+.escala{display:flex;align-items:center;gap:8px;font-size:8.5pt;color:var(--cinza)}
+.escala i{display:inline-block;width:120px;height:10px;background:linear-gradient(90deg,#dc3c32,#dcc832,#1ec832);border-radius:2px}
+ul.concl li{margin-bottom:6px;text-align:justify}
+.blk{break-inside:avoid}
+.slides .pag{width:297mm;min-height:210mm;padding:20mm 16mm 16mm;font-size:13pt}
+.slides table{font-size:12pt}.slides .chart{max-height:130mm}.slides .mapa{max-height:150mm}
+.slides h2{font-size:17pt}
+@media print{
+  html,body{background:#fff}
+  .barra{display:none}
+  .pag{margin:0;box-shadow:none;break-after:page;width:auto;min-height:296mm}
+  .slides .pag{min-height:209mm}
+  [contenteditable]:hover,[contenteditable]:focus{outline:0}
+}
+@page{size:A4;margin:0}
+"""
+
+
+def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha: float = 0.05, formato: str = "laudo",
+          mapa_k: str | None = None) -> str:
+    ficha = dict(t.ficha or {})
+    trts = t.tratamentos or []
+    plots = plots_of(t.croqui or {}, trts)
+    srcs = fontes(t, ficha)
+    disp = [k for k in list(INDICES) + list(campo_mod.VARS) if any(tem_var(s, k) for s in srcs)]
+    ks = [k for k in (vars_sel or vars_padrao(disp)) if k in disp]
+    teste = teste if teste in stats.TESTES else "scottknott"
+    tnome = stats.TESTES[teste]
+    pct = num(alpha * 100, 0) + "%"
+    slides = formato == "slides"
+    ctrl = next((x for x in trts if x.get("ctrl")), None)
+    blocos = sorted({p.bloco for p in plots if p.bloco})
+    titulo = ficha.get("titulo") or t.nome
+    hoje = date.today()
+    cidade = ficha.get("cidade_emissao") or ""
+    cab = e(ficha.get("cabecalho") or "INOVAAGRO CONSULTORIA E EXPERIMENTAÇÃO AGRÍCOLA · RELATÓRIO TÉCNICO DE FENOTIPAGEM DIGITAL")
+    rod = e(ficha.get("rodape") or "INOVAAGRO · Fenotipagem")
+    legenda_trt = "; ".join(f"{trt_label(x)}. {x.get('nome') or ''}".strip() + (" (testemunha)" if x.get("ctrl") else "") for x in trts)
+
+    pages: list[str] = []
+
+    def page(body: str, cls: str = "") -> None:
+        pages.append(f'<section class="pag {cls}"><div class="cab">{cab}</div>{body}<div class="rod">{rod} · {e(t.nome)}</div></section>')
+
+    # análise por variável e época
+    analises: dict[str, list[tuple[dict, dict]]] = {}
+    for k in ks:
+        for s in srcs:
+            if tem_var(s, k):
+                analises.setdefault(k, []).append((s, stats.analyze(plots, s["vals"], trts, k, alpha, teste)))
+
+    # capa
+    logo = ""
+    lp = config.FRONTEND_DIR / "img" / "logo.png"
+    if lp.exists():
+        logo = f'<img src="data:image/png;base64,{base64.b64encode(lp.read_bytes()).decode()}" alt="INOVAAGRO">'
+    info = [("Ensaio", t.nome), ("Empresa requerente", ficha.get("cliente") or t.cliente), ("Local", ficha.get("local") or t.local),
+            ("Cultura", t.cultura), ("Variedade", ficha.get("variedade") or t.variedade), ("Responsável técnico", ficha.get("responsavel"))]
+    page(f'<div class="capa-in">{logo}<div><h1 contenteditable>{e(titulo)}</h1>'
+         f'<div class="inst" contenteditable>{e(ficha.get("instituicao") or "INOVAAGRO Consultoria e Experimentação Agrícola")}</div></div>'
+         f'<dl>{"".join(f"<dt>{e(a)}</dt><dd contenteditable>{e(b)}</dd>" for a, b in info if b)}</dl>'
+         f'<p style="text-align:center" contenteditable>Relatório emitido {("em " + e(cidade) + " ") if cidade else ""}em {hoje.day} de {MESES[hoje.month - 1]} de {hoje.year}.</p></div>',
+         "capa")
+
+    # ficha + tratamentos + metodologia
+    ficha_rows = []
+    base = {"cliente": t.cliente, "local": t.local, "cultura": t.cultura, "variedade": t.variedade}
+    for key, rot in FICHA_ROTULOS:
+        v = ficha.get(key) or base.get(key)
+        if key in ("data_instalacao", "data_colheita"):
+            v = dbr(v)
+        if v:
+            ficha_rows.append((rot, v))
+    ficha_rows.append(("Delineamento", f"{'Blocos ao acaso' if len(blocos) > 1 else 'Inteiramente casualizado'}, "
+                                       f"{len(trts)} tratamentos{f' e {len(blocos)} repetições' if len(blocos) > 1 else ''}"
+                                       f" ({len([p for p in plots if p.trt])} parcelas)"))
+    datas = [s for s in srcs]
+    tab_ep = "".join(f"<tr><td>{e(dbr(s['data']) or '–')}</td><td>{e(s['col'])}</td><td>{'Voo de drone' if s['tipo'] == 'drone' else 'Avaliação de campo'}"
+                     f" · {e(s['rotulo'])}</td></tr>" for s in datas)
+    nvoo = sum(1 for s in srcs if s["tipo"] == "drone")
+    ncampo = len(srcs) - nvoo
+    met = (f"Foram realizados {nvoo} voo{'s' if nvoo != 1 else ''} de drone sobre a área experimental. As imagens foram montadas em "
+           "ortomosaicos e, em cada parcela do croqui, foram calculados os índices de vegetação, a cobertura vegetal (CC) e, quando "
+           "havia modelo de superfície, a altura de plantas. ") if nvoo else ""
+    if ncampo:
+        met += (f"Também foram realizadas {ncampo} avaliaç{'ões' if ncampo != 1 else 'ão'} de campo por parcela "
+                "(componentes de produção e qualidade). ")
+    met += (f"Os dados de cada época foram submetidos à análise de variância pelo teste F e as médias comparadas pelo teste de "
+            f"{tnome} a {pct} de probabilidade.")
+    body = ['<h2>Ficha do ensaio</h2><table class="ficha"><tbody>' +
+            "".join(f"<tr><td>{e(a)}</td><td contenteditable>{e(b)}</td></tr>" for a, b in ficha_rows) + "</tbody></table>"]
+    body.append('<p class="cap"><b>Tabela 1.</b> Tratamentos avaliados.</p><table><thead><tr><th>Trat.</th><th>Produto / dose</th></tr></thead><tbody>' +
+                "".join(f"<tr><td>{e(trt_label(x))}{'. Testemunha' if x.get('ctrl') else ''}</td><td style='text-align:left' contenteditable>{e(x.get('nome'))}</td></tr>" for x in trts) +
+                "</tbody></table>")
+    if slides:
+        page("".join(body))
+        body = []
+    body.append(f'<h2 style="margin-top:14px">Metodologia</h2><p contenteditable>{e(met)}</p>')
+    if datas:
+        body.append('<p class="cap"><b>Tabela 2.</b> Épocas de avaliação.</p><table><thead><tr><th>Data</th><th>Época</th><th>Avaliação</th></tr></thead>'
+                    f"<tbody>{tab_ep}</tbody></table>")
+    page("".join(body))
+
+    # mapa
+    voos = [s for s in srcs if s["tipo"] == "drone"]
+    if voos:
+        ult = voos[-1]
+        mk = mapa_k if mapa_k and tem_var(ult, mapa_k) else next((k for k in ("CC", "NDVI", "ALT") if tem_var(ult, k) and k in ks), None)
+        m1 = svg_mapa(t, ult["voo"], None, None)
+        m2 = svg_mapa(t, ult["voo"], mk, ult["vals"]) if mk else ""
+        if m1:
+            page(f'<h2>Área experimental</h2><p class="cap"><b>Figura 1.</b> Ortomosaico de {e(dbr(ult["data"]) or ult["rotulo"])} com as parcelas do croqui.</p>{m1}'
+                 + ("" if slides or not m2 else f'<p class="cap"><b>Figura 2.</b> {e(var_info(mk)[0])} por parcela no mesmo voo.</p>{m2}'))
+            if slides and m2:
+                page(f'<h2>{e(var_info(mk)[0])} por parcela</h2>{m2}')
+
+    # resultados
+    tab_n, fig_n = 3, 3
+    multi = [k for k in ks if len(analises.get(k, [])) > 1]
+    unica = [k for k in ks if len(analises.get(k, [])) == 1]
+    blocos_res: list[tuple[str, float]] = []
+    alt_tab = 34 + 5.6 * (len(trts) + 2)
+    nota_sk = (f"Médias seguidas pela mesma letra não diferem entre si pelo teste de {tnome} ({pct}); dados não transformados; "
+               f"m: média de {len(blocos) or 'n'} repetições; CV: coeficiente de variação.")
+    for k in multi:
+        nome, un, casas, origem = var_info(k)
+        ans = analises[k]
+        head = "".join(f"<th>{e(s['col'])}<br><small>{e(s['sub'])}</small></th>" for s, _ in ans)
+        rows = []
+        for x in trts:
+            cells = []
+            for _, an in ans:
+                g = next((g for g in an.get("grupos") or [] if str(g["code"]) == str(x.get("code"))), None)
+                cells.append(f"<td>{num(g['media'], casas)} {e(g.get('letras', ''))}</td>" if g else "<td>–</td>")
+            rows.append(f"<tr><td>{e(trt_label(x))}{'. Testemunha' if x.get('ctrl') else ''}</td>{''.join(cells)}</tr>")
+        rows.append('<tr class="rodape sep"><td>CV (%)</td>' + "".join(f"<td>{num(an.get('CV'), 1)}</td>" for _, an in ans) + "</tr>")
+        rows.append('<tr class="rodape"><td>Médias</td>' + "".join(f"<td>{num(an.get('media_geral'), casas)}</td>" for _, an in ans) + "</tr>")
+        series = [{"trt": x, "medias": [next((g["media"] for g in an.get("grupos") or [] if str(g["code"]) == str(x.get("code"))), None)
+                                        for _, an in ans]} for x in trts]
+        un_txt = f" ({e(un)})" if un else ""
+        tb = (f'<div class="blk"><p class="cap"><b>Tabela {tab_n}.</b> {e(nome)}{un_txt} em função dos tratamentos avaliados, por época.</p>'
+              f'<table><thead><tr><th>Tratamentos</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+              f'<p class="nota">{nota_sk}</p></div>')
+        fg = (f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> Evolução de {e(nome.lower())}{un_txt} ao longo das avaliações.</p>'
+              f'{svg_linhas(series, [s["col"] for s, _ in ans], k, trts)}</div>')
+        tab_n += 1
+        fig_n += 1
+        if slides:
+            page(f"<h2>{e(nome)}</h2>{tb}")
+            page(f"<h2>{e(nome)}</h2>{fg}")
+        else:
+            blocos_res += [(tb, alt_tab), (fg, 92)]
+    if unica:
+        # tabela no formato m | IR (%) — uma coluna por variável (componentes de produção e qualidade)
+        for i in range(0, len(unica), 3):
+            grupo = unica[i:i + 3]
+            head1 = "".join(f'<th colspan="2">{e(var_info(k)[0])}{(" (" + e(var_info(k)[1]) + ")") if var_info(k)[1] else ""}'
+                            f'<br><small>{e(analises[k][0][0]["col"])}</small></th>' for k in grupo)
+            head2 = "".join("<th>m</th><th>IR (%)</th>" for _ in grupo)
+            rows = []
+            for x in trts:
+                cells = []
+                for k in grupo:
+                    an = analises[k][0][1]
+                    g = next((g for g in an.get("grupos") or [] if str(g["code"]) == str(x.get("code"))), None)
+                    if not g:
+                        cells.append("<td>–</td><td>–</td>")
+                        continue
+                    ir = "-" if g.get("ctrl") or g.get("ganho_pct") is None else num(g["ganho_pct"], 1)
+                    cells.append(f"<td>{num(g['media'], var_info(k)[2])} {e(g.get('letras', ''))}</td><td>{ir}</td>")
+                rows.append(f"<tr><td>{e(trt_label(x))}{'. Testemunha' if x.get('ctrl') else ''}</td>{''.join(cells)}</tr>")
+            rows.append('<tr class="rodape sep"><td>CV (%)</td>' + "".join(f"<td>{num(analises[k][0][1].get('CV'), 1)}</td><td>-</td>" for k in grupo) + "</tr>")
+            rows.append('<tr class="rodape"><td>Médias</td>' + "".join(f"<td>{num(analises[k][0][1].get('media_geral'), var_info(k)[2])}</td><td>-</td>" for k in grupo) + "</tr>")
+            nomes = ", ".join(var_info(k)[0].lower() for k in grupo)
+            tb = (f'<div class="blk"><p class="cap"><b>Tabela {tab_n}.</b> {e(nomes[:1].upper() + nomes[1:])} em função dos tratamentos avaliados.</p>'
+                  f'<table><thead><tr><th rowspan="2">Tratamentos</th>{head1}</tr><tr>{head2}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+                  f'<p class="nota">{nota_sk} IR (%): incremento de rendimento em relação à testemunha'
+                  f'{(" (" + e(trt_label(ctrl)) + ")") if ctrl else ""}.</p></div>')
+            tab_n += 1
+            if slides:
+                page(f"<h2>Resultados</h2>{tb}")
+            else:
+                blocos_res.append((tb, alt_tab + 6))
+        for k in unica:
+            nome, un, _, _ = var_info(k)
+            fg = (f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> {e(nome)}{(" (" + e(un) + ")") if un else ""} por tratamento'
+                  f' ({e(analises[k][0][0]["col"])}). {e(tnome)} {pct}.</p>{svg_barras(analises[k][0][1], k, trts)}</div>')
+            fig_n += 1
+            if slides:
+                page(f"<h2>{e(nome)}</h2>{fg}")
+            else:
+                blocos_res.append((fg, 92))
+    if blocos_res:
+        # preenche cada página do laudo até a altura útil (estimada em mm)
+        pg: list[str] = []
+        first, usado = True, 8.0
+        for b, alt in blocos_res:
+            if pg and usado + alt > 244:
+                page(("<h2>Resultados e discussão</h2>" if first else "") + "".join(pg))
+                pg, first, usado = [], False, 0.0
+            pg.append(b)
+            usado += alt
+        if pg:
+            page(("<h2>Resultados e discussão</h2>" if first else "") + "".join(pg))
+    if not ks:
+        page("<h2>Resultados</h2><p>Ainda não há voos processados nem avaliações de campo neste ensaio.</p>")
+
+    # correlação drone × campo
+    cs = correlacoes(t, srcs, ks)
+    if cs:
+        cs.sort(key=lambda c: -abs(c["r"]))
+        linhas = "".join(f"<tr><td>{e(var_info(c['x'])[0])}</td><td>{e(c['voo']['col'])}</td><td>{e(var_info(c['y'])[0])}</td>"
+                         f"<td>{e(c['aval']['col'])}</td><td>{c['n']}</td><td>{num(c['r'], 3)} {estrela(c['P'])}</td><td>{num(c['r'] ** 2, 3)}</td></tr>"
+                         for c in cs[:14])
+        page(f'<h2>Correlação entre drone e campo</h2><p contenteditable>Correlação de Pearson entre os índices medidos pelo drone e as '
+             f'variáveis medidas no campo, parcela a parcela. Valores de r próximos de 1 ou −1 indicam que o índice acompanha a variável de campo.</p>'
+             f'<p class="cap"><b>Tabela {tab_n}.</b> Coeficientes de correlação (r) entre drone e campo, do maior para o menor.</p>'
+             f'<table><thead><tr><th>Índice (drone)</th><th>Voo</th><th>Variável (campo)</th><th>Avaliação</th><th>n</th><th>r</th><th>R²</th></tr></thead>'
+             f'<tbody>{linhas}</tbody></table><p class="nota">** significativo a 1%; * significativo a 5%; ns: não significativo (teste t de Pearson). '
+             f'n: número de parcelas.</p>')
+
+    # conclusões (rascunho editável)
+    itens = []
+    for k in ks:
+        ans = analises.get(k)
+        if not ans:
+            continue
+        s, an = ans[-1]
+        gs = [g for g in an.get("grupos") or [] if g.get("media") is not None]
+        if len(gs) < 2:
+            continue
+        nome, un, casas, _ = var_info(k)
+        best = max(gs, key=lambda g: g["media"]) if k != "FALHA" else min(gs, key=lambda g: g["media"])
+        sig = an.get("P") is not None and an["P"] < alpha
+        txt = (f"Para {nome.lower()} ({s['col']}), o tratamento {best.get('sigla') or 'T' + str(best['code'])} "
+               f"apresentou {'a menor' if k == 'FALHA' else 'a maior'} média ({num(best['media'], casas)}{(' ' + un) if un else ''})")
+        if ctrl and not best.get("ctrl") and best.get("ganho") is not None:
+            txt += f", {num(abs(best['ganho']), casas)}{(' ' + un) if un else ''} ({num(best.get('ganho_pct'), 1)}%) {'acima' if best['ganho'] >= 0 else 'abaixo'} da testemunha"
+        txt += (f"; houve diferença significativa entre os tratamentos ({'P < 0,0001' if an['P'] < 0.0001 else 'P = ' + num(an['P'], 4)})." if sig
+                else "; não houve diferença significativa entre os tratamentos.")
+        itens.append(f"<li contenteditable>{e(txt)}</li>")
+    if itens:
+        page('<h2>Conclusões</h2><p class="nota">Rascunho gerado a partir das análises. Clique para editar antes de imprimir.</p>'
+             f'<ul class="concl">{"".join(itens)}</ul><h3>Recomendação técnica</h3><p contenteditable>Escreva aqui a recomendação técnica.</p>'
+             f'<p class="nota" style="margin-top:14px">Tratamentos: {e(legenda_trt)}.</p>')
+
+    cls = "slides" if slides else ""
+    page_css = "@page{size:A4 landscape;margin:0}" if slides else ""
+    return (f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>Relatório · {e(t.nome)}</title><style>{CSS}{page_css}</style></head><body class="{cls}">'
+            f'<div class="barra"><button onclick="window.print()">Imprimir / salvar em PDF</button>'
+            f'<span>Clique em qualquer texto para editar. No PDF, escolha "Salvar como PDF" e desmarque cabeçalhos e rodapés do navegador.</span></div>'
+            + "".join(pages) + "</body></html>")
