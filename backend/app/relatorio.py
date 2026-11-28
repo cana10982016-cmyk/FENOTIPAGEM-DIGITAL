@@ -68,6 +68,13 @@ def var_info(k: str) -> tuple[str, str, int, str]:
     return k, "", 2, "campo"
 
 
+def nome_min(k: str) -> str:
+    """Nome no meio da frase: 'cobertura vegetal', mas siglas ficam como estão (VARI, ExG − ExR, NDVI)."""
+    nome = var_info(k)[0]
+    w = nome.split(" ")[0]
+    return nome if any(c.isupper() for c in w[1:]) or w.isupper() else nome[:1].lower() + nome[1:]
+
+
 def trt_label(t: dict) -> str:
     return str(t.get("sigla") or f"T{t.get('code')}")
 
@@ -89,7 +96,16 @@ def fontes(t, ficha: dict) -> list[dict]:
             out.append({"id": f"c{a.get('id')}", "tipo": "campo", "rotulo": a.get("rotulo") or "Avaliação",
                         "data": a.get("data") or "", "vals": campo_mod.valores(a), "vars": campo_mod.variaveis(a)})
     out.sort(key=lambda x: (x["data"] or "9999", x["id"]))
+    nv = 0
     for x in out:
+        if x["tipo"] == "drone":
+            nv += 1
+            r = x["rotulo"] or ""
+            # nome de arquivo exportado (ex.: Map1_ortho_export_Sat...) não serve de título de coluna
+            if not r or (len(r) > 18 and " " not in r) or len(r) > 30:
+                x["rotulo"] = f"Voo {nv}"
+        elif len(x["rotulo"]) > 30:
+            x["rotulo"] = x["rotulo"][:28] + "…"
         n = _dias(d0, x["data"])
         x["col"] = f"{n} {sig}" if n is not None and n >= 0 else (x["rotulo"] if not x["data"] else dbr(x["data"]))
         x["sub"] = dbr(x["data"]) if n is not None and n >= 0 else (x["rotulo"] if x["data"] else "")
@@ -366,11 +382,14 @@ h3{font-size:11pt;margin:14px 0 6px}
 p{margin:0 0 8px;text-align:justify}
 [contenteditable]:hover{outline:1px dashed #9bb7a3;outline-offset:2px}
 [contenteditable]:focus{outline:2px solid var(--verde);outline-offset:2px}
-table{border-collapse:collapse;width:100%;margin:4px 0 4px;font-size:9.5pt}
+table{border-collapse:collapse;width:100%;max-width:100%;table-layout:fixed;margin:4px 0 4px;font-size:9.5pt}
+thead tr:first-child th:first-child{width:22%}
+th small{display:block;font-weight:600;overflow-wrap:anywhere}
+td,th{overflow-wrap:anywhere}
 th,td{padding:3px 6px;text-align:center}
 thead th{border-top:1.5px solid var(--tinta);border-bottom:1px solid var(--tinta);font-weight:700}
 tbody tr:last-child td{border-bottom:1.5px solid var(--tinta)}
-td:first-child,th:first-child{text-align:left;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
 tr.rodape td{font-weight:600}
 tr.sep td{border-top:1px solid var(--tinta)}
 .cap{font-size:9.5pt;margin:12px 0 4px}
@@ -555,7 +574,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         tb = (f'<div class="blk"><p class="cap"><b>Tabela {tab_n}.</b> {e(nome)}{un_txt} em função dos tratamentos avaliados, por época.</p>'
               f'<table><thead><tr><th>Tratamentos</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
               f'<p class="nota">{nota_sk}</p></div>')
-        fg = (f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> Evolução de {e(nome.lower())}{un_txt} ao longo das avaliações.</p>'
+        fg = (f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> Evolução de {e(nome_min(k))}{un_txt} ao longo das avaliações.</p>'
               f'{svg_linhas(series, [s["col"] for s, _ in ans], k, trts)}</div>')
         tab_n += 1
         fig_n += 1
@@ -568,8 +587,11 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         # tabela no formato m | IR (%) — uma coluna por variável (componentes de produção e qualidade)
         for i in range(0, len(unica), 3):
             grupo = unica[i:i + 3]
+            mesma = len({analises[k][0][0]["id"] for k in grupo}) == 1
+            s0 = analises[grupo[0]][0][0]
+            quando = f' ({e(s0["col"])}{(" – " + e(s0["sub"])) if s0.get("sub") else ""})' if mesma else ""
             head1 = "".join(f'<th colspan="2">{e(var_info(k)[0])}{(" (" + e(var_info(k)[1]) + ")") if var_info(k)[1] else ""}'
-                            f'<br><small>{e(analises[k][0][0]["col"])}</small></th>' for k in grupo)
+                            + ("" if mesma else f'<br><small>{e(analises[k][0][0]["col"])}</small>') + "</th>" for k in grupo)
             head2 = "".join("<th>m</th><th>IR (%)</th>" for _ in grupo)
             rows = []
             for x in trts:
@@ -585,8 +607,8 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
                 rows.append(f"<tr><td>{e(trt_label(x))}{'. Testemunha' if x.get('ctrl') else ''}</td>{''.join(cells)}</tr>")
             rows.append('<tr class="rodape sep"><td>CV (%)</td>' + "".join(f"<td>{num(analises[k][0][1].get('CV'), 1)}</td><td>-</td>" for k in grupo) + "</tr>")
             rows.append('<tr class="rodape"><td>Médias</td>' + "".join(f"<td>{num(analises[k][0][1].get('media_geral'), var_info(k)[2])}</td><td>-</td>" for k in grupo) + "</tr>")
-            nomes = ", ".join(var_info(k)[0].lower() for k in grupo)
-            tb = (f'<div class="blk"><p class="cap"><b>Tabela {tab_n}.</b> {e(nomes[:1].upper() + nomes[1:])} em função dos tratamentos avaliados.</p>'
+            nomes = ", ".join(nome_min(k) for k in grupo)
+            tb = (f'<div class="blk"><p class="cap"><b>Tabela {tab_n}.</b> {e(nomes[:1].upper() + nomes[1:])} em função dos tratamentos avaliados{quando}.</p>'
                   f'<table><thead><tr><th rowspan="2">Tratamentos</th>{head1}</tr><tr>{head2}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
                   f'<p class="nota">{nota_sk} IR (%): incremento de rendimento em relação à testemunha'
                   f'{(" (" + e(trt_label(ctrl)) + ")") if ctrl else ""}.</p></div>')
@@ -646,7 +668,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         nome, un, casas, _ = var_info(k)
         best = max(gs, key=lambda g: g["media"]) if k != "FALHA" else min(gs, key=lambda g: g["media"])
         sig = an.get("P") is not None and an["P"] < alpha
-        txt = (f"Para {nome.lower()} ({s['col']}), o tratamento {best.get('sigla') or 'T' + str(best['code'])} "
+        txt = (f"Para {nome_min(k)} ({s['col']}), o tratamento {best.get('sigla') or 'T' + str(best['code'])} "
                f"apresentou {'a menor' if k == 'FALHA' else 'a maior'} média ({num(best['media'], casas)}{(' ' + un) if un else ''})")
         if ctrl and not best.get("ctrl") and best.get("ganho") is not None:
             txt += f", {num(abs(best['ganho']), casas)}{(' ' + un) if un else ''} ({num(best.get('ganho_pct'), 1)}%) {'acima' if best['ganho'] >= 0 else 'abaixo'} da testemunha"
