@@ -88,3 +88,4 @@ table.res td{font-size:12px}
 #trialCards{display:block}
 #navTrial{min-width:0;max-width:100%}.nav-links .grp{max-width:100%}
 .empty{color:var(--muted)}
+.login-bg .login{max-width:min(360px,100%);min-width:0}.login-bg{min-width:0;overflow-x:hidden}
