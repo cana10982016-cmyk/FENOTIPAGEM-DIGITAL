@@ -428,3 +428,80 @@ def inspect_dsm(path: str | Path) -> dict:
             raise RasterError("Esse arquivo parece ser o ortomosaico (imagem colorida), não o modelo de altura. "
                               "O DSM tem uma só banda com a altitude em metros (ex.: dsm.tif).")
         return {"width": src.width, "height": src.height, "crs": src.crs.to_string()}
+
+
+# ---------------------------------------------------------------- recorte do ortomosaico pelo croqui
+
+def offset_quad(pts, d: float):
+    """Afasta cada lado de um quadrilátero convexo d unidades para fora (d < 0 aproxima)."""
+    p = [np.array(q[:2], float) for q in pts[:4]]
+    area = sum(p[i][0] * p[(i + 1) % 4][1] - p[(i + 1) % 4][0] * p[i][1] for i in range(4))
+    sg = 1.0 if area > 0 else -1.0
+    lines = []
+    for i in range(4):
+        a, b = p[i], p[(i + 1) % 4]
+        t = b - a
+        nrm = np.array([t[1], -t[0]]) * sg / (np.hypot(*t) or 1.0)
+        lines.append((a + nrm * d, t))
+    out = []
+    for i in range(4):
+        (a1, t1), (a2, t2) = lines[i - 1], lines[i]
+        den = t1[0] * t2[1] - t1[1] * t2[0]
+        if abs(den) < 1e-12:
+            out.append(a2)
+            continue
+        s = ((a2[0] - a1[0]) * t2[1] - (a2[1] - a1[1]) * t2[0]) / den
+        out.append(a1 + t1 * s)
+    return [[float(x), float(y)] for x, y in out]
+
+
+def clip_to_croqui(path: str | Path, croqui: dict, margem_m: float, out_path: str | Path) -> dict:
+    """Recorta o raster (ortomosaico ou DSM) no contorno do croqui com uma margem em metros.
+
+    Fora do contorno os pixels ficam transparentes (banda alfa) ou sem dado (nodata). Mantém bandas, tipo e georreferência.
+    """
+    corners = croqui.get("corners")
+    if not corners or len(corners) != 4:
+        raise RasterError("Marque os 4 cantos do croqui antes de recortar.")
+    with rasterio.open(path) as src:
+        ring = _to_src_geom(corners, croqui.get("kind") or "lonlat", src)["coordinates"][0][:4]
+        # margem em unidades do arquivo: metros (projeção métrica) ou graus (lon/lat) com escala local
+        if src.crs is not None and src.crs.is_geographic:
+            lat = float(np.mean([q[1] for q in ring]))
+            kx, ky = 111320.0 * math.cos(math.radians(lat)), 110540.0
+        else:
+            f = (src.crs.linear_units_factor[1] if src.crs is not None and src.crs.linear_units_factor else 1.0) or 1.0
+            kx = ky = f
+        loc = [[q[0] * kx, q[1] * ky] for q in ring]
+        quad = [[x / kx, y / ky] for x, y in offset_quad(loc, float(margem_m))]
+        geom = {"type": "Polygon", "coordinates": [quad + [quad[0]]]}
+        inv = ~src.transform
+        px = [inv @ (x, y) for x, y in quad]
+        c0 = max(0, int(math.floor(min(c for c, _ in px)))); c1 = min(src.width, int(math.ceil(max(c for c, _ in px))))
+        r0 = max(0, int(math.floor(min(r for _, r in px)))); r1 = min(src.height, int(math.ceil(max(r for _, r in px))))
+        if c1 <= c0 or r1 <= r0:
+            raise RasterError("O contorno do croqui não cai dentro desta imagem.")
+        win = Window(c0, r0, c1 - c0, r1 - r0)
+        tr = src.window_transform(win)
+        data = src.read(window=win)
+        dentro = ~geometry_mask([geom], out_shape=(win.height, win.width), transform=tr)
+        prof = src.profile.copy()
+        alpha = [i for i, ci in enumerate(src.colorinterp) if ci.name == "alpha"]
+        if alpha:
+            data[alpha[0]][~dentro] = 0
+        else:
+            nd = src.nodata
+            if nd is None:
+                nd = -9999.0 if np.issubdtype(data.dtype, np.floating) else 0
+                prof["nodata"] = nd
+            data[:, ~dentro] = nd
+        prof.update(driver="GTiff", width=win.width, height=win.height, transform=tr, compress="deflate",
+                    tiled=True, blockxsize=256, blockysize=256, BIGTIFF="IF_SAFER")
+        prof.pop("photometric", None)
+        with rasterio.open(out_path, "w", **prof) as dst:
+            dst.write(data)
+            try:
+                dst.colorinterp = src.colorinterp
+            except Exception:  # noqa: BLE001 - alguns tipos não aceitam a interpretação de cores
+                pass
+        return {"largura": int(win.width), "altura": int(win.height), "margem_m": float(margem_m)}

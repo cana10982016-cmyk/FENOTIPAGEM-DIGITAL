@@ -145,13 +145,13 @@ function fillIdxSel(id) { const el = $(id), v = el.value, ks = idxAvail(), h = k
 const FAMILIA_INV = k => IDX[k] && IDX[k].inv;
 
 /* ---------------------------------------------------------------- estado do ensaio */
-const S = { trial: null, flights: [], bmp: {}, cur: null, step: "mapa", view: { s: 1, tx: 0, ty: 0 }, pick: null, masks: {} };
+const S = { trial: null, flights: [], bmp: {}, bmpK: {}, cur: null, step: "mapa", view: { s: 1, tx: 0, ty: 0 }, pick: null, masks: {} };
 const curFlight = () => S.flights.find(f => f.id === S.cur) || null;
 const readyFlights = () => S.flights.filter(f => f.previa_w && S.bmp[f.id]);
 const C = () => S.trial.croqui;
 
 async function openTrial(id, step) {
-  show("vWork"); S.bmp = {}; S.masks = {}; S.cur = null;
+  show("vWork"); S.bmp = {}; S.bmpK = {}; S.masks = {}; S.cur = null;
   try { S.trial = await API.get("/api/ensaios/" + id); } catch (e) { toast(e.message); openList(); return; }
   const c = S.trial.croqui;
   S.trial.croqui = Object.assign({ kind: null, corners: null, rows: 4, cols: 6, margin: 8, gx: 4, gy: 5, cells: [] }, c || {});
@@ -159,6 +159,7 @@ async function openTrial(id, step) {
   S.flights = S.trial.voos; fillIdxSel("idxSel"); fillIdxSel("rIdx"); fillTrial(); fillCroq(); renderFlights(); renderDateRadios();
   $("thrMode").value = S.trial.ajustes.thr_mode; $("thrVal").value = S.trial.ajustes.thr_value; $("thrFixedF").hidden = S.trial.ajustes.thr_mode !== "fixed";
   $("espac").value = S.trial.ajustes.espac_m ?? 1.5; $("falhaMin").value = S.trial.ajustes.falha_min_m ?? 0.5; setDesc();
+  $("recM").value = S.trial.ajustes.recorte_m ?? 2; recStatus();
   $("saved").textContent = "";
   go(step || (S.flights.length ? "mapa" : "ensaio"));
   await loadPreviews(); pollIfBusy();
@@ -167,10 +168,13 @@ $("backList").onclick = e => { e.preventDefault(); flushSave(); openList(); };
 
 async function loadPreviews() {
   for (const f of S.flights) {
-    if (!f.previa_w || S.bmp[f.id]) continue;
+    // a prévia muda quando o voo é recortado: recarrega se o tamanho ou os limites mudarem
+    const key = JSON.stringify([f.previa_w, f.previa_h, f.limites]);
+    if (!f.previa_w || (S.bmp[f.id] && S.bmpK[f.id] === key) || f.status === "preparando") continue;
     try {
-      const r = await API.req("GET", `/api/voos/${f.id}/previa.png`, undefined, true);
-      S.bmp[f.id] = await createImageBitmap(await r.blob());
+      const r = await API.req("GET", `/api/voos/${f.id}/previa.png?v=${encodeURIComponent(key.length + ":" + f.previa_w + "x" + f.previa_h + ":" + (f.limites || []).join(","))}`, undefined, true);
+      const troca = !!S.bmpK[f.id]; S.bmp[f.id] = await createImageBitmap(await r.blob()); S.bmpK[f.id] = key; delete S.masks[f.id];
+      if (troca && f.id === S.cur) fitView();
       if (!S.cur) { S.cur = f.id; fitView(); }
     } catch (e) { console.warn(e); }
   }
@@ -189,7 +193,7 @@ async function pollIfBusy() {
       await sleep(S.flights.some(f => f.status === "montando") ? 8000 : 2500); if (!S.trial) break; await refreshTrial(); runStatusFromFlights();
     }
   } finally { polling = false; }
-  runStatusFromFlights(); if (S.step === "resultados") renderResults();
+  runStatusFromFlights(); recStatus(); if (S.step === "resultados") renderResults();
 }
 
 /* salvar automático */
@@ -556,6 +560,10 @@ function draw() {
       if (showPlot && R && !showGrid && R[k] != null) { const v = fmt(R[k], IDX[k].d); ctx.font = `500 ${fs * .85}px Inter,system-ui,sans-serif`; ctx.strokeText(v, ctr[0], ctr[1] + fs * 1.1); ctx.fillText(v, ctr[0], ctr[1] + fs * 1.1); }
     }
   }
+  if (S.step === "croqui" && f.limites && C().kind === "lonlat") {
+    const mp = mppPrev(f), mg = +$("recM").value || 0;
+    if (mp) { const oq = offsetQuad(cp, mg / mp); ctx.strokeStyle = "#7ee05a"; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); poly(oq); ctx.stroke(); ctx.setLineDash([]); }
+  }
   if (S.step === "croqui") {
     ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); poly(cp); ctx.stroke(); ctx.setLineDash([]);
     cp.forEach((pt, i) => { const s = scr(pt); ctx.beginPath(); ctx.arc(s[0], s[1], 9, 0, 7); ctx.fillStyle = "#ffd54a"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 11px Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), s[0], s[1] + .5); });
@@ -734,6 +742,28 @@ $("opac").oninput = () => { $("opacV").textContent = $("opac").value + "%"; PREF
 $("lySat").onchange = () => { PREF.sat = $("lySat").checked; savePref(); draw(); };
 $("idxHelp").onclick = () => { const d = $("idxDesc"); d.hidden = !d.hidden; $("idxHelp").setAttribute("aria-expanded", String(!d.hidden)); };
 $("lgHelp").onclick = () => { $("lgDesc").hidden = !$("lgDesc").hidden; };
+// afasta os lados de um quadrilátero convexo d unidades para fora (igual ao servidor)
+function offsetQuad(q, d) {
+  const area = q.reduce((a, p, i) => { const n = q[(i + 1) % 4]; return a + p[0] * n[1] - n[0] * p[1]; }, 0), sg = area > 0 ? 1 : -1;
+  const L = q.map((a, i) => { const b = q[(i + 1) % 4], t = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(t[0], t[1]) || 1; return [[a[0] + t[1] * sg / l * d, a[1] - t[0] * sg / l * d], t]; });
+  return L.map((_, i) => { const [a1, t1] = L[(i + 3) % 4], [a2, t2] = L[i], den = t1[0] * t2[1] - t1[1] * t2[0]; if (Math.abs(den) < 1e-12) return a2; const s = ((a2[0] - a1[0]) * t2[1] - (a2[1] - a1[1]) * t2[0]) / den; return [a1[0] + t1[0] * s, a1[1] + t1[1] * s]; });
+}
+function recStatus() {
+  const rec = S.flights.filter(f => f.recortado), busy = S.flights.some(f => f.status === "preparando"), el = $("recStatus");
+  $("recUndo").hidden = !rec.length;
+  el.hidden = !(rec.length || busy); el.classList.remove("warn");
+  el.textContent = busy ? "Recortando e preparando a imagem…" : `${rec.length} de ${S.flights.length} voo(s) recortado(s) com margem de ${fmt((S.trial.ajustes || {}).recorte_m ?? 0, 1)} m.`;
+}
+$("recM").oninput = () => draw();
+$("recBtn").onclick = async () => {
+  await flushSave();
+  try { await API.post(`/api/ensaios/${S.trial.id}/recorte`, { margem_m: +$("recM").value || 0 }); S.trial.ajustes = { ...(S.trial.ajustes || {}), recorte_m: +$("recM").value || 0 }; await refreshTrial(); recStatus(); pollIfBusy(); }
+  catch (e) { const el = $("recStatus"); el.hidden = false; el.classList.add("warn"); el.textContent = e.message; }
+};
+$("recUndo").onclick = async () => {
+  try { await API.del(`/api/ensaios/${S.trial.id}/recorte`); await refreshTrial(); recStatus(); pollIfBusy(); }
+  catch (e) { const el = $("recStatus"); el.hidden = false; el.classList.add("warn"); el.textContent = e.message; }
+};
 function renderDateRadios() {
   const r = readyFlights();
   $("dateRadios").innerHTML = r.map(f => `<label class="chk"><input type="radio" name="dt" value="${f.id}" ${f.id === S.cur ? "checked" : ""}> ${esc(vooLabel(f))}</label>`).join("") || '<p class="hint">Sem voos prontos.</p>';

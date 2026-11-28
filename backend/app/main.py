@@ -158,6 +158,7 @@ def flight_out(f: Flight, with_results: bool = False) -> dict:
                                      "bandas", "dsm_arquivo", "odm_fotos", "odm_qualidade", "odm_progresso")}
     d["processado_em"] = f.processado_em.isoformat() if f.processado_em else None
     d["tem_resultados"] = bool(f.resultados)
+    d["recortado"] = bool(f.caminho) and Path(f.caminho + ORIG).exists()
     if with_results:
         d["resultados"] = f.resultados or {}
     return d
@@ -309,6 +310,7 @@ def delete_trial(tid: int, u: User = Depends(current_user), s: Session = Depends
     if not (u.admin or t.criado_por == u.id):
         raise HTTPException(403, "Só quem criou o ensaio ou o administrador pode excluí-lo.")
     paths = [p for f in t.voos for p in (f.caminho, f.previa, f.dsm_caminho) if p]
+    paths += [p + ORIG for f in t.voos for p in (f.caminho, f.dsm_caminho) if p]
     fids = [f.id for f in t.voos]
     if fids:
         s.execute(delete(PreviewImage).where(PreviewImage.voo_id.in_(fids)))
@@ -458,7 +460,7 @@ def update_flight(fid: int, body: FlightIn, bg: BackgroundTasks, _: User = Depen
 @app.delete("/api/voos/{fid}")
 def delete_flight(fid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
     f = get_flight(s, fid)
-    for p in (f.caminho, f.previa, f.dsm_caminho):
+    for p in (f.caminho, f.previa, f.dsm_caminho, f.caminho and f.caminho + ORIG, f.dsm_caminho and f.dsm_caminho + ORIG):
         if p:
             Path(p).unlink(missing_ok=True)
     if f.odm_uuid or f.odm_fotos:
@@ -497,6 +499,7 @@ def upload_dsm(fid: int, arquivo: UploadFile = File(...), _: User = Depends(curr
         raise HTTPException(400, str(e) if isinstance(e, RasterError) else f"Não consegui ler o DSM: {e}")
     if f.dsm_caminho:
         Path(f.dsm_caminho).unlink(missing_ok=True)
+        Path(f.dsm_caminho + ORIG).unlink(missing_ok=True)
     f.dsm_arquivo, f.dsm_caminho = name, str(dest)
     s.commit()
     return flight_out(f)
@@ -507,9 +510,117 @@ def delete_dsm(fid: int, _: User = Depends(current_user), s: Session = Depends(g
     f = get_flight(s, fid)
     if f.dsm_caminho:
         Path(f.dsm_caminho).unlink(missing_ok=True)
+        Path(f.dsm_caminho + ORIG).unlink(missing_ok=True)
     f.dsm_arquivo, f.dsm_caminho = "", ""
     s.commit()
     return flight_out(f)
+
+
+# ------------------------------------------------------------------ recorte pelo croqui
+# O recorte substitui o ortomosaico (e o DSM) do voo dentro da plataforma. O arquivo original fica guardado ao lado
+# (<arquivo>.original) para desfazer ou recortar de novo com outra margem.
+ORIG = ".original"
+
+
+class RecorteIn(BaseModel):
+    margem_m: float = Field(2.0, ge=0, le=200)
+
+
+def _clip(tid: int, fids: list[int], margem: float | None) -> None:
+    """Recorta (margem em metros) ou restaura o original (margem None); depois refaz a prévia e os índices."""
+    from . import raster
+    reproc = []
+    with SessionLocal() as s:
+        t = s.get(Trial, tid)
+        croqui = dict(t.croqui or {}) if t else {}
+        for fid in fids:
+            f = s.get(Flight, fid)
+            if not f:
+                continue
+            tinha = bool(f.resultados)
+            try:
+                for cam in (f.caminho, f.dsm_caminho):
+                    if not cam:
+                        continue
+                    orig = Path(cam + ORIG)
+                    if margem is None:
+                        if orig.exists():
+                            orig.replace(cam)
+                        continue
+                    if not orig.exists():
+                        Path(cam).replace(orig)
+                    tmp = Path(cam + ".tmp.tif")
+                    try:
+                        raster.clip_to_croqui(orig, croqui, margem, tmp)
+                        tmp.replace(cam)
+                    except Exception:
+                        tmp.unlink(missing_ok=True)
+                        if not Path(cam).exists():
+                            orig.replace(cam)
+                        raise
+                s.commit()
+            except RasterError as e:
+                f.status, f.erro = "erro", str(e)
+                s.commit()
+                continue
+            except Exception as e:
+                log.exception("falha ao recortar voo %s", fid)
+                f.status, f.erro = "erro", f"Falha no recorte: {e}"
+                s.commit()
+                continue
+            if tinha:
+                reproc.append(fid)
+    for fid in fids:
+        _prepare(fid)
+    if reproc:
+        with SessionLocal() as s:
+            for fid in reproc:
+                f = s.get(Flight, fid)
+                if f and f.status == "pronto":
+                    f.status = "calculando"
+            s.commit()
+        _process(tid, reproc)
+
+
+def _clip_flights(t: Trial, voo: int | None, restaurar: bool) -> list[Flight]:
+    if not config.PERMITIR_ENVIO:
+        raise HTTPException(409, "Este endereço é só para consulta. Recorte pelo computador do servidor.")
+    fl = [f for f in t.voos if f.caminho and Path(f.caminho).exists() and (voo is None or f.id == voo)
+          and f.status in ("pronto", "processado", "erro")]
+    if restaurar:
+        fl = [f for f in fl if Path(f.caminho + ORIG).exists()]
+    if not fl:
+        raise HTTPException(400, "Nenhum voo recortado para restaurar." if restaurar else "Nenhum voo pronto para recortar.")
+    return fl
+
+
+@app.post("/api/ensaios/{tid}/recorte")
+def clip_trial(tid: int, body: RecorteIn, bg: BackgroundTasks, voo: int | None = None, _: User = Depends(current_user),
+               s: Session = Depends(get_session)):
+    t = get_trial(s, tid)
+    cq = t.croqui or {}
+    if not cq.get("corners") or len(cq["corners"]) != 4:
+        raise HTTPException(400, "Marque os 4 cantos do croqui antes de recortar.")
+    if cq.get("kind") != "lonlat":
+        raise HTTPException(400, "O recorte precisa de um ortomosaico georreferenciado (GeoTIFF com coordenadas).")
+    fl = _clip_flights(t, voo, False)
+    for f in fl:
+        f.status, f.erro = "preparando", ""
+    t.ajustes = {**(t.ajustes or {}), "recorte_m": body.margem_m}
+    s.commit()
+    bg.add_task(_clip, tid, [f.id for f in fl], body.margem_m)
+    return trial_out(t)
+
+
+@app.delete("/api/ensaios/{tid}/recorte")
+def unclip_trial(tid: int, bg: BackgroundTasks, voo: int | None = None, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    t = get_trial(s, tid)
+    fl = _clip_flights(t, voo, True)
+    for f in fl:
+        f.status, f.erro = "preparando", ""
+    s.commit()
+    bg.add_task(_clip, tid, [f.id for f in fl], None)
+    return trial_out(t)
 
 
 @app.get("/api/voos/{fid}/previa.png")

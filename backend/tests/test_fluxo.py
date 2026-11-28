@@ -157,3 +157,44 @@ def test_modo_consulta(client, monkeypatch):
     r = client.post(f"/api/ensaios/{t['id']}/voos", files={"arquivo": ("a.png", b"x", "image/png")})
     assert r.status_code == 409
     assert client.post(f"/api/ensaios/{t['id']}/processar").status_code in (400, 409)
+
+
+def test_recorte_pelo_croqui(client):
+    """Recorta o ortomosaico no croqui (margem em m), reprocessa com os mesmos resultados e desfaz."""
+    tif = TMP / "voo_rec.tif"
+    W, H = make_tif(tif)
+    trts = [{"code": "1", "sigla": "C", "nome": "Controle", "ctrl": True}, {"code": "2", "nome": "B"}, {"code": "3", "nome": "C3"}]
+    tid = client.post("/api/ensaios", json={"nome": "Recorte", "tratamentos": trts}).json()["id"]
+    with tif.open("rb") as fh:
+        fid = client.post(f"/api/ensaios/{tid}/voos", files={"arquivo": ("voo_rec.tif", fh, "image/tiff")}).json()["id"]
+    croqui = {"kind": "lonlat", "corners": corners_lonlat(), "rows": ROWS, "cols": COLS, "margin": 0, "gx": 2, "gy": 2,
+              "cells": [["1A", "2A", "3A"], ["1B", "2B", "3B"]]}
+    client.put(f"/api/ensaios/{tid}", json={"croqui": croqui})
+    client.post(f"/api/ensaios/{tid}/processar")
+    antes = client.get(f"/api/voos/{fid}").json()["resultados"]
+
+    r = client.post(f"/api/ensaios/{tid}/recorte", json={"margem_m": 1.0})
+    assert r.status_code == 200, r.text
+    f = client.get(f"/api/voos/{fid}").json()
+    assert f["recortado"] and f["status"] == "processado", f
+    # croqui de 300 × 240 px (5 cm) + 1 m de cada lado = 20 px: ~340 × 280
+    assert abs(f["largura"] - 340) <= 3 and abs(f["altura"] - 280) <= 3 and f["largura"] < W
+    for pid, v in antes.items():
+        assert abs(f["resultados"][pid]["CC"] - v["CC"]) < 0.5
+    from app import config
+    origs = list(config.UPLOAD_DIR.glob(f"{tid}_*.tif.original"))
+    assert len(origs) == 1
+    with rasterio.open(str(origs[0])[:-len(".original")]) as src:
+        assert src.nodata == 0 and src.crs.to_epsg() == 32722
+    assert client.post(f"/api/ensaios/{tid}/recorte", json={"margem_m": 2.0}).status_code == 200  # de novo, a partir do original
+    assert abs(client.get(f"/api/voos/{fid}").json()["largura"] - 380) <= 3
+
+    assert client.delete(f"/api/ensaios/{tid}/recorte").status_code == 200
+    f = client.get(f"/api/voos/{fid}").json()
+    assert not f["recortado"] and f["largura"] == W and f["altura"] == H
+
+
+def test_recorte_sem_georref(client):
+    tid = client.post("/api/ensaios", json={"nome": "SemGeo"}).json()["id"]
+    client.put(f"/api/ensaios/{tid}", json={"croqui": {"kind": "frac", "corners": [[0, 0], [1, 0], [1, 1], [0, 1]], "rows": 1, "cols": 1}})
+    assert client.post(f"/api/ensaios/{tid}/recorte", json={"margem_m": 1}).status_code == 400
