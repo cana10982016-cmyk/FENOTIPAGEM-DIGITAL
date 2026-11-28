@@ -280,7 +280,7 @@ def list_trials(_: User = Depends(current_user), s: Session = Depends(get_sessio
 def create_trial(body: TrialIn, u: User = Depends(current_user), s: Session = Depends(get_session)):
     data = body.model_dump(exclude_none=True)
     data.setdefault("nome", "Novo ensaio")
-    data.setdefault("croqui", {"kind": None, "corners": None, "rows": 4, "cols": 6, "margin": 8, "gx": 3, "gy": 2, "cells": []})
+    data.setdefault("croqui", {"kind": None, "corners": None, "rows": 4, "cols": 6, "margin": 8, "gx": 4, "gy": 5, "cells": []})
     data.setdefault("ajustes", {"thr_mode": "otsu", "thr_value": 0.05})
     t = Trial(criado_por=u.id, **data)
     s.add(t)

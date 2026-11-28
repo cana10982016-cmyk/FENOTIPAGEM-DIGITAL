@@ -154,7 +154,7 @@ async function openTrial(id, step) {
   show("vWork"); S.bmp = {}; S.masks = {}; S.cur = null;
   try { S.trial = await API.get("/api/ensaios/" + id); } catch (e) { toast(e.message); openList(); return; }
   const c = S.trial.croqui;
-  S.trial.croqui = Object.assign({ kind: null, corners: null, rows: 4, cols: 6, margin: 8, gx: 3, gy: 2, cells: [] }, c || {});
+  S.trial.croqui = Object.assign({ kind: null, corners: null, rows: 4, cols: 6, margin: 8, gx: 4, gy: 5, cells: [] }, c || {});
   S.trial.ajustes = Object.assign({ thr_mode: "otsu", thr_value: 0.05 }, S.trial.ajustes || {});
   S.flights = S.trial.voos; fillIdxSel("idxSel"); fillIdxSel("rIdx"); fillTrial(); fillCroq(); renderFlights(); renderDateRadios();
   $("thrMode").value = S.trial.ajustes.thr_mode; $("thrVal").value = S.trial.ajustes.thr_value; $("thrFixedF").hidden = S.trial.ajustes.thr_mode !== "fixed";
@@ -530,16 +530,22 @@ function draw() {
   const pp = parsedPlots(), res = f.resultados && Object.keys(f.resultados).length ? f.resultados : null, k = curIdx();
   const showPlot = mapStep && res && $("lyPlot").checked, showGrid = mapStep && res && $("lyGrid").checked;
   let rng = [0, 1]; if (res) rng = rangeFor(res, k, showGrid && !showPlot);
+  const gh = $("gridHint"), semGrade = mapStep && $("lyGrid").checked && !(res && Object.values(res).some(r => r && r.cells && r.cells.some(c => c && c[k] != null)));
+  const umaCel = mapStep && $("lyGrid").checked && C().gx * C().gy <= 1;
+  gh.hidden = !(semGrade || umaCel);
+  if (umaCel) gh.textContent = "A grade está com 1 × 1 célula, igual à parcela inteira. Em Croqui, aumente \"Grade: células na largura/altura\" (ex.: 3 × 4) e processe de novo para ver a variação dentro da parcela.";
+  else if (semGrade) gh.textContent = res ? "Este voo não tem valores em grade para este índice. Abra Processamento e clique em Processar índices para recalcular." : "Processe os índices deste voo para ver a grade.";
   const inv = FAMILIA_INV(k), nrm = v => { const t = rng[1] > rng[0] ? (v - rng[0]) / (rng[1] - rng[0]) : .5; return inv ? 1 - t : t; };
   renderLegend(k, rng, inv, f, !!(res && (showPlot || showGrid) && isFinite(rng[0])), showGrid && !showPlot);
   const OP = +$("opac").value / 100;
   const { rows, cols, gx, gy } = C(), byRC = {}; pp.plots.forEach(p => byRC[p.r + "," + p.c] = p);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const p = byRC[r + "," + c], q = plotQuad(cp, r, c), R = p && res ? res[p.id] : null;
-    if (showGrid && R && R.cells) R.cells.forEach((cl, i) => { if (!cl || cl[k] == null) return; const gi = i % gx, gj = Math.floor(i / gx); poly(plotQuad(cp, r, c, gi / gx, (gi + 1) / gx, gj / gy, (gj + 1) / gy)); ctx.fillStyle = colFor(nrm(cl[k]), Math.min(1, OP + .15)); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.stroke(); });
+    if (showGrid && R && R.cells) R.cells.forEach((cl, i) => { if (!cl || cl[k] == null) return; const gi = i % gx, gj = Math.floor(i / gx); const e = .07; poly(plotQuad(cp, r, c, (gi + e) / gx, (gi + 1 - e) / gx, (gj + e) / gy, (gj + 1 - e) / gy)); ctx.fillStyle = colFor(nrm(cl[k]), OP * .5); ctx.fill(); ctx.strokeStyle = colFor(nrm(cl[k]), 1); ctx.lineWidth = 2; ctx.stroke(); });
     poly(q);
     if (showPlot && R && !showGrid && R[k] != null) { ctx.fillStyle = colFor(nrm(R[k]), OP); ctx.fill(); ctx.strokeStyle = colFor(nrm(R[k]), 1); ctx.lineWidth = 2.5; }
     else if (showPlot && R && R[k] != null) { ctx.strokeStyle = colFor(nrm(R[k]), 1); ctx.lineWidth = 3; }
+    else if (showGrid && R && R.cells) { ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; }
     else { ctx.strokeStyle = p ? (p.trt ? "rgba(255,255,255,.95)" : "rgba(255,170,60,.95)") : "rgba(255,255,255,.35)"; ctx.lineWidth = S.step === "croqui" ? 1.5 : 2; }
     ctx.stroke();
     const lab = []; if (p && (S.step === "croqui" || $("lyTrt").checked) && p.trt) lab.push(p.trt.sigla || p.trt.code); if (p && (S.step === "croqui" || $("lyPlotId").checked)) lab.push(p.id);

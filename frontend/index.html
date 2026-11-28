@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=17">
+<link rel="stylesheet" href="app.css?v=18">
 </head>
 <body>
 
@@ -184,7 +184,8 @@
         <label class="chk"><input type="checkbox" id="lyTrt" checked> Tratamento</label>
         <label class="chk"><input type="checkbox" id="lyPlotId"> Parcela</label>
         <label class="chk"><input type="checkbox" id="lyPlot" checked> Índice por parcela</label>
-        <label class="chk"><input type="checkbox" id="lyGrid"> Índice em grade</label>
+        <label class="chk"><input type="checkbox" id="lyGrid"> Índice em grade (variação dentro da parcela)</label>
+        <p class="hint" id="gridHint" hidden></p>
         <label class="chk"><input type="checkbox" id="lyMask"> Máscara de vegetação</label>
         <label class="chk"><input type="checkbox" id="lySat" checked> Fundo de satélite</label>
         <div class="field" style="margin-top:8px"><label for="idxSel">Índice <button type="button" class="qm" id="idxHelp" aria-label="O que este índice mede" aria-expanded="false">?</button></label><select id="idxSel"></select></div>
@@ -264,6 +265,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
