@@ -682,12 +682,22 @@ function updateScale(f) {
   $("scaleTxt").textContent = nice >= 1000 ? `${fmt(nice / 1000, 0)} km` : nice >= 1 ? `${fmt(nice, 0)} m` : `${fmt(nice * 100, 0)} cm`;
 }
 // fundo de satélite (Esri World Imagery) em volta do ortomosaico
-const satCache = new Map(); let satRaf = 0, satOk = false;
+// a Esri não tem foto no zoom 19 em boa parte do campo (devolve um quadro cinza "Map data not yet
+// available"), então o zoom máximo começa em 18 e desce sozinho se aparecer esse quadro
+const satCache = new Map(); let satRaf = 0, satOk = false, satMaxZ = 18;
+const satRedraw = () => { if (!satRaf) satRaf = requestAnimationFrame(() => { satRaf = 0; draw(); }); };
+function satVazio(im) { // quadro liso cinza = sem foto nesse zoom
+  try { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let mn = 255, mx = 0, cor = 0;
+    for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; mn = Math.min(mn, v); mx = Math.max(mx, v); cor = Math.max(cor, Math.abs(d[i] - d[i + 2])); }
+    return cor < 6 && mx - mn < 70; } catch (e) { return false; }
+}
 function satImg(z, x, y) {
   const key = `${z}/${y}/${x}`; let im = satCache.get(key);
   if (!im) {
-    im = new Image(); im.decoding = "async";
-    im.onload = () => { satOk = true; if (!satRaf) satRaf = requestAnimationFrame(() => { satRaf = 0; draw(); }); };
+    im = new Image(); im.decoding = "async"; im.crossOrigin = "anonymous";
+    im.onload = () => { if (satVazio(im)) { im.vazio = true; if (z > 12 && z <= satMaxZ) satMaxZ = z - 1; } else satOk = true; satRedraw(); };
+    im.onerror = () => { im.vazio = true; satRedraw(); };
     im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${key}`;
     satCache.set(key, im); if (satCache.size > 800) satCache.delete(satCache.keys().next().value);
   }
@@ -698,7 +708,7 @@ function drawSat(f) {
   const W = cv.width / DPR, H = cv.height / DPR, toPrev = (lon, lat) => [(lon - w) / (e - w) * f.previa_w, (n - lat) / (n - s) * f.previa_h];
   const lonOf = x => w + x / f.previa_w * (e - w), latOf = y => n - y / f.previa_h * (n - s), a0 = unscr([0, 0]), a1 = unscr([W, H]);
   const latc = (s + n) / 2, mps = mppPrev(f) / S.view.s;
-  const z = Math.max(2, Math.min(19, Math.round(Math.log2(156543.03 * Math.cos(latc * Math.PI / 180) / mps)))), N = 2 ** z;
+  const z = Math.max(2, Math.min(satMaxZ, Math.round(Math.log2(156543.03 * Math.cos(latc * Math.PI / 180) / mps)))), N = 2 ** z;
   const tx = lon => Math.floor((lon + 180) / 360 * N), ty = lat => { lat = Math.max(-85, Math.min(85, lat)) * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * N); };
   const lonT = x => x / N * 360 - 180, latT = y => 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * y / N));
   const x0 = Math.max(0, tx(lonOf(a0[0]))), x1 = Math.min(N - 1, tx(lonOf(a1[0]))), y0 = Math.max(0, ty(latOf(a0[1]))), y1 = Math.min(N - 1, ty(latOf(a1[1])));
@@ -706,9 +716,9 @@ function drawSat(f) {
   ctx.imageSmoothingEnabled = true;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const a = scr(toPrev(lonT(x), latT(y))), b = scr(toPrev(lonT(x + 1), latT(y + 1))), dw = b[0] - a[0] + .5, dh = b[1] - a[1] + .5, im = satImg(z, x, y);
-    if (im.complete && im.naturalWidth) { ctx.drawImage(im, a[0], a[1], dw, dh); continue; }
-    for (let d = 1; d <= 5; d++) { // enquanto carrega, usa o ladrilho de um zoom menor ampliado
-      const pi = satCache.get(`${z - d}/${y >> d}/${x >> d}`); if (!pi || !pi.complete || !pi.naturalWidth) continue;
+    if (im.complete && im.naturalWidth && !im.vazio) { ctx.drawImage(im, a[0], a[1], dw, dh); continue; }
+    for (let d = 1; d <= 5; d++) { // enquanto carrega (ou se faltar foto), usa o ladrilho de um zoom menor ampliado
+      const pi = im.vazio && d === 1 ? satImg(z - 1, x >> 1, y >> 1) : satCache.get(`${z - d}/${y >> d}/${x >> d}`); if (!pi || !pi.complete || !pi.naturalWidth || pi.vazio) continue;
       const sz = 256 >> d; ctx.drawImage(pi, (x - ((x >> d) << d)) * sz, (y - ((y >> d) << d)) * sz, sz, sz, a[0], a[1], dw, dh); break;
     }
   }
