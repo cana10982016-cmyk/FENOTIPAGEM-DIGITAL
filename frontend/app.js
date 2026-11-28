@@ -87,9 +87,13 @@ async function openList() {
   const box = $("trialCards"); box.innerHTML = '<p class="hint">Carregando…</p>';
   try {
     const list = await API.get("/api/ensaios");
-    if (!list.length) { box.innerHTML = '<div class="card"><b>Nenhum ensaio ainda.</b><p class="hint">Clique em Novo ensaio para começar.</p></div>'; return; }
-    box.innerHTML = `<div class="tlist-wrap"><table class="tlist"><thead><tr><th>Ensaio</th><th>Cliente</th><th>Local</th><th>Cultura</th><th class="n">Tratamentos</th><th class="n">Voos</th><th class="n">Atualizado</th></tr></thead><tbody>${list.map(t => `<tr class="trow" data-id="${t.id}" tabindex="0"><td><b>${esc(t.nome)}</b></td><td>${esc(t.cliente || "–")}</td><td>${esc(t.local || "–")}</td><td>${esc(t.cultura || "–")}</td><td class="n">${t.tratamentos}</td><td class="n">${t.voos}</td><td class="n">${t.atualizado_em ? new Date(t.atualizado_em).toLocaleDateString("pt-BR") : ""}</td></tr>`).join("")}</tbody></table></div>`;
-    box.querySelectorAll("tr[data-id]").forEach(r => { const go_ = () => openTrial(+r.dataset.id); r.onclick = go_; r.onkeydown = e => { if (e.key === "Enter") go_(); }; });
+    box.innerHTML = list.length ? "" : '<div class="card"><b>Nenhum ensaio ainda.</b><p class="hint">Clique em Novo ensaio para começar.</p></div>';
+    list.forEach(t => {
+      const b = document.createElement("button"); b.className = "tcard";
+      b.innerHTML = `<b>${esc(t.nome)}</b><span class="m">${esc([t.cliente, t.local, t.cultura].filter(Boolean).join(" · ") || "Sem detalhes")}</span>
+        <span class="k">${t.tratamentos} tratamentos · ${t.voos} voo(s) · ${t.atualizado_em ? new Date(t.atualizado_em).toLocaleDateString("pt-BR") : ""}</span>`;
+      b.onclick = () => openTrial(t.id); box.appendChild(b);
+    });
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 $("newTrial").onclick = async () => {
@@ -551,9 +555,9 @@ function draw() {
     const lab = []; if (p && (S.step === "croqui" || $("lyTrt").checked) && p.trt) lab.push(p.trt.sigla || p.trt.code); if (p && (S.step === "croqui" || $("lyPlotId").checked)) lab.push(p.id);
     if (lab.length) {
       const ctr = scr(bil(q, .5, .5)), fs = Math.max(10, Math.min(16, S.view.s * Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / 5));
-      ctx.font = `600 ${fs}px "IBM Plex Sans",Inter,system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = "#fff";
+      ctx.font = `600 ${fs}px Inter,system-ui,sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = "#fff";
       const t = lab.join(" · "); ctx.strokeText(t, ctr[0], ctr[1]); ctx.fillText(t, ctr[0], ctr[1]);
-      if (showPlot && R && !showGrid && R[k] != null) { const v = fmt(R[k], IDX[k].d); ctx.font = `500 ${fs * .85}px "IBM Plex Sans",Inter,system-ui,sans-serif`; ctx.strokeText(v, ctr[0], ctr[1] + fs * 1.1); ctx.fillText(v, ctr[0], ctr[1] + fs * 1.1); }
+      if (showPlot && R && !showGrid && R[k] != null) { const v = fmt(R[k], IDX[k].d); ctx.font = `500 ${fs * .85}px Inter,system-ui,sans-serif`; ctx.strokeText(v, ctr[0], ctr[1] + fs * 1.1); ctx.fillText(v, ctr[0], ctr[1] + fs * 1.1); }
     }
   }
   if (S.step === "croqui" && f.limites && C().kind === "lonlat") {
@@ -562,7 +566,7 @@ function draw() {
   }
   if (S.step === "croqui") {
     ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); poly(cp); ctx.stroke(); ctx.setLineDash([]);
-    cp.forEach((pt, i) => { const s = scr(pt); ctx.beginPath(); ctx.arc(s[0], s[1], 9, 0, 7); ctx.fillStyle = "#ffd54a"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 11px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), s[0], s[1] + .5); });
+    cp.forEach((pt, i) => { const s = scr(pt); ctx.beginPath(); ctx.arc(s[0], s[1], 9, 0, 7); ctx.fillStyle = "#ffd54a"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 11px Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), s[0], s[1] + .5); });
   }
   if (document.body.classList.contains("mapa-cheio")) syncFullCtl();
   if (S.pick && S.pick.pts.length) S.pick.pts.forEach(w => { const s = scr(w); ctx.beginPath(); ctx.arc(s[0], s[1], 7, 0, 7); ctx.fillStyle = "#4fc3f7"; ctx.fill(); });

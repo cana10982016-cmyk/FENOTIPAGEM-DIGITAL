@@ -512,7 +512,7 @@ def matriz_dados(t, srcs: list[dict], ks: list[str], metodo: str = "pearson") ->
 CSS = """
 :root{--verde:#1d8a3a;--tinta:#1c2430;--cinza:#5b6675;--linha:#d5dbe3;--fundo:#ffffff}
 *{box-sizing:border-box}
-html,body{background:#eef1f4;margin:0;color:var(--tinta);font:11pt/1.45 "IBM Plex Sans","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+html,body{background:#eef1f4;margin:0;color:var(--tinta);font:11pt/1.45 Inter,"Segoe UI",Arial,sans-serif}
 .barra{position:sticky;top:0;z-index:5;background:#1c2430;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .barra button{background:var(--verde);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
 .barra span{opacity:.8;font-size:10pt}
@@ -942,7 +942,6 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
                  '<span>Clique em qualquer texto para editar. No PDF, escolha "Salvar como PDF" e desmarque cabeçalhos e rodapés do navegador.</span></div>')
     out = (f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
            + ('<meta name="robots" content="noindex,nofollow">' if publico else "")
-           + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">'
            + f'<title>Relatório · {e(t.nome)}</title><style>{CSS}{page_css}</style></head><body class="{cls}">{barra}'
            + "".join(pages) + "</body></html>")
     return out.replace(" contenteditable", "") if publico else out
