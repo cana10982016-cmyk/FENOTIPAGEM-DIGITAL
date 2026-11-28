@@ -54,6 +54,9 @@ def ensure_dirs() -> None:
     for d in (DATA_DIR, UPLOAD_DIR, PREVIEW_DIR, FOTOS_DIR):
         d.mkdir(parents=True, exist_ok=True)
 
+# fundo de satélite mais recente (opcional): token público do Mapbox (pk...), criado pelo dono do sistema
+MAPBOX_TOKEN = _env("MAPBOX_TOKEN", "")
+
 # OpenDroneMap (NodeODM) para montar o ortomosaico e o DSM a partir das fotos do drone
 ODM_URL = _env("ODM_URL", "http://localhost:3000").rstrip("/")
 ODM_TOKEN = _env("ODM_TOKEN", "")

@@ -58,7 +58,7 @@ let ME = null;
 function showLogin() { show("vLogin"); $("lEmail").focus(); }
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault(); $("lErr").textContent = "";
-  try { const r = await API.post("/api/auth/login", { email: $("lEmail").value, senha: $("lSenha").value }); API.setToken(r.token); ME = r.usuario; $("lSenha").value = ""; openList(); }
+  try { const r = await API.post("/api/auth/login", { email: $("lEmail").value, senha: $("lSenha").value }); API.setToken(r.token); ME = r.usuario; $("lSenha").value = ""; loadSatFontes(); openList(); }
   catch (err) { $("lErr").textContent = err.message; }
 });
 $("logoutBtn").onclick = () => { API.setToken(""); ME = null; showLogin(); };
@@ -685,6 +685,24 @@ function updateScale(f) {
 // a Esri não tem foto no zoom 19 em boa parte do campo (devolve um quadro cinza "Map data not yet
 // available"), então o zoom máximo começa em 18 e desce sozinho se aparecer esse quadro
 const satCache = new Map(); let satRaf = 0, satOk = false, satMaxZ = 18;
+// fontes do fundo: Esri sempre; Mapbox (fotos mais novas) quando o servidor tem MAPBOX_TOKEN
+const SAT = { fonte: "esri", token: null, fontes: [{ id: "esri", nome: "Esri" }] };
+const SAT_MAXZ = { esri: 18, mapbox: 20 };
+const satUrl = (z, x, y) => SAT.fonte === "mapbox" && SAT.token
+  ? `https://api.mapbox.com/v4/mapbox.satellite/${z}/${x}/${y}.jpg90?access_token=${encodeURIComponent(SAT.token)}`
+  : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+function setSatFonte(id) {
+  if (!SAT.fontes.some(f => f.id === id)) id = SAT.fontes[0].id;
+  SAT.fonte = id; satMaxZ = SAT_MAXZ[id] || 18; satOk = false; satCache.clear();
+  $("satFonte").value = id; $("satAttrTxt").textContent = id === "mapbox" ? "© Mapbox © Maxar" : "© Esri"; draw();
+}
+async function loadSatFontes() {
+  try {
+    const r = await API.get("/api/fundo"); SAT.token = r.mapbox_token; SAT.fontes = r.fontes && r.fontes.length ? r.fontes : SAT.fontes;
+    $("satFonte").innerHTML = SAT.fontes.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join("");
+    $("satFonteBox").hidden = SAT.fontes.length < 2; setSatFonte(PREF.satFonte || SAT.fontes[0].id);
+  } catch (_) { }
+}
 const satRedraw = () => { if (!satRaf) satRaf = requestAnimationFrame(() => { satRaf = 0; draw(); }); };
 function satVazio(im) { // quadro liso cinza = sem foto nesse zoom
   try { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 16, 16);
@@ -697,8 +715,8 @@ function satImg(z, x, y) {
   if (!im) {
     im = new Image(); im.decoding = "async"; im.crossOrigin = "anonymous";
     im.onload = () => { if (satVazio(im)) { im.vazio = true; if (z > 12 && z <= satMaxZ) satMaxZ = z - 1; } else satOk = true; satRedraw(); };
-    im.onerror = () => { im.vazio = true; satRedraw(); };
-    im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${key}`;
+    im.onerror = () => { im.vazio = true; if (z > 12 && z <= satMaxZ) satMaxZ = z - 1; satRedraw(); };
+    im.src = satUrl(z, x, y);
     satCache.set(key, im); if (satCache.size > 800) satCache.delete(satCache.keys().next().value);
   }
   return im;
@@ -746,6 +764,7 @@ $("opacV").textContent = $("opac").value + "%";
 $("corModo").onchange = () => { PREF.cor = $("corModo").value; savePref(); draw(); };
 $("opac").oninput = () => { $("opacV").textContent = $("opac").value + "%"; PREF.op = +$("opac").value; savePref(); draw(); };
 $("lySat").onchange = () => { PREF.sat = $("lySat").checked; savePref(); draw(); };
+$("satFonte").onchange = () => { PREF.satFonte = $("satFonte").value; savePref(); setSatFonte(PREF.satFonte); };
 $("idxHelp").onclick = () => { const d = $("idxDesc"); d.hidden = !d.hidden; $("idxHelp").setAttribute("aria-expanded", String(!d.hidden)); };
 $("lgHelp").onclick = () => { $("lgDesc").hidden = !$("lgDesc").hidden; };
 // afasta os lados de um quadrilátero convexo d unidades para fora (igual ao servidor)
@@ -1057,7 +1076,7 @@ $("copyTsv").onclick = () => {
 /* ---------------------------------------------------------------- início */
 (async () => {
   if (!API.token) { showLogin(); return; }
-  try { ME = await API.get("/api/auth/eu"); openList(); } catch (_) { showLogin(); }
+  try { ME = await API.get("/api/auth/eu"); loadSatFontes(); openList(); } catch (_) { showLogin(); }
 })();
 
 /* ---------------------------------------------------------------- relatório do cliente */

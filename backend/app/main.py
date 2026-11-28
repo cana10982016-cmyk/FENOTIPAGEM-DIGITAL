@@ -224,6 +224,15 @@ def me(u: User = Depends(current_user)):
     return user_out(u)
 
 
+@app.get("/api/fundo")
+def fundo(_: User = Depends(current_user)):
+    """Fontes de imagem de satélite para o fundo do mapa (a Esri sempre; o Mapbox se houver token)."""
+    fontes = [{"id": "esri", "nome": "Esri"}]
+    if config.MAPBOX_TOKEN:
+        fontes.insert(0, {"id": "mapbox", "nome": "Mapbox (mais recente)"})
+    return {"fontes": fontes, "mapbox_token": config.MAPBOX_TOKEN or None}
+
+
 @app.put("/api/auth/senha")
 def change_password(body: PasswordIn, u: User = Depends(current_user), s: Session = Depends(get_session)):
     if not check_password(body.atual, u.senha_hash):

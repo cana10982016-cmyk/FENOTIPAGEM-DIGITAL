@@ -195,6 +195,7 @@
         <p class="hint" id="gridHint" hidden></p>
         <label class="chk"><input type="checkbox" id="lyMask"> Máscara de vegetação</label>
         <label class="chk"><input type="checkbox" id="lySat" checked> Fundo de satélite</label>
+        <div class="field" id="satFonteBox" hidden style="margin:4px 0 0 24px"><label for="satFonte">Foto de satélite</label><select id="satFonte"></select></div>
         <div class="field" style="margin-top:8px"><label for="idxSel">Índice <button type="button" class="qm" id="idxHelp" aria-label="O que este índice mede" aria-expanded="false">?</button></label><select id="idxSel"></select></div>
         <p class="hint idxdesc" id="idxDesc" hidden></p>
         <div class="row2">
@@ -211,7 +212,7 @@
       <div class="ov ctl" id="fullCtl"><select id="dtSel" aria-label="Data do voo"></select><select id="idxSel2" aria-label="Índice"></select></div>
       <div class="ov brand"><img class="logo-claro" src="img/logo.png" alt="INOVAAGRO" style="height:20px;display:block"><img class="logo-escuro" src="img/logo-escuro.png" alt="INOVAAGRO" style="height:20px"></div>
       <div class="ov mode" id="modeBadge" hidden></div>
-      <div class="ov foot"><div class="scale" id="scaleBar" hidden><span class="sb" id="scaleSb"></span><span id="scaleTxt"></span></div><div class="credit">Gerado por INOVAAGRO<span id="satAttr" hidden> · fundo: imagem de satélite © Esri</span></div></div>
+      <div class="ov foot"><div class="scale" id="scaleBar" hidden><span class="sb" id="scaleSb"></span><span id="scaleTxt"></span></div><div class="credit">Gerado por INOVAAGRO<span id="satAttr" hidden> · fundo: imagem de satélite <span id="satAttrTxt">© Esri</span></span></div></div>
       <div class="ov lgbox" id="mapLegend" hidden><div class="lgt"><b id="lgTitle"></b><button type="button" class="qm" id="lgHelp" aria-label="O que este índice mede">?</button></div><div class="lgsub" id="lgSub"></div><div id="lgBody"></div><p class="lgdesc" id="lgDesc" hidden></p></div>
       <div class="ov tip" id="tip" hidden></div>
       <div class="empty" id="emptyMsg" hidden><div><b id="emptyTitle">Nenhum voo pronto</b><br><span id="emptyText">Vá em Voos e envie um ortomosaico.</span></div></div>
@@ -273,6 +274,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

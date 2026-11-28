@@ -198,3 +198,14 @@ def test_recorte_sem_georref(client):
     tid = client.post("/api/ensaios", json={"nome": "SemGeo"}).json()["id"]
     client.put(f"/api/ensaios/{tid}", json={"croqui": {"kind": "frac", "corners": [[0, 0], [1, 0], [1, 1], [0, 1]], "rows": 1, "cols": 1}})
     assert client.post(f"/api/ensaios/{tid}/recorte", json={"margem_m": 1}).status_code == 400
+
+
+def test_fontes_do_fundo(client, monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "MAPBOX_TOKEN", "")
+    r = client.get("/api/fundo").json()
+    assert [f["id"] for f in r["fontes"]] == ["esri"] and r["mapbox_token"] is None
+    monkeypatch.setattr(config, "MAPBOX_TOKEN", "pk.teste")
+    r = client.get("/api/fundo").json()
+    assert [f["id"] for f in r["fontes"]] == ["mapbox", "esri"] and r["mapbox_token"] == "pk.teste"
+    assert client.get("/api/fundo", headers={"Authorization": ""}).status_code == 401
