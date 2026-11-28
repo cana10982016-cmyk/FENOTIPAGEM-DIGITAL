@@ -232,7 +232,7 @@ def fundo(_: User = Depends(current_user)):
     """Fontes de imagem de satélite para o fundo do mapa (a Esri sempre; Google e Mapbox se configurados)."""
     fontes = [{"id": "esri", "nome": "Esri"}]
     if config.MAPBOX_TOKEN:
-        fontes.insert(0, {"id": "mapbox", "nome": "Mapbox"})
+        fontes.insert(0, {"id": "mapbox", "nome": "Mapbox (mais recente)"})
     out = {"fontes": fontes, "mapbox_token": config.MAPBOX_TOKEN or None, "google": None}
     if config.GOOGLE_MAPS_KEY:
         fontes.insert(0, {"id": "google", "nome": "Google (mais recente)"})
