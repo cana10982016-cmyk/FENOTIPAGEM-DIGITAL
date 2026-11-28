@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=16">
+<link rel="stylesheet" href="app.css?v=17">
 </head>
 <body>
 
@@ -165,6 +165,7 @@
 
       <section data-p="mapa" hidden>
         <h2>Processar e ver no mapa</h2>
+        <details class="proc" id="procBox" open><summary>Processamento</summary>
         <p class="hint">O servidor calcula os índices de cada parcela e de cada célula da grade, em todos os voos.</p>
         <div class="field"><label for="thrMode">Separação planta × solo (ExG)</label>
           <select id="thrMode"><option value="otsu">Automática (Otsu por imagem, entre 0,02 e 0,20)</option><option value="fixed">Limiar fixo</option></select></div>
@@ -176,6 +177,7 @@
         <p class="hint" style="margin-top:-4px">Usados no cálculo de falhas de plantio. A altura sai do modelo 3D (DSM) enviado em cada voo.</p>
         <div class="btns"><button class="btn primary" id="runBtn">Processar índices</button></div>
         <div class="status" id="runStatus" hidden></div>
+        </details>
         <h3>Data do voo</h3>
         <div id="dateRadios"></div>
         <h3>Camadas</h3>
@@ -184,18 +186,25 @@
         <label class="chk"><input type="checkbox" id="lyPlot" checked> Índice por parcela</label>
         <label class="chk"><input type="checkbox" id="lyGrid"> Índice em grade</label>
         <label class="chk"><input type="checkbox" id="lyMask"> Máscara de vegetação</label>
-        <div class="field" style="margin-top:8px"><label for="idxSel">Índice</label><select id="idxSel"></select></div>
-        <div class="legend"><span id="lgMin">–</span><span class="bar" id="lgBar" style="height:9px;margin:0;background:linear-gradient(90deg,#d7301f,#fc8d59,#fee08b,#d9ef8b,#91cf60,#1a9850)"></span><span id="lgMax">–</span></div>
-        <p class="hint" id="idxDesc" style="margin-top:8px"></p>
+        <label class="chk"><input type="checkbox" id="lySat" checked> Fundo de satélite</label>
+        <div class="field" style="margin-top:8px"><label for="idxSel">Índice <button type="button" class="qm" id="idxHelp" aria-label="O que este índice mede" aria-expanded="false">?</button></label><select id="idxSel"></select></div>
+        <p class="hint idxdesc" id="idxDesc" hidden></p>
+        <div class="row2">
+          <div class="field"><label for="corModo">Cores</label><select id="corModo"><option value="cont">Escala contínua</option><option value="cl5">5 classes</option></select></div>
+          <div class="field"><label for="opac">Preenchimento <span id="opacV">45%</span></label><input type="range" id="opac" min="0" max="90" step="5" value="45"></div>
+        </div>
+        <p class="hint">Com o preenchimento mais baixo dá para ver as plantas por baixo da cor.</p>
       </section>
     </aside>
 
     <main class="view" id="view">
       <canvas id="cv" aria-label="Visualizador da imagem de drone com as parcelas"></canvas>
-      <div class="ov zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Enquadrar" style="font-size:13px">⤢</button></div>
+      <div class="ov zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Enquadrar" title="Enquadrar o ensaio" style="font-size:13px">⤢</button><button id="zfull" aria-label="Tela cheia" title="Tela cheia" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+      <div class="ov ctl" id="fullCtl"><select id="dtSel" aria-label="Data do voo"></select><select id="idxSel2" aria-label="Índice"></select></div>
       <div class="ov brand"><img class="logo-claro" src="img/logo.png" alt="INOVAAGRO" style="height:20px;display:block"><img class="logo-escuro" src="img/logo-escuro.png" alt="INOVAAGRO" style="height:20px"></div>
       <div class="ov mode" id="modeBadge" hidden></div>
-      <div class="ov credit">Gerado por INOVAAGRO</div>
+      <div class="ov foot"><div class="scale" id="scaleBar" hidden><span class="sb" id="scaleSb"></span><span id="scaleTxt"></span></div><div class="credit">Gerado por INOVAAGRO<span id="satAttr" hidden> · fundo: imagem de satélite © Esri</span></div></div>
+      <div class="ov lgbox" id="mapLegend" hidden><div class="lgt"><b id="lgTitle"></b><button type="button" class="qm" id="lgHelp" aria-label="O que este índice mede">?</button></div><div class="lgsub" id="lgSub"></div><div id="lgBody"></div><p class="lgdesc" id="lgDesc" hidden></p></div>
       <div class="ov tip" id="tip" hidden></div>
       <div class="empty" id="emptyMsg" hidden><div><b id="emptyTitle">Nenhum voo pronto</b><br><span id="emptyText">Vá em Voos e envie um ortomosaico.</span></div></div>
     </main>
@@ -255,6 +264,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

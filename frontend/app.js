@@ -213,7 +213,9 @@ function go(step) {
   document.querySelectorAll("#side section").forEach(s => s.hidden = s.dataset.p !== step);
   const res = step === "resultados", cmp = step === "campo", full = res || cmp;
   $("results").hidden = !res; $("campoView").hidden = !cmp; $("view").hidden = full; $("side").hidden = full;
-  $("work").style.gridTemplateColumns = full ? "1fr" : "";
+  $("work").style.gridTemplateColumns = full ? "1fr" : ""; $("work").dataset.step = step;
+  if (step !== "mapa" && step !== "croqui") setFull(false);
+  if (step === "mapa" && S.procSet !== S.trial.id) { S.procSet = S.trial.id; $("procBox").open = !S.flights.some(f => f.tem_resultados); }
   if (res) { flushSave(); renderResults(); } else if (cmp) { renderCampo(); } else { resize(); draw(); }
   if (step !== "croqui") setPick(null);
   markDone();
@@ -518,23 +520,26 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   $("emptyMsg").hidden = !!bmp;
   if (!bmp) { const busy = S.flights.some(x => x.status === "preparando"); $("emptyTitle").textContent = busy ? "Preparando a imagem…" : "Nenhum voo pronto"; $("emptyText").textContent = busy ? "O servidor está lendo o ortomosaico." : "Vá em Voos e envie um ortomosaico."; return; }
+  const satOn = $("lySat").checked && !!f.limites && drawSat(f); $("satAttr").hidden = !(satOn && satOk);
   ctx.imageSmoothingEnabled = S.view.s < 2; ctx.drawImage(bmp, S.view.tx, S.view.ty, f.previa_w * S.view.s, f.previa_h * S.view.s);
   const mapStep = S.step === "mapa";
   if (mapStep && $("lyMask").checked) { if (!S.masks[f.id]) S.masks[f.id] = buildMask(f); ctx.drawImage(S.masks[f.id], S.view.tx, S.view.ty, f.previa_w * S.view.s, f.previa_h * S.view.s); }
-  const cp = cornersPix(f); if (!cp || cp.some(p => !isFinite(p[0]))) return;
+  updateScale(f);
+  const cp = cornersPix(f); if (!cp || cp.some(p => !isFinite(p[0]))) { $("mapLegend").hidden = true; return; }
   fillIdxSel("idxSel");
   const pp = parsedPlots(), res = f.resultados && Object.keys(f.resultados).length ? f.resultados : null, k = curIdx();
   const showPlot = mapStep && res && $("lyPlot").checked, showGrid = mapStep && res && $("lyGrid").checked;
-  let rng = [0, 1]; if (res) { rng = rangeFor(res, k, showGrid && !showPlot); $("lgMin").textContent = fmt(rng[0], IDX[k].d); $("lgMax").textContent = fmt(rng[1], IDX[k].d); }
+  let rng = [0, 1]; if (res) rng = rangeFor(res, k, showGrid && !showPlot);
   const inv = FAMILIA_INV(k), nrm = v => { const t = rng[1] > rng[0] ? (v - rng[0]) / (rng[1] - rng[0]) : .5; return inv ? 1 - t : t; };
-  $("lgBar").style.transform = inv ? "scaleX(-1)" : "";
+  renderLegend(k, rng, inv, f, !!(res && (showPlot || showGrid) && isFinite(rng[0])), showGrid && !showPlot);
+  const OP = +$("opac").value / 100;
   const { rows, cols, gx, gy } = C(), byRC = {}; pp.plots.forEach(p => byRC[p.r + "," + p.c] = p);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const p = byRC[r + "," + c], q = plotQuad(cp, r, c), R = p && res ? res[p.id] : null;
-    if (showGrid && R && R.cells) R.cells.forEach((cl, i) => { if (!cl || cl[k] == null) return; const gi = i % gx, gj = Math.floor(i / gx); poly(plotQuad(cp, r, c, gi / gx, (gi + 1) / gx, gj / gy, (gj + 1) / gy)); ctx.fillStyle = rampC(nrm(cl[k]), .6); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.stroke(); });
+    if (showGrid && R && R.cells) R.cells.forEach((cl, i) => { if (!cl || cl[k] == null) return; const gi = i % gx, gj = Math.floor(i / gx); poly(plotQuad(cp, r, c, gi / gx, (gi + 1) / gx, gj / gy, (gj + 1) / gy)); ctx.fillStyle = colFor(nrm(cl[k]), Math.min(1, OP + .15)); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.stroke(); });
     poly(q);
-    if (showPlot && R && !showGrid && R[k] != null) { ctx.fillStyle = rampC(nrm(R[k]), .45); ctx.fill(); ctx.strokeStyle = rampC(nrm(R[k]), 1); ctx.lineWidth = 2.5; }
-    else if (showPlot && R && R[k] != null) { ctx.strokeStyle = rampC(nrm(R[k]), 1); ctx.lineWidth = 3; }
+    if (showPlot && R && !showGrid && R[k] != null) { ctx.fillStyle = colFor(nrm(R[k]), OP); ctx.fill(); ctx.strokeStyle = colFor(nrm(R[k]), 1); ctx.lineWidth = 2.5; }
+    else if (showPlot && R && R[k] != null) { ctx.strokeStyle = colFor(nrm(R[k]), 1); ctx.lineWidth = 3; }
     else { ctx.strokeStyle = p ? (p.trt ? "rgba(255,255,255,.95)" : "rgba(255,170,60,.95)") : "rgba(255,255,255,.35)"; ctx.lineWidth = S.step === "croqui" ? 1.5 : 2; }
     ctx.stroke();
     const lab = []; if (p && (S.step === "croqui" || $("lyTrt").checked) && p.trt) lab.push(p.trt.sigla || p.trt.code); if (p && (S.step === "croqui" || $("lyPlotId").checked)) lab.push(p.id);
@@ -549,6 +554,7 @@ function draw() {
     ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); poly(cp); ctx.stroke(); ctx.setLineDash([]);
     cp.forEach((pt, i) => { const s = scr(pt); ctx.beginPath(); ctx.arc(s[0], s[1], 9, 0, 7); ctx.fillStyle = "#ffd54a"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 11px Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), s[0], s[1] + .5); });
   }
+  if (document.body.classList.contains("mapa-cheio")) syncFullCtl();
   if (S.pick && S.pick.pts.length) S.pick.pts.forEach(w => { const s = scr(w); ctx.beginPath(); ctx.arc(s[0], s[1], 7, 0, 7); ctx.fillStyle = "#4fc3f7"; ctx.fill(); });
 }
 let drag = null; const ptrs = new Map();
@@ -569,35 +575,166 @@ cv.addEventListener("pointermove", e => {
   const p = evPt(e); if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (drag && drag.pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoomAt(drag.c, drag.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / drag.d / S.view.s); return; }
   if (drag && drag.corner != null) { C().corners[drag.corner] = toWorld(f, unscr(p)); draw(); return; }
-  if (drag && drag.pan) { S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
+  if (drag && drag.pan) { if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return; drag.moved = true; S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
   hover(p);
 });
-const endPtr = e => { ptrs.delete(e.pointerId); if (drag && drag.corner != null) save(); if (ptrs.size < 2 && drag && drag.pinch) drag = null; if (!ptrs.size) { drag = null; cv.style.cursor = ""; } };
-cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr); cv.addEventListener("pointerleave", () => hideTip());
+const endPtr = e => { const d = drag; ptrs.delete(e.pointerId); if (d && d.corner != null) save(); if (ptrs.size < 2 && d && d.pinch) drag = null; if (!ptrs.size) { drag = null; cv.style.cursor = ""; } if (e.type === "pointerup" && d && d.pan && !d.moved) clickAt(evPt(e)); };
+cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr); cv.addEventListener("pointerleave", () => { if (!S.pin) hideTip(); });
 cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(evPt(e), Math.exp(-e.deltaY * .0015)); }, { passive: false });
 function zoomAt(c, f) { const s = Math.max(.02, Math.min(60, S.view.s * f)), k = s / S.view.s; S.view.tx = c[0] - (c[0] - S.view.tx) * k; S.view.ty = c[1] - (c[1] - S.view.ty) * k; S.view.s = s; draw(); }
 $("zin").onclick = () => zoomAt([cv.width / DPR / 2, cv.height / DPR / 2], 1.4); $("zout").onclick = () => zoomAt([cv.width / DPR / 2, cv.height / DPR / 2], 1 / 1.4); $("zfit").onclick = fitView;
 const CORNER = ["superior esquerdo", "superior direito", "inferior direito", "inferior esquerdo"];
 function setPick(p) { S.pick = p; cv.classList.toggle("pick", !!p); $("pickCorners").classList.toggle("on", !!p); const b = $("modeBadge"); b.hidden = !p; if (p) b.textContent = `Clique no canto ${CORNER[p.pts.length]} (${p.pts.length + 1}/4)`; }
 $("pickCorners").onclick = () => { if (!curFlight() || !S.bmp[S.cur]) { toast("Envie um voo primeiro"); return; } setPick(S.pick ? null : { pts: [] }); draw(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape" && S.pick) { setPick(null); draw(); } });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (S.pick) { setPick(null); draw(); } else if (S.pin) hideTip(); else if (document.body.classList.contains("mapa-cheio")) setFull(false); });
 function inQuad(q, p) { let s0 = 0; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], c = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), sg = Math.sign(c); if (!sg) continue; if (!s0) s0 = sg; else if (sg !== s0) return false; } return true; }
-function hideTip() { $("tip").hidden = true; }
-function hover(p) {
-  const f = curFlight(), cp = f && cornersPix(f); if (!cp || S.step === "imagens") { hideTip(); return; }
-  const w = unscr(p), hit = parsedPlots().plots.find(x => inQuad(plotQuad(cp, x.r, x.c), w)); if (!hit) { hideTip(); return; }
-  const R = f.resultados && f.resultados[hit.id], t = $("tip");
-  let h = `<b>Parcela ${esc(hit.id)}</b><br>${hit.trt ? esc((hit.trt.sigla || hit.trt.code) + " · " + hit.trt.nome) : "tratamento não cadastrado"}${hit.bloco ? " · bloco " + hit.bloco : ""}`;
-  if (R) h += "<table>" + ["CC", "FALHA", "ALT", "ExG", "VARI", "GLI", "NDVI", "NDRE"].filter(k => R[k] != null).map(k => `<tr><td>${k}</td><td>${fmt(R[k], IDX[k].d)}${IDX[k].u ? " " + IDX[k].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
-  t.innerHTML = h; t.hidden = false; const vr = $("view").getBoundingClientRect(); let x = p[0] + 14, y = p[1] + 14; if (x + 200 > vr.width) x = p[0] - 210; if (y + 150 > vr.height) y = p[1] - 160; t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px";
+function hideTip() { $("tip").hidden = true; $("tip").classList.remove("pin"); S.pin = null; }
+function plotAt(p) { const f = curFlight(), cp = f && cornersPix(f); if (!cp) return null; const w = unscr(p), hit = parsedPlots().plots.find(x => inQuad(plotQuad(cp, x.r, x.c), w)); return hit ? { hit, cp, w } : null; }
+// célula da grade sob o cursor (camada "Índice em grade")
+function cellAt(at, R) {
+  if (!R || !R.cells || !$("lyGrid").checked) return null; const { gx, gy } = C();
+  for (let i = 0; i < R.cells.length; i++) { const cl = R.cells[i]; if (!cl) continue; const gi = i % gx, gj = Math.floor(i / gx); if (inQuad(plotQuad(at.cp, at.hit.r, at.hit.c, gi / gx, (gi + 1) / gx, gj / gy, (gj + 1) / gy), at.w)) return { cl, n: i + 1 }; }
+  return null;
 }
+function tipHtml(at, f, pin) {
+  const hit = at.hit, R = f.resultados && f.resultados[hit.id], k = curIdx();
+  let h = (pin ? '<button class="tipx" id="tipX" aria-label="Fechar">×</button>' : "") + `<b>Parcela ${esc(hit.id)}</b><br>${hit.trt ? esc((hit.trt.sigla || hit.trt.code) + " · " + hit.trt.nome) : "tratamento não cadastrado"}${hit.bloco ? " · bloco " + hit.bloco : ""}`;
+  if (pin) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
+  const c = cellAt(at, R);
+  if (c && c.cl[k] != null) h += `<div class="tipcell">Célula ${c.n} da grade: <b>${fmt(c.cl[k], IDX[k].d)}${IDX[k].u ? " " + IDX[k].u : ""}</b> de ${esc(IDX[k].l)}</div>`;
+  if (R) h += "<table>" + ["CC", "FALHA", "ALT", "ExG", "VARI", "GLI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
+  if (pin) h += '<div id="tipExtra"></div>';
+  return h;
+}
+function placeTip(p) { const t = $("tip"); t.hidden = false; const vr = $("view").getBoundingClientRect(), tw = t.offsetWidth || 200, th = t.offsetHeight || 150; let x = p[0] + 14, y = p[1] + 14; if (x + tw > vr.width - 4) x = p[0] - tw - 10; if (y + th > vr.height - 4) y = p[1] - th - 10; t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px"; }
+function hover(p) {
+  if (S.pin) return;
+  const f = curFlight(); if (!f || S.step === "imagens") { hideTip(); return; }
+  const at = plotAt(p); if (!at) { hideTip(); return; }
+  $("tip").innerHTML = tipHtml(at, f, false); placeTip(p);
+}
+// clique na parcela: pop-up fixo com a média do tratamento, a letra do teste e a diferença para a testemunha
+async function clickAt(p) {
+  if (S.step !== "mapa") return;
+  const f = curFlight(), at = f && plotAt(p); if (!at) { hideTip(); return; }
+  const hit = at.hit, k = curIdx(), t = $("tip");
+  S.pin = { id: hit.id }; t.classList.add("pin"); t.innerHTML = tipHtml(at, f, true); placeTip(p);
+  $("tipX").onclick = hideTip;
+  if (!f.tem_resultados || !hit.trt) return;
+  try {
+    const an = await getStats(f.id, k, 0.05); if (!S.pin || S.pin.id !== hit.id) return;
+    const g = (an.grupos || []).find(g => String(g.code) === String(hit.trt.code)); if (!g) return;
+    const ctl = S.trial.tratamentos.find(x => x.ctrl), isCtl = ctl && String(ctl.code) === String(hit.trt.code), u = IDX[k].u ? " " + IDX[k].u : "";
+    let h = `<div class="tipst">${esc(IDX[k].l)}, média do tratamento: <b>${fmt(g.media, IDX[k].d)}${u}</b>${g.letras ? ` <span class="let">${esc(g.letras)}</span>` : ""}`;
+    if (isCtl) h += "<br>É a testemunha.";
+    else if (g.ganho_pct != null && ctl) h += `<br><b>${g.ganho_pct >= 0 ? "+" : "−"}${fmt(Math.abs(g.ganho_pct), 1)}%</b> em relação à testemunha (${esc(ctl.sigla || ctl.code)})`;
+    const tn = ($("rTest").selectedOptions[0] || {}).textContent || "";
+    h += `<br><span class="mut">Letras: ${esc(tn)} a 5%. Médias seguidas da mesma letra não diferem.</span></div>`;
+    $("tipExtra").innerHTML = h; placeTip(p);
+  } catch { /* sem estatística para este voo/índice */ }
+}
+/* ---------------------------------------------------------------- visual do mapa */
+// rótulo do voo: "01/10/26 · 60 DAP" (dias contados da instalação, com a sigla da ficha) ou a data + o nome dado ao voo
+function vooLabel(f) {
+  if (!f) return "";
+  const dt = f.data_voo ? f.data_voo.split("-").reverse().map((x, i) => i === 2 ? x.slice(2) : x).join("/") : "", F = (S.trial && S.trial.ficha) || {};
+  let extra = "";
+  if (f.data_voo && F.data_instalacao) { const n = Math.round((Date.parse(f.data_voo + "T12:00:00") - Date.parse(F.data_instalacao + "T12:00:00")) / 864e5); if (isFinite(n) && n >= 0) extra = `${n} ${F.sigla_dias || "DAP"}`; }
+  const rot = (f.rotulo || "").trim(), rotOk = rot && rot.length <= 24 && !/\.(tiff?|jpe?g|png)$/i.test(rot) && rot !== dt && rot !== f.data_voo.split("-").reverse().join("/");
+  if (!extra && rotOk) extra = rot;
+  return [dt, extra].filter(Boolean).join(" · ") || rot || "Voo";
+}
+// 5 classes de mesma amplitude entre o mínimo e o máximo (paleta ColorBrewer RdYlGn)
+const CL5 = ["#d7191c", "#fdae61", "#ffffbf", "#a6d96a", "#1a9641"];
+const hexA = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+const classes = () => $("corModo").value === "cl5";
+function colFor(t, a = 1) { if (!classes()) return rampC(t, a); t = Math.max(0, Math.min(1, t)); return hexA(CL5[Math.min(4, Math.floor(t * 5))], a); }
+function renderLegend(k, rng, inv, f, on, grid) {
+  const box = $("mapLegend"); box.hidden = !on; if (!on) return;
+  const d = IDX[k].d, u = IDX[k].u;
+  $("lgTitle").textContent = IDX[k].l + (u ? (IDX[k].l.endsWith(")") ? `, ${u}` : ` (${u})`) : "");
+  $("lgSub").textContent = vooLabel(f) + (grid ? " · em grade" : " · por parcela") + (inv ? " · menor é melhor" : "");
+  $("lgDesc").textContent = IDX[k].desc;
+  let h;
+  if (classes()) { const w = (rng[1] - rng[0]) / 5; h = '<div class="lgcl">' + [4, 3, 2, 1, 0].map(i => `<div><i style="background:${CL5[inv ? 4 - i : i]}"></i>${fmt(rng[0] + w * i, d)} a ${fmt(rng[0] + w * (i + 1), d)}</div>`).join("") + "</div>"; }
+  else h = `<div class="legend"><span>${fmt(rng[0], d)}</span><span class="bar"${inv ? ' style="transform:scaleX(-1)"' : ""}></span><span>${fmt(rng[1], d)}</span></div>`;
+  if ($("lgBody").dataset.h !== h) { $("lgBody").innerHTML = h; $("lgBody").dataset.h = h; }
+}
+// metros por pixel da prévia (a prévia georreferenciada está em lon/lat, WGS84)
+function mppPrev(f) {
+  if (f.limites) { const [w, s, e, n] = f.limites; return (e - w) * 111320 * Math.cos((s + n) / 2 * Math.PI / 180) / f.previa_w; }
+  return f.gsd_m && f.largura && f.previa_w ? f.gsd_m * f.largura / f.previa_w : null;
+}
+function updateScale(f) {
+  const el = $("scaleBar"), m = f && mppPrev(f); if (!m) { el.hidden = true; return; }
+  const mps = m / S.view.s, tgt = mps * 110, p = 10 ** Math.floor(Math.log10(tgt)), nice = [5, 2, 1].map(x => x * p).find(v => v <= tgt) || p;
+  el.hidden = false; $("scaleSb").style.width = Math.round(nice / mps) + "px";
+  $("scaleTxt").textContent = nice >= 1000 ? `${fmt(nice / 1000, 0)} km` : nice >= 1 ? `${fmt(nice, 0)} m` : `${fmt(nice * 100, 0)} cm`;
+}
+// fundo de satélite (Esri World Imagery) em volta do ortomosaico
+const satCache = new Map(); let satRaf = 0, satOk = false;
+function satImg(z, x, y) {
+  const key = `${z}/${y}/${x}`; let im = satCache.get(key);
+  if (!im) {
+    im = new Image(); im.decoding = "async";
+    im.onload = () => { satOk = true; if (!satRaf) satRaf = requestAnimationFrame(() => { satRaf = 0; draw(); }); };
+    im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${key}`;
+    satCache.set(key, im); if (satCache.size > 800) satCache.delete(satCache.keys().next().value);
+  }
+  return im;
+}
+function drawSat(f) {
+  const [w, s, e, n] = f.limites; if (!(e > w && n > s)) return false;
+  const W = cv.width / DPR, H = cv.height / DPR, toPrev = (lon, lat) => [(lon - w) / (e - w) * f.previa_w, (n - lat) / (n - s) * f.previa_h];
+  const lonOf = x => w + x / f.previa_w * (e - w), latOf = y => n - y / f.previa_h * (n - s), a0 = unscr([0, 0]), a1 = unscr([W, H]);
+  const latc = (s + n) / 2, mps = mppPrev(f) / S.view.s;
+  const z = Math.max(2, Math.min(19, Math.round(Math.log2(156543.03 * Math.cos(latc * Math.PI / 180) / mps)))), N = 2 ** z;
+  const tx = lon => Math.floor((lon + 180) / 360 * N), ty = lat => { lat = Math.max(-85, Math.min(85, lat)) * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * N); };
+  const lonT = x => x / N * 360 - 180, latT = y => 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * y / N));
+  const x0 = Math.max(0, tx(lonOf(a0[0]))), x1 = Math.min(N - 1, tx(lonOf(a1[0]))), y0 = Math.max(0, ty(latOf(a0[1]))), y1 = Math.min(N - 1, ty(latOf(a1[1])));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 160) return false;
+  ctx.imageSmoothingEnabled = true;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const a = scr(toPrev(lonT(x), latT(y))), b = scr(toPrev(lonT(x + 1), latT(y + 1))), dw = b[0] - a[0] + .5, dh = b[1] - a[1] + .5, im = satImg(z, x, y);
+    if (im.complete && im.naturalWidth) { ctx.drawImage(im, a[0], a[1], dw, dh); continue; }
+    for (let d = 1; d <= 5; d++) { // enquanto carrega, usa o ladrilho de um zoom menor ampliado
+      const pi = satCache.get(`${z - d}/${y >> d}/${x >> d}`); if (!pi || !pi.complete || !pi.naturalWidth) continue;
+      const sz = 256 >> d; ctx.drawImage(pi, (x - ((x >> d) << d)) * sz, (y - ((y >> d) << d)) * sz, sz, sz, a[0], a[1], dw, dh); break;
+    }
+  }
+  return true;
+}
+// tela cheia: esconde o painel e mostra data e índice sobre o mapa
+function setFull(on) {
+  const was = document.body.classList.contains("mapa-cheio"); if (was === on) return;
+  document.body.classList.toggle("mapa-cheio", on); $("zfull").setAttribute("aria-pressed", String(on)); $("zfull").title = on ? "Sair da tela cheia (Esc)" : "Tela cheia";
+  hideTip(); requestAnimationFrame(() => { resize(); draw(); });
+}
+$("zfull").onclick = () => setFull(!document.body.classList.contains("mapa-cheio"));
+function syncFullCtl() {
+  const ds = $("dtSel"), h = readyFlights().map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
+  if (ds.dataset.h !== h) { ds.innerHTML = h; ds.dataset.h = h; } if (S.cur != null) ds.value = String(S.cur);
+  fillIdxSel("idxSel2"); $("idxSel2").value = $("idxSel").value; $("fullCtl").hidden = S.step !== "mapa";
+}
+$("dtSel").onchange = () => { S.cur = +$("dtSel").value; renderDateRadios(); hideTip(); draw(); };
+$("idxSel2").onchange = () => { $("idxSel").value = $("idxSel2").value; setDesc(); hideTip(); draw(); };
+// preferências de visualização (só neste navegador)
+const PREF = (() => { try { return JSON.parse(localStorage.getItem("fd_mapa") || "{}"); } catch { return {}; } })();
+const savePref = () => { try { localStorage.setItem("fd_mapa", JSON.stringify(PREF)); } catch { /* navegador sem armazenamento */ } };
+if (PREF.cor) $("corModo").value = PREF.cor; if (PREF.op != null) $("opac").value = PREF.op; if (PREF.sat === false) $("lySat").checked = false;
+$("opacV").textContent = $("opac").value + "%";
+$("corModo").onchange = () => { PREF.cor = $("corModo").value; savePref(); draw(); };
+$("opac").oninput = () => { $("opacV").textContent = $("opac").value + "%"; PREF.op = +$("opac").value; savePref(); draw(); };
+$("lySat").onchange = () => { PREF.sat = $("lySat").checked; savePref(); draw(); };
+$("idxHelp").onclick = () => { const d = $("idxDesc"); d.hidden = !d.hidden; $("idxHelp").setAttribute("aria-expanded", String(!d.hidden)); };
+$("lgHelp").onclick = () => { $("lgDesc").hidden = !$("lgDesc").hidden; };
 function renderDateRadios() {
   const r = readyFlights();
-  $("dateRadios").innerHTML = r.map(f => `<label class="chk"><input type="radio" name="dt" value="${f.id}" ${f.id === S.cur ? "checked" : ""}> ${esc(f.rotulo)}</label>`).join("") || '<p class="hint">Sem voos prontos.</p>';
+  $("dateRadios").innerHTML = r.map(f => `<label class="chk"><input type="radio" name="dt" value="${f.id}" ${f.id === S.cur ? "checked" : ""}> ${esc(vooLabel(f))}</label>`).join("") || '<p class="hint">Sem voos prontos.</p>';
 }
-$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; draw(); });
+$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; hideTip(); draw(); });
 const setDesc = () => $("idxDesc").textContent = (IDX[curIdx()] || IDX.CC).desc;
-$("idxSel").onchange = () => { setDesc(); draw(); };
+$("idxSel").onchange = () => { setDesc(); hideTip(); draw(); };
 ["lyTrt", "lyPlotId", "lyPlot", "lyGrid", "lyMask"].forEach(id => $(id).onchange = draw);
 
 /* ---------------------------------------------------------------- avaliações de campo */
