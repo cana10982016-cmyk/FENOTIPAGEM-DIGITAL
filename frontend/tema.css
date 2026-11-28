@@ -20,11 +20,11 @@ body{font-size:13.5px;letter-spacing:0;font-variant-numeric:tabular-nums}
 
 /* menu lateral claro, com o verde da marca nos destaques */
 .nav{background:#ffffff;border-right:1px solid var(--line);color:var(--fg)}
-.nav-brand{padding:16px 16px 14px;border-bottom:1px solid var(--line)}
+.nav-brand{padding:14px 18px 12px;border-bottom:1px solid var(--line)}
 .nav-brand .ws-ic{display:none}
 .nav-brand .ws-t{display:block}
-.nav-brand .ws-t b{display:block;width:150px;height:28px;font-size:0;background:url(img/logo.png) left center/contain no-repeat}
-.nav-brand .ws-t span{display:block;margin-top:6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.nav-brand .ws-t b{display:block;width:124px;height:23px;font-size:0;background:url(img/logo.png) left center/contain no-repeat}
+.nav-brand .ws-t span{display:block;margin-top:3px;padding-left:1px;font-size:11px;font-weight:500;letter-spacing:.01em;color:var(--muted)}
 .nav-links{padding:6px 0 12px}
 .nav-links .grp{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--subtle);padding:16px 18px 6px}
 .nav-links a{border-radius:0;border:0;border-left:3px solid transparent;padding:7px 15px;color:#3a4237;font-weight:500}
