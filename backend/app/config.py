@@ -44,7 +44,7 @@ PREVIEW_MAX_PX = int(_env("PREVIEW_MAX_PX", "4096"))
 
 # false na nuvem: lá não há os ortomosaicos originais, então não recebe arquivos nem processa
 # endereço público (nuvem) usado nos links só de leitura enviados aos clientes
-LINK_BASE = _env("LINK_BASE", "https://fenotipagem-digital.onrender.com")
+LINK_BASE = _env("LINK_BASE", "https://5-222-12-243.sslip.io")
 PERMITIR_ENVIO = _env("PERMITIR_ENVIO", "true").lower() not in ("0", "false", "nao", "não", "no")
 
 FRONTEND_DIR = Path(_env("FRONTEND_DIR", str(Path(__file__).resolve().parents[2] / "frontend")))
