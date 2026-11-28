@@ -687,11 +687,11 @@ function updateScale(f) {
 const satCache = new Map(); let satRaf = 0, satOk = false, satMaxZ = 18;
 // fontes do fundo: Esri sempre; Google (chave no servidor, ladrilhos passam por ele) e Mapbox quando configurados
 const SAT = { fonte: "esri", token: null, gk: null, fontes: [{ id: "esri", nome: "Esri" }], credK: "" };
-const SAT_MAXZ = { esri: 18, mapbox: 20, google: 20 };
-const SAT_ATTR = { esri: "© Esri", mapbox: "© Mapbox © Maxar", google: "© Google" };
+const SAT_MAXZ = { esri: 18, mapbox: 19, google: 20 };
+const SAT_ATTR = { esri: "© Esri", mapbox: "© Mapbox © OpenStreetMap © Maxar", google: "© Google" };
 function satUrl(z, x, y) {
   if (SAT.fonte === "google" && SAT.gk) return `/api/fundo/google/${z}/${x}/${y}?k=${encodeURIComponent(SAT.gk)}`;
-  if (SAT.fonte === "mapbox" && SAT.token) return `https://api.mapbox.com/v4/mapbox.satellite/${z}/${x}/${y}.jpg90?access_token=${encodeURIComponent(SAT.token)}`;
+  if (SAT.fonte === "mapbox" && SAT.token) return `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/256/${z}/${x}/${y}?access_token=${encodeURIComponent(SAT.token)}`;
   return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
 }
 function setSatFonte(id) {
