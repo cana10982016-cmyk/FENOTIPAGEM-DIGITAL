@@ -733,7 +733,8 @@ async function renderResults() {
 }
 ["rIdx", "rDate", "rAlpha", "rTest"].forEach(i => $(i).onchange = renderResults);
 /* correlação entre os índices do drone e as avaliações de campo (Pearson) */
-const CORR = { fx: null, fy: null, vx: "CC", vy: "TCH", nivel: "parcela" };
+const CORR = { fx: null, fy: null, vx: "CC", vy: "TCH", nivel: "parcela", metodo: "pearson", modelo: "auto" };
+const MODELOS = [["auto", "Automático (menor AIC)"], ["linear", "Linear"], ["quadratico", "Quadrático"], ["exponencial", "Exponencial"], ["logaritmico", "Logarítmico"], ["potencia", "Potência"]];
 async function renderCorr(done, avs) {
   const box = $("corrBox"); if (!box) return;
   if (!done.some(f => "v" + f.id === CORR.fx)) CORR.fx = "v" + done[done.length - 1].id;
@@ -748,21 +749,30 @@ async function renderCorr(done, avs) {
       <div class="field"><label for="cfy">Avaliação de campo</label><select id="cfy">${opt(avs.map(a => ["c" + a.id, a.rotulo || "Avaliação"]), CORR.fy)}</select></div>
       <div class="field"><label for="cvy">Variável de campo</label><select id="cvy">${opt(yv.map(k => [k, IDX[k].l]), CORR.vy)}</select></div>
       <div class="field"><label for="cniv">Nível</label><select id="cniv">${opt([["parcela", "Por parcela"], ["tratamento", "Por média de tratamento"]], CORR.nivel)}</select></div>
+      <div class="field"><label for="cmet">Coeficiente</label><select id="cmet">${opt([["pearson", "Pearson (r, linear)"], ["spearman", "Spearman (ρ, por postos)"]], CORR.metodo)}</select></div>
+      <div class="field"><label for="cmod">Modelo de regressão</label><select id="cmod">${opt(MODELOS, CORR.modelo)}</select></div>
     </div><div id="corrOut"><p class="hint">Calculando…</p></div>`;
-  [["cfx", "fx"], ["cvx", "vx"], ["cfy", "fy"], ["cvy", "vy"], ["cniv", "nivel"]].forEach(([id, k]) => $(id).onchange = e => { CORR[k] = e.target.value; renderCorr(done, avs); });
+  [["cfx", "fx"], ["cvx", "vx"], ["cfy", "fy"], ["cvy", "vy"], ["cniv", "nivel"], ["cmet", "metodo"], ["cmod", "modelo"]].forEach(([id, k]) => $(id).onchange = e => { CORR[k] = e.target.value; renderCorr(done, avs); });
   try {
-    const q = (extra) => API.get(`/api/ensaios/${S.trial.id}/correlacao?fx=${CORR.fx}&fy=${encodeURIComponent(CORR.fy)}&nivel=${CORR.nivel}${extra}`);
+    const q = (extra) => API.get(`/api/ensaios/${S.trial.id}/correlacao?fx=${CORR.fx}&fy=${encodeURIComponent(CORR.fy)}&nivel=${CORR.nivel}&metodo=${CORR.metodo}&modelo=${CORR.modelo}${extra}`);
     const [D, M] = await Promise.all([q(`&vx=${CORR.vx}&vy=${CORR.vy}`), q(xv.map(k => "&vx=" + k).join("") + yv.map(k => "&vy=" + k).join(""))]);
-    const d = D.detalhe || {}, star = P => P == null ? "" : P < .001 ? "***" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
+    const d = D.detalhe || {}, aj = d.ajuste, rs = CORR.metodo === "spearman" ? "ρ" : "r", star = P => P == null ? "" : P < .001 ? "***" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
     let h = d.r == null ? `<p class="hint">Dados insuficientes (n = ${d.n || 0}) ou sem variação.</p>` :
-      `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0"><span class="pill ${d.P < .05 ? "sig" : ""}">r = ${fmt(d.r, 3)} ${star(d.P)}</span><span style="color:var(--muted);font-size:12.5px">R² = ${fmt(d.R2, 3)} · P = ${pFmt(d.P)} · n = ${d.n} · ${CORR.vy} = ${fmt(d.a, 2)} ${d.b < 0 ? "−" : "+"} ${fmt(Math.abs(d.b), 3)} × ${CORR.vx}</span></div>` + scatter(d, CORR.vx, CORR.vy);
+      `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0"><span class="pill ${d.P < .05 ? "sig" : ""}">${rs} = ${fmt(d.r, 3)} ${star(d.P)}</span><span style="color:var(--muted);font-size:12.5px">P = ${pFmt(d.P)} · n = ${d.n}${aj ? ` · modelo ${esc(aj.nome.toLowerCase())}: R² = ${fmt(aj.R2, 3)}, R²aj = ${fmt(aj.R2a, 3)}` : ""}</span></div>` + scatter(d, CORR.vx, CORR.vy) + modTable(d);
     const ys = M.vy, xs = M.vx.filter(x => M.matriz.some(m => m.x === x && m.r != null)), cell = (x, y) => M.matriz.find(m => m.x === x && m.y === y) || {};
     const bg = r => r == null ? "" : `background:${r > 0 ? `rgba(29,138,58,${Math.abs(r) * .45})` : `rgba(215,48,31,${Math.abs(r) * .45})`}`;
-    h += `<h3 style="margin-top:18px">Todos os índices × todas as variáveis (r de Pearson)</h3><div class="tw"><table class="res"><thead><tr><th>Índice</th>${ys.map(y => `<th>${esc(y)}</th>`).join("")}</tr></thead><tbody>` +
+    h += `<h3 style="margin-top:18px">Todos os índices × todas as variáveis (${CORR.metodo === "spearman" ? "ρ de Spearman" : "r de Pearson"})</h3><div class="tw"><table class="res"><thead><tr><th>Índice</th>${ys.map(y => `<th>${esc(y)}</th>`).join("")}</tr></thead><tbody>` +
       xs.map(x => `<tr><td>${esc(x)}</td>${ys.map(y => { const c = cell(x, y); return `<td style="${bg(c.r)}" title="P = ${pFmt(c.P)} · n = ${c.n ?? 0}">${c.r == null ? "–" : fmt(c.r, 2) + star(c.P)}</td>`; }).join("")}</tr>`).join("") +
       `</tbody></table></div><p class="hint" style="font-size:12px">*** P &lt; 0,001 · ** P &lt; 0,01 · * P &lt; 0,05 · ° P &lt; 0,10. Verde: quando um sobe o outro sobe; vermelho: quando um sobe o outro cai.</p>`;
     $("corrOut").innerHTML = h;
   } catch (e) { $("corrOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function modTable(d) {
+  if (!d.modelos || !d.modelos.length) return "";
+  const best = d.ajuste && d.ajuste.modelo;
+  return `<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Comparar os modelos de regressão</summary><div class="tw"><table class="res"><thead><tr><th>Modelo</th><th>Equação</th><th>R²</th><th>R² ajustado</th><th>AIC</th><th>P (F)</th><th>Coeficientes significativos</th></tr></thead><tbody>` +
+    d.modelos.map(m => `<tr style="${m.modelo === best ? "font-weight:700;background:var(--surface-2)" : ""}"><td>${esc(m.nome)}</td><td style="text-align:left">${esc(m.equacao)}</td><td>${fmt(m.R2, 3)}</td><td>${fmt(m.R2a, 3)}</td><td>${fmt(m.AIC, 1)}</td><td>${pFmt(m.P)}</td><td>${m.sig ? "sim" : "não"}</td></tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">Automático: menor AIC entre os modelos com todos os coeficientes significativos a 5%; se dois ficam a menos de 2 pontos de AIC, fica o mais simples (e, entre iguais, o linear). R² ajustado desconta o número de parâmetros.</p></details>`;
 }
 function scatter(d, kx, ky) {
   const P = d.pontos || [], W = 900, H = 320, L = 64, R = W - 150, T = 16, B = H - 44;
@@ -774,9 +784,9 @@ function scatter(d, kx, ky) {
   tx.forEach(t => s += `<text class="ax" x="${x(t)}" y="${B + 18}" text-anchor="middle">${fmt(t, Math.abs(t) < 10 ? 2 : 0)}</text>`);
   s += `<text class="ax" x="${(L + R) / 2}" y="${H - 4}" text-anchor="middle">${esc(IDX[kx] ? IDX[kx].l : kx)}</text><text class="ax" transform="translate(14 ${(T + B) / 2}) rotate(-90)" text-anchor="middle">${esc(IDX[ky] ? IDX[ky].l : ky)}</text>`;
   if (d.banda) s += `<polygon points="${d.banda.map(q => `${x(q[0])},${y(q[2])}`).join(" ")} ${d.banda.slice().reverse().map(q => `${x(q[0])},${y(q[1])}`).join(" ")}" fill="var(--green)" opacity=".13"/>`;
-  if (d.b != null) { const x0 = Math.min(...xs), x1 = Math.max(...xs); s += `<line x1="${x(x0)}" x2="${x(x1)}" y1="${y(d.a + d.b * x0)}" y2="${y(d.a + d.b * x1)}" stroke="var(--green)" stroke-width="2"/>`;
-    const st = d.P < .001 ? "***" : d.P < .01 ? "**" : d.P < .05 ? "*" : " ns";
-    s += `<text x="${L + 10}" y="${T + 16}" font-style="italic">ŷ = ${fmt(d.a, 3)} ${d.b < 0 ? "−" : "+"} ${fmt(Math.abs(d.b), 4)}x</text><text x="${L + 10}" y="${T + 34}" font-style="italic">r = ${fmt(d.r, 3)}${st} · R² = ${fmt(d.R2, 3)} · ${d.P < .001 ? "P < 0,001" : "P = " + fmt(d.P, 3)} · n = ${d.n}</text>`; }
+  if (d.ajuste && d.banda) { const a = d.ajuste;
+    s += `<polyline fill="none" stroke="var(--green)" stroke-width="2.2" points="${d.banda.map(q => `${x(q[0])},${y((q[1] + q[2]) / 2)}`).join(" ")}"/>`;
+    s += `<text x="${L + 10}" y="${T + 16}" font-style="italic">${esc(a.equacao)} (${esc(a.nome.toLowerCase())})</text><text x="${L + 10}" y="${T + 34}" font-style="italic">R² = ${fmt(a.R2, 3)} · R²aj = ${fmt(a.R2a, 3)} · ${a.P < .001 ? "P < 0,001" : "P = " + fmt(a.P, 3)} · n = ${a.n}</text>`; }
   P.forEach(p => { const c = (tc[p.trt] || ["#777"])[0]; s += `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="5" fill="${c}" opacity=".85"><title>${esc(p.id)}: ${fmt(p.x, 3)} × ${fmt(p.y, 2)}</title></circle>`; });
   Object.values(tc).forEach(([c, n], j) => s += `<rect x="${R + 16}" y="${T + j * 20}" width="10" height="10" rx="5" fill="${c}"/><text x="${R + 32}" y="${T + j * 20 + 9}">${esc(n)}</text>`);
   return s + "</svg>";
@@ -882,12 +892,12 @@ $("expRel").onclick = async () => {
     const dr = o.disponiveis.filter(v => v.origem === "drone");
     $("relMapa").innerHTML = '<option value="">Automático</option>' + dr.map(v => `<option value="${esc(v.k)}">${esc(v.nome)}</option>`).join("");
     const pl = (await API.get(`/api/ensaios/${S.trial.id}/publico`)).link; renderPub(pl);
-    if (pl) { if (pl.vars) $("relVars").querySelectorAll("input").forEach(x => x.checked = pl.vars.includes(x.value)); if (pl.teste) $("relTest").value = pl.teste; if (pl.alpha) $("relAlpha").value = String(pl.alpha); if (pl.mapa) $("relMapa").value = pl.mapa; }
+    if (pl) { if (pl.vars) $("relVars").querySelectorAll("input").forEach(x => x.checked = pl.vars.includes(x.value)); if (pl.teste) $("relTest").value = pl.teste; if (pl.alpha) $("relAlpha").value = String(pl.alpha); if (pl.mapa) $("relMapa").value = pl.mapa; if (pl.correl) $("relCorrel").value = pl.correl; if (pl.modelo) $("relModelo").value = pl.modelo; }
   } catch (e) { $("relErr").textContent = e.message; }
 };
 $("relCancel").onclick = () => $("relDlg").close();
 function relOpts() {
-  return { vars: [...$("relVars").querySelectorAll("input:checked")].map(x => x.value), teste: $("relTest").value, alpha: +$("relAlpha").value, mapa: $("relMapa").value || null };
+  return { vars: [...$("relVars").querySelectorAll("input:checked")].map(x => x.value), teste: $("relTest").value, alpha: +$("relAlpha").value, mapa: $("relMapa").value || null, correl: $("relCorrel").value, modelo: $("relModelo").value };
 }
 function pubUrl(l) { return l.url || (location.origin + l.caminho); }
 function renderPub(l) {
@@ -909,7 +919,7 @@ $("relForm").onsubmit = async ev => {
   ev.preventDefault();
   const ks = [...$("relVars").querySelectorAll("input:checked")].map(x => x.value);
   if (!ks.length) { $("relErr").textContent = "Escolha pelo menos uma variável."; return; }
-  const q = new URLSearchParams({ teste: $("relTest").value, alpha: $("relAlpha").value, formato: $("relFmt").value });
+  const q = new URLSearchParams({ teste: $("relTest").value, alpha: $("relAlpha").value, formato: $("relFmt").value, correl: $("relCorrel").value, modelo: $("relModelo").value });
   if ($("relMapa").value) q.set("mapa", $("relMapa").value);
   ks.forEach(k => q.append("vars", k));
   const w = window.open("", "_blank");

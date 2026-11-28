@@ -69,3 +69,33 @@ def test_correlacao_drone_campo():
         m = {(x["x"], x["y"]): x for x in T["matriz"]}
         assert m[("CC", "TCH")]["n"] == 4 and m[("ExG", "TCH")]["r"] is None  # ExG constante
         _ = SimpleNamespace
+
+
+def test_correlacao_modelo_e_spearman():
+    from app import main as M
+
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        trts = [{"code": str(i), "sigla": f"T{i}", "nome": "", "ctrl": i == 1} for i in range(1, 5)]
+        cells = [[f"{t}{b}" for t in (1, 2, 3, 4)] for b in "ABCD"]
+        tid = c.post("/api/ensaios", json={"nome": "Curva", "tratamentos": trts,
+                                           "croqui": {"rows": 4, "cols": 4, "cells": cells, "corners": [[0, 0], [1, 0], [1, 1], [0, 1]]}}).json()["id"]
+        cc = {f"{t}{b}": 20 + 4 * t + 1.3 * i for i, (t, b) in enumerate((t, b) for t in (1, 2, 3, 4) for b in "ABCD")}
+        with M.SessionLocal() as s:
+            f = M.Flight(ensaio_id=tid, rotulo="v", status="processado", resultados={k: {"CC": v} for k, v in cc.items()})
+            s.add(f)
+            s.commit()
+            fid = f.id
+        # curva que satura: quadrático deve vencer
+        campo = [{"id": "h", "rotulo": "Colheita", "vars": ["TCH"], "valores": {k: {"TCH": 10 + 5 * v - 0.05 * v * v + (0.3 if i % 2 else -0.3)}
+                                                                              for i, (k, v) in enumerate(cc.items())}}]
+        c.put(f"/api/ensaios/{tid}", json={"campo": campo})
+        d = c.get(f"/api/ensaios/{tid}/correlacao", params={"fx": f"v{fid}", "fy": "ch", "vx": "CC", "vy": "TCH"}).json()["detalhe"]
+        assert d["ajuste"]["modelo"] == "quadratico" and len(d["modelos"]) == 5 and len(d["banda"]) == 41
+        d2 = c.get(f"/api/ensaios/{tid}/correlacao", params={"fx": f"v{fid}", "fy": "ch", "vx": "CC", "vy": "TCH", "metodo": "spearman",
+                                                             "modelo": "linear"}).json()["detalhe"]
+        R = c.get(f"/api/ensaios/{tid}/correlacao", params={"fx": f"v{fid}", "fy": "ch", "vx": "CC", "vy": "TCH", "metodo": "spearman"}).json()
+        assert d2["ajuste"]["modelo"] == "linear" and R["metodo"] == "spearman" and d2["r"] > 0.9
+        h = c.get(f"/api/ensaios/{tid}/relatorio.html", params={"correl": "spearman"}).text
+        assert "Ajuste dos modelos de regressão" in h and "Spearman" in h and "AIC" in h

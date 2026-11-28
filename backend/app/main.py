@@ -623,7 +623,8 @@ def _source_values(s: Session, t: Trial, src: str) -> tuple[str, dict]:
 
 @app.get("/api/ensaios/{tid}/correlacao")
 def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), vy: list[str] | None = Query(None),
-                nivel: str = "parcela", _: User = Depends(current_user), s: Session = Depends(get_session)):
+                nivel: str = "parcela", metodo: str = "pearson", modelo: str = "auto",
+                _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Correlação de Pearson entre variáveis de duas fontes (voo × avaliação de campo), por parcela ou por média de tratamento."""
     import math as _m
 
@@ -660,7 +661,7 @@ def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), 
         xs, ys = [q["x"] for q in pts], [q["y"] for q in pts]
         if max(xs) - min(xs) < 1e-12 or max(ys) - min(ys) < 1e-12:
             return {"n": n, "r": None, "P": None}
-        r, P = _st.pearsonr(xs, ys)
+        r, P = _st.spearmanr(xs, ys) if metodo == "spearman" else _st.pearsonr(xs, ys)
         lr = _st.linregress(xs, ys)
         return {"n": n, "r": float(r), "R2": float(r * r), "P": float(P), "a": float(lr.intercept), "b": float(lr.slope)}
 
@@ -669,18 +670,20 @@ def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), 
     if len(vx) == 1 and len(vy) == 1:
         pts = pares(vx[0], vy[0])
         det = {"pontos": pts, **corr(pts)}
-        n = len(pts)
-        if det.get("b") is not None and n > 2:
+        if det.get("r") is not None:
+            from . import modelos as md
             xs, ys = [q["x"] for q in pts], [q["y"] for q in pts]
-            xm = sum(xs) / n
-            sxx = sum((x - xm) ** 2 for x in xs)
-            sres = _m.sqrt(sum((y - (det["a"] + det["b"] * x)) ** 2 for x, y in zip(xs, ys)) / (n - 2))
-            tq = float(_st.t.ppf(0.975, n - 2))
-            x0, x1 = min(xs), max(xs)
-            det["banda"] = [[g, det["a"] + det["b"] * g - tq * sres * _m.sqrt(1 / n + (g - xm) ** 2 / sxx),
-                             det["a"] + det["b"] * g + tq * sres * _m.sqrt(1 / n + (g - xm) ** 2 / sxx)]
-                            for g in (x0 + (x1 - x0) * i / 30 for i in range(31))]
-    return stats._clean({"fonte_x": lx, "fonte_y": ly, "nivel": nivel, "vx": vx, "vy": vy, "matriz": matriz, "detalhe": det})
+            fits = md.todos(xs, ys)
+            fit = (next((f for f in fits if f["modelo"] == modelo), None) if modelo != "auto" else md.escolher(fits)) \
+                or next((f for f in fits if f["modelo"] == "linear"), None)
+            if fit:
+                x0, x1 = min(xs), max(xs)
+                grid = [x0 + (x1 - x0) * i / 40 for i in range(41)]
+                det["ajuste"] = md.publico(fit)
+                det["banda"] = [list(b) for b in md.banda(fit, grid)]
+                det["modelos"] = [md.publico(f) for f in fits]
+
+    return stats._clean({"fonte_x": lx, "fonte_y": ly, "nivel": nivel, "metodo": metodo, "vx": vx, "vy": vy, "matriz": matriz, "detalhe": det})
 
 
 class ClimaIn(BaseModel):
@@ -715,6 +718,8 @@ class PublicoIn(BaseModel):
     teste: str = "scottknott"
     alpha: float = Field(0.05, gt=0, lt=1)
     mapa: str | None = None
+    correl: str = "pearson"
+    modelo: str = "auto"
 
 
 def _link(t: Trial) -> dict | None:
@@ -736,7 +741,7 @@ def public_link_create(tid: int, body: PublicoIn, _: User = Depends(current_user
     t = get_trial(s, tid)
     old = (t.ficha or {}).get("publico") or {}
     t.ficha = {**(t.ficha or {}), "publico": {"token": old.get("token") or _sec.token_urlsafe(18), "vars": body.vars, "teste": body.teste,
-                                              "alpha": body.alpha, "mapa": body.mapa,
+                                              "alpha": body.alpha, "mapa": body.mapa, "correl": body.correl, "modelo": body.modelo,
                                               "criado_em": old.get("criado_em") or datetime.now(timezone.utc).isoformat()}}
     s.commit()
     return {"link": _link(t), "ficha": t.ficha}
@@ -759,7 +764,8 @@ def public_report(token: str, s: Session = Depends(get_session)):
     for t in s.scalars(select(Trial)):
         p = (t.ficha or {}).get("publico") or {}
         if p.get("token") and secrets_eq(p["token"], token):
-            html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True)
+            html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
+                                   correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto")
             return Response(html_, media_type="text/html; charset=utf-8",
                             headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
     return Response("<!doctype html><meta charset=utf-8><title>Link desativado</title><p style='font:16px sans-serif;padding:24px'>"
@@ -782,10 +788,11 @@ def report_options(tid: int, _: User = Depends(current_user), s: Session = Depen
 
 @app.get("/api/ensaios/{tid}/relatorio.html")
 def report_html(tid: int, vars: list[str] | None = Query(None), teste: str = "scottknott", alpha: float = Query(0.05, gt=0, lt=1),
-                formato: str = "laudo", mapa: str | None = None, _: User = Depends(current_user), s: Session = Depends(get_session)):
+                formato: str = "laudo", mapa: str | None = None, correl: str = "pearson", modelo: str = "auto",
+                _: User = Depends(current_user), s: Session = Depends(get_session)):
     from . import relatorio
     t = get_trial(s, tid)
-    return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa), media_type="text/html; charset=utf-8")
+    return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo), media_type="text/html; charset=utf-8")
 
 
 @app.get("/api/ensaios/{tid}/parcelas.geojson")

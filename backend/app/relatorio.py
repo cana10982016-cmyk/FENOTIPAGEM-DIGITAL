@@ -325,7 +325,13 @@ def svg_mapa(t, f, k: str | None, vals: dict | None) -> str:
 
 # ------------------------------------------------------------------ correlação
 
-def correlacoes(t, srcs: list[dict], ks: list[str]) -> list[dict]:
+def _coef(xs, ys, metodo: str):
+    from scipy import stats as st
+    r, P = (st.spearmanr(xs, ys) if metodo == "spearman" else st.pearsonr(xs, ys))
+    return float(r), float(P)
+
+
+def correlacoes(t, srcs: list[dict], ks: list[str], metodo: str = "pearson") -> list[dict]:
     from scipy import stats as st
     plots = [p for p in plots_of(t.croqui or {}, t.tratamentos or []) if p.trt]
     voos = [s for s in srcs if s["tipo"] == "drone"]
@@ -348,8 +354,8 @@ def correlacoes(t, srcs: list[dict], ks: list[str]) -> list[dict]:
                             tc.append(str(p.trt.get("code")))
                     if len(xs) < 4 or max(xs) - min(xs) < 1e-12 or max(ys) - min(ys) < 1e-12:
                         continue
-                    r, P = st.pearsonr(xs, ys)
-                    out.append({"voo": f, "aval": a, "x": x, "y": yk, "n": len(xs), "r": float(r), "P": float(P), "xs": xs, "ys": ys, "tc": tc})
+                    r, P = _coef(xs, ys, metodo)
+                    out.append({"voo": f, "aval": a, "x": x, "y": yk, "n": len(xs), "r": r, "P": P, "xs": xs, "ys": ys, "tc": tc, "metodo": metodo})
     return out
 
 
@@ -363,24 +369,22 @@ def _p_txt(P) -> str:
     return "P < 0,001" if P < 0.001 else f"P = {num(P, 3)}"
 
 
-def svg_dispersao(c: dict, trts: list) -> str:
-    """Dispersão por parcela com reta de regressão linear, faixa de confiança de 95% da média, equação, r, R², P e n."""
-    from scipy import stats as st
+def svg_dispersao(c: dict, trts: list, modelo: str = "auto") -> tuple[str, dict | None, list[dict]]:
+    """Dispersão por parcela com o modelo de regressão escolhido (ou o de menor AIC), faixa de confiança de 95% da média,
+    equação, R², R² ajustado, P e n. Devolve (svg, modelo usado, todos os modelos ajustados)."""
+    from . import modelos as md
     xs, ys, tc = c["xs"], c["ys"], c["tc"]
     n = len(xs)
-    lr = st.linregress(xs, ys)
-    a, b = lr.intercept, lr.slope
-    xm = sum(xs) / n
-    sxx = sum((x - xm) ** 2 for x in xs)
-    res = math.sqrt(sum((y - (a + b * x)) ** 2 for x, y in zip(xs, ys)) / (n - 2)) if n > 2 else 0
-    tq = float(st.t.ppf(0.975, n - 2)) if n > 2 else 0
+    fits = md.todos(xs, ys)
+    fit = next((f for f in fits if f["modelo"] == modelo), None) if modelo != "auto" else md.escolher(fits)
+    fit = fit or next((f for f in fits if f["modelo"] == "linear"), None)
     x0, x1 = min(xs), max(xs)
+    grid = [x0 + (x1 - x0) * i / 60 for i in range(61)]
+    band = md.banda(fit, grid) if fit else []
     px = (x1 - x0) * 0.05 or 1
     x0, x1 = x0 - px, x1 + px
-    grid = [x0 + (x1 - x0) * i / 40 for i in range(41)]
-    band = [(g, a + b * g, tq * res * math.sqrt(1 / n + (g - xm) ** 2 / sxx) if sxx else 0) for g in grid]
-    lo = min([y for y in ys] + [m - h for _, m, h in band])
-    hi = max([y for y in ys] + [m + h for _, m, h in band])
+    lo = min(list(ys) + [b for _, b, _ in band])
+    hi = max(list(ys) + [b for _, _, b in band])
     py = (hi - lo) * 0.06 or 1
     lo, hi = lo - py, hi + py
     W, H, L, R, T, B = 640, 340, 62, 568, 16, 290
@@ -396,17 +400,20 @@ def svg_dispersao(c: dict, trts: list) -> str:
                    f'<text x="{X(vx):.1f}" y="{B + 16}" class="ax" text-anchor="middle">{num(vx, cx_ if cx_ < 3 else 3)}</text>'
                    f'<line x1="{L - 4}" x2="{L}" y1="{Y(vy):.1f}" y2="{Y(vy):.1f}" stroke="#1c2430"/>'
                    f'<text x="{L - 7}" y="{Y(vy) + 4:.1f}" class="ax" text-anchor="end">{num(vy, cy_ if cy_ < 3 else 3)}</text>')
-    up = " ".join(f"{X(g):.1f},{Y(m + h):.1f}" for g, m, h in band)
-    dn = " ".join(f"{X(g):.1f},{Y(m - h):.1f}" for g, m, h in reversed(band))
-    out.append(f'<polygon points="{up} {dn}" fill="#1d8a3a" fill-opacity=".14" stroke="none"/>')
-    out.append(f'<line x1="{X(x0):.1f}" y1="{Y(a + b * x0):.1f}" x2="{X(x1):.1f}" y2="{Y(a + b * x1):.1f}" stroke="#1d8a3a" stroke-width="2"/>')
+    if fit:
+        up = " ".join(f"{X(g):.1f},{Y(h):.1f}" for g, _, h in band)
+        dn = " ".join(f"{X(g):.1f},{Y(lo_):.1f}" for g, lo_, _ in reversed(band))
+        out.append(f'<polygon points="{up} {dn}" fill="#1d8a3a" fill-opacity=".14" stroke="none"/>')
+        yy = md.prever(fit, grid)
+        out.append(f'<polyline fill="none" stroke="#1d8a3a" stroke-width="2" points="{" ".join(f"{X(g):.1f},{Y(float(v)):.1f}" for g, v in zip(grid, yy))}"/>')
     idx = {str(t.get("code")): i for i, t in enumerate(trts)}
     for x, y, k in zip(xs, ys, tc):
         out.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="4.2" fill="{CORES[idx.get(k, 0) % len(CORES)]}" stroke="#fff" stroke-width="1"/>')
-    sinal = "+" if b >= 0 else "−"
-    eq = f"ŷ = {num(a, 3)} {sinal} {num(abs(b), 4)}x"
-    out.append(f'<text x="{L + 10}" y="{T + 18}" class="eq">{eq}</text>'
-               f'<text x="{L + 10}" y="{T + 36}" class="eq">r = {num(c["r"], 3)}{estrela(c["P"]) if c["P"] < 0.05 else ""} · R² = {num(c["r"] ** 2, 3)} · {_p_txt(c["P"])} · n = {n}</text>')
+    if fit:
+        out.append(f'<text x="{L + 10}" y="{T + 18}" class="eq">{e(md.equacao(fit))}  ({e(fit["nome"].lower())})</text>'
+                   f'<text x="{L + 10}" y="{T + 36}" class="eq">R² = {num(fit["R2"], 3)} · R²aj = {num(fit["R2a"], 3)} · {_p_txt(fit["P"])} · n = {n}</text>'
+                   f'<text x="{L + 10}" y="{T + 54}" class="eq">{"ρ" if c.get("metodo") == "spearman" else "r"} = {num(c["r"], 3)}'
+                   f'{estrela(c["P"]) if c["P"] < 0.05 else " ns"}</text>')
     out.append(f'<text x="{(L + R) / 2:.0f}" y="{H - 6}" class="axt" text-anchor="middle">{e(nx)}{(" (" + e(ux) + ")") if ux else ""} – drone</text>'
                f'<text x="14" y="{(T + B) / 2:.0f}" class="axt" text-anchor="middle" transform="rotate(-90 14 {(T + B) / 2:.0f})">'
                f'{e(ny)}{(" (" + e(uy) + ")") if uy else ""}</text>')
@@ -417,10 +424,10 @@ def svg_dispersao(c: dict, trts: list) -> str:
         out.append(f'<circle cx="{lx - 56}" cy="{T + 8 + j * 15}" r="4" fill="{CORES[j % len(CORES)]}"/>'
                    f'<text x="{lx - 48}" y="{T + 12 + j * 15}" class="ax">{e(trt_label(t))}</text>')
     out.append("</svg>")
-    return "".join(out)
+    return "".join(out), fit, fits
 
 
-def svg_matriz(nomes: list[str], M: list[list[tuple[float, float, int] | None]]) -> str:
+def svg_matriz(nomes: list[str], M: list[list[tuple[float, float, int] | None]], rs: str = "r", met: str = "Pearson") -> str:
     """Matriz de correlação de Pearson (triângulo inferior): cor pelo r, valor e asteriscos de significância."""
     k = len(nomes)
     if k < 2:
@@ -454,11 +461,11 @@ def svg_matriz(nomes: list[str], M: list[list[tuple[float, float, int] | None]])
         cor = f"rgb({int(255 - 225 * u)},{int(255 - 140 * u)},{int(255 - 60 * u)})" if r >= 0 else f"rgb({int(255 - 30 * u)},{int(255 - 170 * u)},{int(255 - 170 * u)})"
         out.append(f'<rect x="{L + s_ * 10}" y="{gy}" width="10" height="10" fill="{cor}"/>')
     out.append(f'<text x="{L}" y="{gy + 24}" class="ax" text-anchor="middle">−1</text><text x="{L + 105}" y="{gy + 24}" class="ax" text-anchor="middle">0</text>'
-               f'<text x="{L + 210}" y="{gy + 24}" class="ax" text-anchor="middle">+1</text><text x="{L + 226}" y="{gy + 9}" class="ax">r de Pearson</text></svg>')
+               f'<text x="{L + 210}" y="{gy + 24}" class="ax" text-anchor="middle">+1</text><text x="{L + 226}" y="{gy + 9}" class="ax">{rs} de {met}</text></svg>')
     return "".join(out)
 
 
-def matriz_dados(t, srcs: list[dict], ks: list[str]) -> tuple[list[str], list[list], str]:
+def matriz_dados(t, srcs: list[dict], ks: list[str], metodo: str = "pearson") -> tuple[list[str], list[list], str]:
     """Variáveis do último voo e da última avaliação de campo que tem cada variável, por parcela."""
     from scipy import stats as st
     plots = [p for p in plots_of(t.croqui or {}, t.tratamentos or []) if p.trt]
@@ -494,8 +501,8 @@ def matriz_dados(t, srcs: list[dict], ks: list[str]) -> tuple[list[str], list[li
             if len(pares) < 4 or max(xs) - min(xs) < 1e-12 or max(ys) - min(ys) < 1e-12:
                 row.append(None)
                 continue
-            r, P = st.pearsonr(xs, ys)
-            row.append((float(r), float(P), len(pares)))
+            r, P = _coef(xs, ys, metodo)
+            row.append((r, P, len(pares)))
         M.append(row)
     return [c[0] for c in cols], M, "; ".join(origem)
 
@@ -548,6 +555,9 @@ tr.sep td{border-top:1px solid var(--tinta)}
 .chart .axt{font-size:11.5px;fill:#1c2430}
 .chart.matriz{max-height:150mm}
 .chart.disp{max-height:100mm}
+table.modelos{font-size:8.5pt}
+table.modelos td:nth-child(3){text-align:left}
+table.modelos tr.esc td{font-weight:700;background:#eef6f0}
 .mapa{max-width:100%;max-height:112mm;width:auto;height:auto;display:block;margin:4px auto}
 .plab{fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px}
 .escala{display:flex;align-items:center;gap:8px;font-size:8.5pt;color:var(--cinza)}
@@ -576,7 +586,7 @@ ul.concl li{margin-bottom:6px;text-align:justify}
 
 
 def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha: float = 0.05, formato: str = "laudo",
-          mapa_k: str | None = None, publico: bool = False) -> str:
+          mapa_k: str | None = None, publico: bool = False, correl: str = "pearson", modelo: str = "auto") -> str:
     ficha = dict(t.ficha or {})
     trts = t.tratamentos or []
     plots = plots_of(t.croqui or {}, trts)
@@ -789,18 +799,26 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         page("<h2>Resultados</h2><p>Ainda não há voos processados nem avaliações de campo neste ensaio.</p>")
 
     # correlação drone × campo
-    cs = correlacoes(t, srcs, ks)
+    from . import modelos as md
+    sp = correl == "spearman"
+    rs = "ρ" if sp else "r"
+    met_nome = "Spearman" if sp else "Pearson"
+    met_teste = "teste t para o coeficiente de Spearman" if sp else "teste t para o coeficiente de Pearson"
+    cs = correlacoes(t, srcs, ks, "spearman" if sp else "pearson")
     if cs:
         cs.sort(key=lambda c: -abs(c["r"]))
         linhas = "".join(f"<tr><td>{e(var_info(c['x'])[0])}</td><td>{e(c['voo']['col'])}</td><td>{e(var_info(c['y'])[0])}</td>"
                          f"<td>{e(c['aval']['col'])}</td><td>{c['n']}</td><td>{num(c['r'], 3)} {estrela(c['P'])}</td><td>{num(c['r'] ** 2, 3)}</td></tr>"
                          for c in cs[:12])
-        page(f'<h2>Correlação entre drone e campo</h2><p contenteditable>Correlação de Pearson entre os índices medidos pelo drone e as '
-             f'variáveis medidas no campo, parcela a parcela. Valores de r próximos de 1 ou −1 indicam que o índice acompanha a variável de campo.</p>'
-             f'<p class="cap"><b>Tabela {tab_n}.</b> Coeficientes de correlação (r) entre drone e campo, do maior para o menor.</p>'
-             f'<table><colgroup><col style="width:22%"><col style="width:11%"><col style="width:27%"><col style="width:14%"><col style="width:6%"><col style="width:12%"><col style="width:8%"></colgroup><thead><tr><th>Índice (drone)</th><th>Voo</th><th>Variável (campo)</th><th>Avaliação</th><th>n</th><th>r</th><th>R²</th></tr></thead>'
+        expl = ("Correlação de Spearman (ρ, por postos) entre os índices medidos pelo drone e as variáveis medidas no campo, parcela a parcela. "
+                "Ela mede se as duas variáveis sobem ou descem juntas, mesmo quando a relação não é uma reta.") if sp else \
+               ("Correlação de Pearson (r) entre os índices medidos pelo drone e as variáveis medidas no campo, parcela a parcela. "
+                "Valores próximos de 1 ou −1 indicam que o índice acompanha a variável de campo.")
+        page(f'<h2>Correlação entre drone e campo</h2><p contenteditable>{expl}</p>'
+             f'<p class="cap"><b>Tabela {tab_n}.</b> Coeficientes de correlação de {met_nome} ({rs}) entre drone e campo, do maior para o menor.</p>'
+             f'<table><colgroup><col style="width:22%"><col style="width:11%"><col style="width:27%"><col style="width:14%"><col style="width:6%"><col style="width:12%"><col style="width:8%"></colgroup><thead><tr><th>Índice (drone)</th><th>Voo</th><th>Variável (campo)</th><th>Avaliação</th><th>n</th><th>{rs}</th><th>{rs}²</th></tr></thead>'
              f'<tbody>{linhas}</tbody></table><p class="nota">*** significativo a 0,1%; ** significativo a 1%; * significativo a 5%; ns: não significativo '
-             f'(teste t para o coeficiente de Pearson). n: número de parcelas.</p>')
+             f'({met_teste}). n: número de parcelas.</p>')
         tab_n += 1
         # dispersões: para cada variável de campo, o índice do drone com maior |r|
         melhores, vistos = [], set()
@@ -808,24 +826,55 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
             if c["y"] not in vistos:
                 vistos.add(c["y"])
                 melhores.append(c)
-        figs = []
+        figs, ajustes = [], []
+        crit = ("Modelo escolhido pelo menor critério de informação de Akaike (AIC) entre linear, quadrático, exponencial, logarítmico e potência, "
+                "considerando só os modelos com coeficientes significativos a 5%; com diferença de AIC menor que 2, ficou o mais simples, com preferência pelo linear")
         for c in melhores[:6]:
-            nx, ny = var_info(c["x"])[0], var_info(c["y"])[0]
+            svg, fit, fits = svg_dispersao(c, trts, modelo)
+            ajustes.append((c, fit, fits))
+            desc = (f"Modelo {e(fit['nome'].lower())}" + (" (menor AIC)" if modelo == "auto" else "")) if fit else "Sem ajuste"
             figs.append(f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> Relação entre {e(nome_min(c["x"]))} (drone, {e(c["voo"]["col"])}) '
-                        f'e {e(nome_min(c["y"]))} (campo, {e(c["aval"]["col"])}), por parcela. Reta de regressão linear '
-                        f'ajustada pelo método dos mínimos quadrados e faixa de confiança de 95% para a média; cores indicam os tratamentos.</p>'
-                        f'{svg_dispersao(c, trts)}</div>')
+                        f'e {e(nome_min(c["y"]))} (campo, {e(c["aval"]["col"])}), por parcela. {desc}; faixa de confiança de 95% para a média.</p>{svg}</div>')
             fig_n += 1
+        intro = (f'<p class="nota" contenteditable>Para cada variável de campo, foi usado o índice do drone com maior |{rs}|. '
+                 + (f'{crit}. ' if modelo == "auto" else "")
+                 + 'Os modelos foram ajustados por mínimos quadrados; a faixa sombreada é o intervalo de confiança de 95% da média estimada; '
+                 'as cores dos pontos indicam os tratamentos. A comparação completa dos modelos está na tabela seguinte.</p>')
         for i in range(0, len(figs), 1 if slides else 2):
-            page(("<h2>Correlação entre drone e campo</h2>" if i == 0 else "") + "".join(figs[i:i + (1 if slides else 2)]))
-    nm, Mx, origem = matriz_dados(t, srcs, ks)
+            page(("<h2>Correlação entre drone e campo</h2>" + intro if i == 0 else "") + "".join(figs[i:i + (1 if slides else 2)]))
+        # comparação dos modelos ajustados
+        linhas_m = []
+        for c, fit, fits in ajustes:
+            par = f"{e(c['x'])} × {e(c['y'])}"
+            for j, f in enumerate(fits):
+                b0 = ' class="esc"' if fit and f["modelo"] == fit["modelo"] else ""
+                linhas_m.append(f"<tr{b0}><td>{par if j == 0 else ''}</td><td>{e(f['nome'])}</td><td>{e(md.equacao(f))}</td><td>{num(f['R2'], 3)}</td>"
+                                f"<td>{num(f['R2a'], 3)}</td><td>{num(f['AIC'], 1)}</td><td>{_p_txt(f['P']).replace('P ', '').replace('= ', '')}</td>"
+                                f"<td>{'sim' if f['sig'] else 'não'}</td></tr>")
+        if linhas_m:
+            cap_m = (f'<p class="cap"><b>Tabela {tab_n}.</b> Modelos de regressão ajustados para cada relação drone × campo. '
+                     f'Em destaque, o modelo usado na figura.</p>')
+            head_m = ('<table class="modelos"><colgroup><col style="width:15%"><col style="width:13%"><col style="width:30%"><col style="width:8%">'
+                      '<col style="width:8%"><col style="width:9%"><col style="width:9%"><col style="width:8%"></colgroup><thead><tr><th>Relação</th>'
+                      '<th>Modelo</th><th>Equação</th><th>R²</th><th>R²aj</th><th>AIC</th><th>P (F)</th><th>Coef. sig.</th></tr></thead><tbody>')
+            nota_m = ('<p class="nota">R²aj: coeficiente de determinação ajustado pelo número de parâmetros; AIC: critério de informação de Akaike '
+                      '(menor é melhor); P (F): significância do modelo pelo teste F; Coef. sig.: todos os coeficientes, exceto o intercepto, '
+                      'significativos a 5% pelo teste t.</p>')
+            tab_n += 1
+            per = 2 if slides else 4  # relações por página (até 5 modelos cada)
+            for i in range(0, len(ajustes), per):
+                ini = sum(len(fs) for _, _, fs in ajustes[:i])
+                fim = sum(len(fs) for _, _, fs in ajustes[:i + per])
+                page(("<h2>Ajuste dos modelos de regressão</h2>" + cap_m if i == 0 else "") + head_m + "".join(linhas_m[ini:fim])
+                     + "</tbody></table>" + (nota_m if fim >= len(linhas_m) else ""))
+    nm, Mx, origem = matriz_dados(t, srcs, ks, "spearman" if sp else "pearson")
     if len(nm) >= 3 and "variáveis de campo" in origem and any(v for row in Mx for v in row):
         nn = max((v[2] for row in Mx for v in row if v), default=0)
         leg = "; ".join(f"{k}: {var_info(k)[0]}" for k in nm if k in INDICES or k in campo_mod.VARS)
-        page(f'<h2>Matriz de correlação</h2><p class="cap"><b>Figura {fig_n}.</b> Coeficientes de correlação linear de Pearson (r) entre as '
-             f'variáveis avaliadas, por parcela (n = {nn}); {e(origem)}.</p>{svg_matriz(nm, Mx)}'
+        page(f'<h2>Matriz de correlação</h2><p class="cap"><b>Figura {fig_n}.</b> Coeficientes de correlação {"por postos de Spearman (ρ)" if sp else "linear de Pearson (r)"} entre as '
+             f'variáveis avaliadas, por parcela (n = {nn}); {e(origem)}.</p>{svg_matriz(nm, Mx, rs, met_nome)}'
              f'<p class="nota">*** significativo a 0,1%; ** a 1%; * a 5% de probabilidade pelo teste t; valores sem asterisco não são significativos. '
-             f'Azul: correlação positiva; vermelho: negativa; quanto mais forte a cor, maior |r|. {e(leg)}.</p>')
+             f'Azul: correlação positiva; vermelho: negativa; quanto mais forte a cor, maior |{rs}|. {e(leg)}.</p>')
         fig_n += 1
 
     # conclusões (rascunho editável)
