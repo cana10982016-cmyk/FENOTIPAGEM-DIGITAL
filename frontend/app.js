@@ -753,27 +753,30 @@ async function renderCorr(done, avs) {
   try {
     const q = (extra) => API.get(`/api/ensaios/${S.trial.id}/correlacao?fx=${CORR.fx}&fy=${encodeURIComponent(CORR.fy)}&nivel=${CORR.nivel}${extra}`);
     const [D, M] = await Promise.all([q(`&vx=${CORR.vx}&vy=${CORR.vy}`), q(xv.map(k => "&vx=" + k).join("") + yv.map(k => "&vy=" + k).join(""))]);
-    const d = D.detalhe || {}, star = P => P == null ? "" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
+    const d = D.detalhe || {}, star = P => P == null ? "" : P < .001 ? "***" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
     let h = d.r == null ? `<p class="hint">Dados insuficientes (n = ${d.n || 0}) ou sem variação.</p>` :
       `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0"><span class="pill ${d.P < .05 ? "sig" : ""}">r = ${fmt(d.r, 3)} ${star(d.P)}</span><span style="color:var(--muted);font-size:12.5px">R² = ${fmt(d.R2, 3)} · P = ${pFmt(d.P)} · n = ${d.n} · ${CORR.vy} = ${fmt(d.a, 2)} ${d.b < 0 ? "−" : "+"} ${fmt(Math.abs(d.b), 3)} × ${CORR.vx}</span></div>` + scatter(d, CORR.vx, CORR.vy);
     const ys = M.vy, xs = M.vx.filter(x => M.matriz.some(m => m.x === x && m.r != null)), cell = (x, y) => M.matriz.find(m => m.x === x && m.y === y) || {};
     const bg = r => r == null ? "" : `background:${r > 0 ? `rgba(29,138,58,${Math.abs(r) * .45})` : `rgba(215,48,31,${Math.abs(r) * .45})`}`;
     h += `<h3 style="margin-top:18px">Todos os índices × todas as variáveis (r de Pearson)</h3><div class="tw"><table class="res"><thead><tr><th>Índice</th>${ys.map(y => `<th>${esc(y)}</th>`).join("")}</tr></thead><tbody>` +
       xs.map(x => `<tr><td>${esc(x)}</td>${ys.map(y => { const c = cell(x, y); return `<td style="${bg(c.r)}" title="P = ${pFmt(c.P)} · n = ${c.n ?? 0}">${c.r == null ? "–" : fmt(c.r, 2) + star(c.P)}</td>`; }).join("")}</tr>`).join("") +
-      `</tbody></table></div><p class="hint" style="font-size:12px">** P &lt; 0,01 · * P &lt; 0,05 · ° P &lt; 0,10. Verde: quando um sobe o outro sobe; vermelho: quando um sobe o outro cai.</p>`;
+      `</tbody></table></div><p class="hint" style="font-size:12px">*** P &lt; 0,001 · ** P &lt; 0,01 · * P &lt; 0,05 · ° P &lt; 0,10. Verde: quando um sobe o outro sobe; vermelho: quando um sobe o outro cai.</p>`;
     $("corrOut").innerHTML = h;
   } catch (e) { $("corrOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 function scatter(d, kx, ky) {
   const P = d.pontos || [], W = 900, H = 320, L = 64, R = W - 150, T = 16, B = H - 44;
-  const xs = P.map(p => p.x), ys = P.map(p => p.y), tx = niceTicks(Math.min(...xs), Math.max(...xs)), ty = niceTicks(Math.min(...ys), Math.max(...ys));
+  const xs = P.map(p => p.x), ys = P.map(p => p.y), yb = ys.concat((d.banda || []).flatMap(q => [q[1], q[2]])), tx = niceTicks(Math.min(...xs), Math.max(...xs)), ty = niceTicks(Math.min(...yb), Math.max(...yb));
   const x = v => L + (v - tx[0]) / (tx[tx.length - 1] - tx[0]) * (R - L), y = v => B - (v - ty[0]) / (ty[ty.length - 1] - ty[0]) * (B - T);
   const tc = {}; S.trial.tratamentos.forEach((t, i) => tc[t.code] = [PAL[i % PAL.length], t.sigla || t.code]);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersão ${esc(kx)} × ${esc(ky)}">`;
   ty.forEach(t => s += `<line class="gl" x1="${L}" x2="${R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t, Math.abs(t) < 10 ? 2 : 0)}</text>`);
   tx.forEach(t => s += `<text class="ax" x="${x(t)}" y="${B + 18}" text-anchor="middle">${fmt(t, Math.abs(t) < 10 ? 2 : 0)}</text>`);
   s += `<text class="ax" x="${(L + R) / 2}" y="${H - 4}" text-anchor="middle">${esc(IDX[kx] ? IDX[kx].l : kx)}</text><text class="ax" transform="translate(14 ${(T + B) / 2}) rotate(-90)" text-anchor="middle">${esc(IDX[ky] ? IDX[ky].l : ky)}</text>`;
-  if (d.b != null) { const x0 = tx[0], x1 = tx[tx.length - 1]; s += `<line x1="${x(x0)}" x2="${x(x1)}" y1="${y(d.a + d.b * x0)}" y2="${y(d.a + d.b * x1)}" stroke="var(--fg)" stroke-dasharray="5 4" opacity=".55"/>`; }
+  if (d.banda) s += `<polygon points="${d.banda.map(q => `${x(q[0])},${y(q[2])}`).join(" ")} ${d.banda.slice().reverse().map(q => `${x(q[0])},${y(q[1])}`).join(" ")}" fill="var(--green)" opacity=".13"/>`;
+  if (d.b != null) { const x0 = Math.min(...xs), x1 = Math.max(...xs); s += `<line x1="${x(x0)}" x2="${x(x1)}" y1="${y(d.a + d.b * x0)}" y2="${y(d.a + d.b * x1)}" stroke="var(--green)" stroke-width="2"/>`;
+    const st = d.P < .001 ? "***" : d.P < .01 ? "**" : d.P < .05 ? "*" : " ns";
+    s += `<text x="${L + 10}" y="${T + 16}" font-style="italic">ŷ = ${fmt(d.a, 3)} ${d.b < 0 ? "−" : "+"} ${fmt(Math.abs(d.b), 4)}x</text><text x="${L + 10}" y="${T + 34}" font-style="italic">r = ${fmt(d.r, 3)}${st} · R² = ${fmt(d.R2, 3)} · ${d.P < .001 ? "P < 0,001" : "P = " + fmt(d.P, 3)} · n = ${d.n}</text>`; }
   P.forEach(p => { const c = (tc[p.trt] || ["#777"])[0]; s += `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="5" fill="${c}" opacity=".85"><title>${esc(p.id)}: ${fmt(p.x, 3)} × ${fmt(p.y, 2)}</title></circle>`; });
   Object.values(tc).forEach(([c, n], j) => s += `<rect x="${R + 16}" y="${T + j * 20}" width="10" height="10" rx="5" fill="${c}"/><text x="${R + 32}" y="${T + j * 20 + 9}">${esc(n)}</text>`);
   return s + "</svg>";

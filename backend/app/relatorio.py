@@ -339,23 +339,165 @@ def correlacoes(t, srcs: list[dict], ks: list[str]) -> list[dict]:
                 if not tem_var(f, x):
                     continue
                 for yk in ck:
-                    xs, ys = [], []
+                    xs, ys, tc = [], [], []
                     for p in plots:
                         vx, vy = (f["vals"].get(p.id) or {}).get(x), (a["vals"].get(p.id) or {}).get(yk)
                         if isinstance(vx, (int, float)) and isinstance(vy, (int, float)) and math.isfinite(vx) and math.isfinite(vy):
                             xs.append(vx)
                             ys.append(vy)
+                            tc.append(str(p.trt.get("code")))
                     if len(xs) < 4 or max(xs) - min(xs) < 1e-12 or max(ys) - min(ys) < 1e-12:
                         continue
                     r, P = st.pearsonr(xs, ys)
-                    out.append({"voo": f, "aval": a, "x": x, "y": yk, "n": len(xs), "r": float(r), "P": float(P)})
+                    out.append({"voo": f, "aval": a, "x": x, "y": yk, "n": len(xs), "r": float(r), "P": float(P), "xs": xs, "ys": ys, "tc": tc})
     return out
 
 
 def estrela(P) -> str:
     if P is None:
         return ""
-    return "**" if P < 0.01 else "*" if P < 0.05 else "ns"
+    return "***" if P < 0.001 else "**" if P < 0.01 else "*" if P < 0.05 else "ns"
+
+
+def _p_txt(P) -> str:
+    return "P < 0,001" if P < 0.001 else f"P = {num(P, 3)}"
+
+
+def svg_dispersao(c: dict, trts: list) -> str:
+    """Dispersão por parcela com reta de regressão linear, faixa de confiança de 95% da média, equação, r, R², P e n."""
+    from scipy import stats as st
+    xs, ys, tc = c["xs"], c["ys"], c["tc"]
+    n = len(xs)
+    lr = st.linregress(xs, ys)
+    a, b = lr.intercept, lr.slope
+    xm = sum(xs) / n
+    sxx = sum((x - xm) ** 2 for x in xs)
+    res = math.sqrt(sum((y - (a + b * x)) ** 2 for x, y in zip(xs, ys)) / (n - 2)) if n > 2 else 0
+    tq = float(st.t.ppf(0.975, n - 2)) if n > 2 else 0
+    x0, x1 = min(xs), max(xs)
+    px = (x1 - x0) * 0.05 or 1
+    x0, x1 = x0 - px, x1 + px
+    grid = [x0 + (x1 - x0) * i / 40 for i in range(41)]
+    band = [(g, a + b * g, tq * res * math.sqrt(1 / n + (g - xm) ** 2 / sxx) if sxx else 0) for g in grid]
+    lo = min([y for y in ys] + [m - h for _, m, h in band])
+    hi = max([y for y in ys] + [m + h for _, m, h in band])
+    py = (hi - lo) * 0.06 or 1
+    lo, hi = lo - py, hi + py
+    W, H, L, R, T, B = 640, 340, 62, 568, 16, 290
+    X = lambda v: L + (v - x0) / (x1 - x0) * (R - L)  # noqa: E731
+    Y = lambda v: B - (v - lo) / (hi - lo) * (B - T)  # noqa: E731
+    nx, ux, cx_, _ = var_info(c["x"])
+    ny, uy, cy_, _ = var_info(c["y"])
+    out = [f'<svg viewBox="0 0 {W} {H}" class="chart disp" role="img" aria-label="{e(nx)} × {e(ny)}">',
+           f'<rect x="{L}" y="{T}" width="{R - L}" height="{B - T}" fill="none" stroke="#1c2430" stroke-width="1"/>']
+    for i in range(6):
+        vx, vy = x0 + (x1 - x0) * i / 5, lo + (hi - lo) * i / 5
+        out.append(f'<line x1="{X(vx):.1f}" x2="{X(vx):.1f}" y1="{B}" y2="{B + 4}" stroke="#1c2430"/>'
+                   f'<text x="{X(vx):.1f}" y="{B + 16}" class="ax" text-anchor="middle">{num(vx, cx_ if cx_ < 3 else 3)}</text>'
+                   f'<line x1="{L - 4}" x2="{L}" y1="{Y(vy):.1f}" y2="{Y(vy):.1f}" stroke="#1c2430"/>'
+                   f'<text x="{L - 7}" y="{Y(vy) + 4:.1f}" class="ax" text-anchor="end">{num(vy, cy_ if cy_ < 3 else 3)}</text>')
+    up = " ".join(f"{X(g):.1f},{Y(m + h):.1f}" for g, m, h in band)
+    dn = " ".join(f"{X(g):.1f},{Y(m - h):.1f}" for g, m, h in reversed(band))
+    out.append(f'<polygon points="{up} {dn}" fill="#1d8a3a" fill-opacity=".14" stroke="none"/>')
+    out.append(f'<line x1="{X(x0):.1f}" y1="{Y(a + b * x0):.1f}" x2="{X(x1):.1f}" y2="{Y(a + b * x1):.1f}" stroke="#1d8a3a" stroke-width="2"/>')
+    idx = {str(t.get("code")): i for i, t in enumerate(trts)}
+    for x, y, k in zip(xs, ys, tc):
+        out.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="4.2" fill="{CORES[idx.get(k, 0) % len(CORES)]}" stroke="#fff" stroke-width="1"/>')
+    sinal = "+" if b >= 0 else "−"
+    eq = f"ŷ = {num(a, 3)} {sinal} {num(abs(b), 4)}x"
+    out.append(f'<text x="{L + 10}" y="{T + 18}" class="eq">{eq}</text>'
+               f'<text x="{L + 10}" y="{T + 36}" class="eq">r = {num(c["r"], 3)}{estrela(c["P"]) if c["P"] < 0.05 else ""} · R² = {num(c["r"] ** 2, 3)} · {_p_txt(c["P"])} · n = {n}</text>')
+    out.append(f'<text x="{(L + R) / 2:.0f}" y="{H - 6}" class="axt" text-anchor="middle">{e(nx)}{(" (" + e(ux) + ")") if ux else ""} – drone</text>'
+               f'<text x="14" y="{(T + B) / 2:.0f}" class="axt" text-anchor="middle" transform="rotate(-90 14 {(T + B) / 2:.0f})">'
+               f'{e(ny)}{(" (" + e(uy) + ")") if uy else ""}</text>')
+    lx = R + 64
+    for j, t in enumerate(trts):
+        if str(t.get("code")) not in tc:
+            continue
+        out.append(f'<circle cx="{lx - 56}" cy="{T + 8 + j * 15}" r="4" fill="{CORES[j % len(CORES)]}"/>'
+                   f'<text x="{lx - 48}" y="{T + 12 + j * 15}" class="ax">{e(trt_label(t))}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def svg_matriz(nomes: list[str], M: list[list[tuple[float, float, int] | None]]) -> str:
+    """Matriz de correlação de Pearson (triângulo inferior): cor pelo r, valor e asteriscos de significância."""
+    k = len(nomes)
+    if k < 2:
+        return ""
+    cel = min(56, 520 / k)
+    L, T = 96, 10
+    W, H = L + cel * (k - 1) + 70, T + cel * (k - 1) + 70
+    out = [f'<svg viewBox="0 0 {W:.0f} {H:.0f}" class="chart matriz" role="img" aria-label="Matriz de correlação">']
+    for i in range(1, k):
+        for j in range(i):
+            v = M[i][j]
+            x, y = L + j * cel, T + (i - 1) * cel
+            if not v:
+                out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cel:.1f}" height="{cel:.1f}" fill="#f1f3f5" stroke="#fff"/>')
+                continue
+            r, P, _ = v
+            u = abs(r)
+            cor = f"rgb({int(255 - 225 * u)},{int(255 - 140 * u)},{int(255 - 60 * u)})" if r >= 0 else f"rgb({int(255 - 30 * u)},{int(255 - 170 * u)},{int(255 - 170 * u)})"
+            tc = "#fff" if u > 0.6 else "#1c2430"
+            fs = max(7, min(11, cel / 4.6))
+            out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cel:.1f}" height="{cel:.1f}" fill="{cor}" stroke="#fff"/>'
+                       f'<text x="{x + cel / 2:.1f}" y="{y + cel / 2 + fs / 3:.1f}" font-size="{fs:.1f}" fill="{tc}" text-anchor="middle">'
+                       f'{num(r, 2)}{estrela(P) if P < 0.05 else ""}</text>')
+        out.append(f'<text x="{L - 6}" y="{T + (i - 1) * cel + cel / 2 + 4:.1f}" class="ax" text-anchor="end">{e(nomes[i])}</text>')
+        out.append(f'<text x="{L + (i - 1) * cel + cel / 2:.1f}" y="{T + (k - 1) * cel + 14:.1f}" class="ax" text-anchor="middle">{e(nomes[i - 1])}</text>')
+    # escala de cores
+    gy = T + (k - 1) * cel + 34
+    for s_ in range(21):
+        r = -1 + s_ / 10
+        u = abs(r)
+        cor = f"rgb({int(255 - 225 * u)},{int(255 - 140 * u)},{int(255 - 60 * u)})" if r >= 0 else f"rgb({int(255 - 30 * u)},{int(255 - 170 * u)},{int(255 - 170 * u)})"
+        out.append(f'<rect x="{L + s_ * 10}" y="{gy}" width="10" height="10" fill="{cor}"/>')
+    out.append(f'<text x="{L}" y="{gy + 24}" class="ax" text-anchor="middle">−1</text><text x="{L + 105}" y="{gy + 24}" class="ax" text-anchor="middle">0</text>'
+               f'<text x="{L + 210}" y="{gy + 24}" class="ax" text-anchor="middle">+1</text><text x="{L + 226}" y="{gy + 9}" class="ax">r de Pearson</text></svg>')
+    return "".join(out)
+
+
+def matriz_dados(t, srcs: list[dict], ks: list[str]) -> tuple[list[str], list[list], str]:
+    """Variáveis do último voo e da última avaliação de campo que tem cada variável, por parcela."""
+    from scipy import stats as st
+    plots = [p for p in plots_of(t.croqui or {}, t.tratamentos or []) if p.trt]
+    voos = [s for s in srcs if s["tipo"] == "drone"]
+    cols: list[tuple[str, dict]] = []
+    origem = []
+    if voos:
+        f = voos[-1]
+        for k in ks:
+            if k in INDICES and tem_var(f, k):
+                cols.append((k, {p.id: (f["vals"].get(p.id) or {}).get(k) for p in plots}))
+        origem.append(f"índices do drone no voo {f['col']}")
+    usados = []
+    for k in ks:
+        if k in INDICES:
+            continue
+        a = next((s for s in reversed(srcs) if s["tipo"] == "campo" and tem_var(s, k)), None)
+        if a:
+            cols.append((k if k != "ALT_CAMPO" else "ALT camp.", {p.id: (a["vals"].get(p.id) or {}).get(k) for p in plots}))
+            if a["col"] not in usados:
+                usados.append(a["col"])
+    if usados:
+        origem.append("variáveis de campo em " + ", ".join(usados))
+    M = []
+    for i, (_, ci) in enumerate(cols):
+        row = []
+        for j, (_, cj) in enumerate(cols):
+            if j >= i:
+                row.append(None)
+                continue
+            pares = [(ci[p.id], cj[p.id]) for p in plots if isinstance(ci.get(p.id), (int, float)) and isinstance(cj.get(p.id), (int, float))]
+            xs, ys = [a for a, _ in pares], [b for _, b in pares]
+            if len(pares) < 4 or max(xs) - min(xs) < 1e-12 or max(ys) - min(ys) < 1e-12:
+                row.append(None)
+                continue
+            r, P = st.pearsonr(xs, ys)
+            row.append((float(r), float(P), len(pares)))
+        M.append(row)
+    return [c[0] for c in cols], M, "; ".join(origem)
 
 
 # ------------------------------------------------------------------ página
@@ -384,6 +526,7 @@ p{margin:0 0 8px;text-align:justify}
 [contenteditable]:focus{outline:2px solid var(--verde);outline-offset:2px}
 table{border-collapse:collapse;width:100%;max-width:100%;table-layout:fixed;margin:4px 0 4px;font-size:9.5pt}
 thead tr:first-child th:first-child{width:22%}
+colgroup+thead tr:first-child th:first-child{width:auto}
 th small{display:block;font-weight:600;overflow-wrap:anywhere}
 td,th{overflow-wrap:anywhere}
 th,td{padding:3px 6px;text-align:center}
@@ -401,6 +544,10 @@ tr.sep td{border-top:1px solid var(--tinta)}
 .chart .grid{stroke:#e3e7ec}
 .chart .ax{font-size:11px;fill:#5b6675}
 .chart .val{font-size:11px;font-weight:700;fill:#1c2430}
+.chart .eq{font-size:12px;font-style:italic;fill:#1c2430}
+.chart .axt{font-size:11.5px;fill:#1c2430}
+.chart.matriz{max-height:150mm}
+.chart.disp{max-height:100mm}
 .mapa{max-width:100%;max-height:112mm;width:auto;height:auto;display:block;margin:4px auto}
 .plab{fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px}
 .escala{display:flex;align-items:center;gap:8px;font-size:8.5pt;color:var(--cinza)}
@@ -647,13 +794,39 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         cs.sort(key=lambda c: -abs(c["r"]))
         linhas = "".join(f"<tr><td>{e(var_info(c['x'])[0])}</td><td>{e(c['voo']['col'])}</td><td>{e(var_info(c['y'])[0])}</td>"
                          f"<td>{e(c['aval']['col'])}</td><td>{c['n']}</td><td>{num(c['r'], 3)} {estrela(c['P'])}</td><td>{num(c['r'] ** 2, 3)}</td></tr>"
-                         for c in cs[:14])
+                         for c in cs[:12])
         page(f'<h2>Correlação entre drone e campo</h2><p contenteditable>Correlação de Pearson entre os índices medidos pelo drone e as '
              f'variáveis medidas no campo, parcela a parcela. Valores de r próximos de 1 ou −1 indicam que o índice acompanha a variável de campo.</p>'
              f'<p class="cap"><b>Tabela {tab_n}.</b> Coeficientes de correlação (r) entre drone e campo, do maior para o menor.</p>'
-             f'<table><thead><tr><th>Índice (drone)</th><th>Voo</th><th>Variável (campo)</th><th>Avaliação</th><th>n</th><th>r</th><th>R²</th></tr></thead>'
-             f'<tbody>{linhas}</tbody></table><p class="nota">** significativo a 1%; * significativo a 5%; ns: não significativo (teste t de Pearson). '
-             f'n: número de parcelas.</p>')
+             f'<table><colgroup><col style="width:22%"><col style="width:11%"><col style="width:27%"><col style="width:14%"><col style="width:6%"><col style="width:12%"><col style="width:8%"></colgroup><thead><tr><th>Índice (drone)</th><th>Voo</th><th>Variável (campo)</th><th>Avaliação</th><th>n</th><th>r</th><th>R²</th></tr></thead>'
+             f'<tbody>{linhas}</tbody></table><p class="nota">*** significativo a 0,1%; ** significativo a 1%; * significativo a 5%; ns: não significativo '
+             f'(teste t para o coeficiente de Pearson). n: número de parcelas.</p>')
+        tab_n += 1
+        # dispersões: para cada variável de campo, o índice do drone com maior |r|
+        melhores, vistos = [], set()
+        for c in cs:
+            if c["y"] not in vistos:
+                vistos.add(c["y"])
+                melhores.append(c)
+        figs = []
+        for c in melhores[:6]:
+            nx, ny = var_info(c["x"])[0], var_info(c["y"])[0]
+            figs.append(f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> Relação entre {e(nome_min(c["x"]))} (drone, {e(c["voo"]["col"])}) '
+                        f'e {e(nome_min(c["y"]))} (campo, {e(c["aval"]["col"])}), por parcela. Reta de regressão linear '
+                        f'ajustada pelo método dos mínimos quadrados e faixa de confiança de 95% para a média; cores indicam os tratamentos.</p>'
+                        f'{svg_dispersao(c, trts)}</div>')
+            fig_n += 1
+        for i in range(0, len(figs), 1 if slides else 2):
+            page(("<h2>Correlação entre drone e campo</h2>" if i == 0 else "") + "".join(figs[i:i + (1 if slides else 2)]))
+    nm, Mx, origem = matriz_dados(t, srcs, ks)
+    if len(nm) >= 3 and "variáveis de campo" in origem and any(v for row in Mx for v in row):
+        nn = max((v[2] for row in Mx for v in row if v), default=0)
+        leg = "; ".join(f"{k}: {var_info(k)[0]}" for k in nm if k in INDICES or k in campo_mod.VARS)
+        page(f'<h2>Matriz de correlação</h2><p class="cap"><b>Figura {fig_n}.</b> Coeficientes de correlação linear de Pearson (r) entre as '
+             f'variáveis avaliadas, por parcela (n = {nn}); {e(origem)}.</p>{svg_matriz(nm, Mx)}'
+             f'<p class="nota">*** significativo a 0,1%; ** a 1%; * a 5% de probabilidade pelo teste t; valores sem asterisco não são significativos. '
+             f'Azul: correlação positiva; vermelho: negativa; quanto mais forte a cor, maior |r|. {e(leg)}.</p>')
+        fig_n += 1
 
     # conclusões (rascunho editável)
     itens = []

@@ -669,6 +669,17 @@ def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), 
     if len(vx) == 1 and len(vy) == 1:
         pts = pares(vx[0], vy[0])
         det = {"pontos": pts, **corr(pts)}
+        n = len(pts)
+        if det.get("b") is not None and n > 2:
+            xs, ys = [q["x"] for q in pts], [q["y"] for q in pts]
+            xm = sum(xs) / n
+            sxx = sum((x - xm) ** 2 for x in xs)
+            sres = _m.sqrt(sum((y - (det["a"] + det["b"] * x)) ** 2 for x, y in zip(xs, ys)) / (n - 2))
+            tq = float(_st.t.ppf(0.975, n - 2))
+            x0, x1 = min(xs), max(xs)
+            det["banda"] = [[g, det["a"] + det["b"] * g - tq * sres * _m.sqrt(1 / n + (g - xm) ** 2 / sxx),
+                             det["a"] + det["b"] * g + tq * sres * _m.sqrt(1 / n + (g - xm) ** 2 / sxx)]
+                            for g in (x0 + (x1 - x0) * i / 30 for i in range(31))]
     return stats._clean({"fonte_x": lx, "fonte_y": ly, "nivel": nivel, "vx": vx, "vy": vy, "matriz": matriz, "detalhe": det})
 
 
