@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fenotipagem">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=29">
 <link rel="stylesheet" href="tema.css?v=29">
 </head>
 <body>
@@ -177,7 +177,8 @@
       </section>
 
       <section data-p="mapa" hidden>
-        <h2>Processar e ver no mapa</h2>
+        <div class="pubhead"><img src="img/logo.png" alt="INOVAAGRO" class="pubLogo"><h2 id="pubTitle"></h2><p class="hint" id="pubSub"></p><a class="btn primary" id="pubRel" href="#" target="_blank" rel="noopener">Ver relatório completo</a></div>
+        <h2 class="nopub">Processar e ver no mapa</h2>
         <details class="proc" id="procBox" open><summary>Processamento</summary>
         <p class="hint">O servidor calcula os índices de cada parcela e de cada célula da grade, em todos os voos.</p>
         <div class="field"><label for="thrMode">Separação planta × solo (ExG)</label>
@@ -199,7 +200,7 @@
         <label class="chk"><input type="checkbox" id="lyPlot" checked> Índice por parcela</label>
         <label class="chk"><input type="checkbox" id="lyGrid"> Índice em grade (variação dentro da parcela)</label>
         <p class="hint" id="gridHint" hidden></p>
-        <label class="chk"><input type="checkbox" id="lyMask"> Máscara de vegetação</label>
+        <label class="chk nopub"><input type="checkbox" id="lyMask"> Máscara de vegetação</label>
         <label class="chk"><input type="checkbox" id="lySat" checked> Fundo de satélite</label>
         <div class="field" id="satFonteBox" hidden style="margin:4px 0 0 24px"><label for="satFonte">Foto de satélite</label><select id="satFonte"></select></div>
         <div class="field" style="margin-top:8px"><label for="idxSel">Índice <button type="button" class="qm" id="idxHelp" aria-label="O que este índice mede" aria-expanded="false">?</button></label><select id="idxSel"></select></div>
@@ -208,7 +209,7 @@
           <div class="field"><label for="corModo">Cores</label><select id="corModo"><option value="cont">Escala contínua</option><option value="cl5">5 classes</option></select></div>
           <div class="field"><label for="opac">Preenchimento <span id="opacV">45%</span></label><input type="range" id="opac" min="0" max="90" step="5" value="45"></div>
         </div>
-        <p class="hint">Com o preenchimento mais baixo dá para ver as plantas por baixo da cor.</p>
+        <p class="hint nopub">Com o preenchimento mais baixo dá para ver as plantas por baixo da cor.</p>
       </section>
     </aside>
 
@@ -216,6 +217,7 @@
       <canvas id="cv" aria-label="Visualizador da imagem de drone com as parcelas"></canvas>
       <div class="ov zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Enquadrar" title="Enquadrar o ensaio" style="font-size:13px">⤢</button><button id="zfull" aria-label="Tela cheia" title="Tela cheia" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
       <div class="ov ctl" id="fullCtl"><select id="dtSel" aria-label="Data do voo"></select><select id="idxSel2" aria-label="Índice"></select></div>
+      <button type="button" class="ov pubtog" id="pubToggle" aria-label="Mostrar ou esconder o painel">☰ Camadas</button>
       <div class="ov brand"><img class="logo-claro" src="img/logo.png" alt="INOVAAGRO" style="height:20px;display:block"><img class="logo-escuro" src="img/logo-escuro.png" alt="INOVAAGRO" style="height:20px"></div>
       <div class="ov mode" id="modeBadge" hidden></div>
       <div class="ov foot"><div class="scale" id="scaleBar" hidden><span class="sb" id="scaleSb"></span><span id="scaleTxt"></span></div><div class="credit">Gerado por INOVAAGRO<span id="satAttr" hidden> · fundo: imagem de satélite <span id="satAttrTxt">© Esri</span></span></div></div>
@@ -280,6 +282,6 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

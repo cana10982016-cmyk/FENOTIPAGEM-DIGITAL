@@ -284,3 +284,26 @@ details.proc[open]>summary{margin-bottom:6px}
   .ov.lgbox{width:auto;left:auto;bottom:auto;top:50px;max-width:62%;padding:6px 8px}
   .ov.lgbox .lgsub{display:none}
 }
+
+/* ---------- link do cliente (/p/...): mapa em tela cheia com painel flutuante ---------- */
+.pubhead,.pubtog{display:none}
+body.publico .nav,body.publico .topbar,body.publico .nav-scrim,body.publico .nopub,body.publico #procBox,body.publico #zfull,body.publico #fullCtl,body.publico #gridHint,body.publico .pubLogo{display:none!important}
+body.publico #vWork{position:fixed;inset:0;margin:0}
+body.publico .work{display:block!important;height:100%}
+body.publico main.view{position:fixed!important;inset:0;height:auto!important;min-height:0!important;order:0!important}
+body.publico aside.side{position:fixed;z-index:30;top:12px;left:12px;width:300px;max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);background:rgba(255,255,255,.96);padding:14px 16px 16px}
+body.publico aside.side h3{margin:14px 0 6px}
+body.publico .pubhead{display:block}
+body.publico .pubLogo{height:22px;display:block;margin:0 0 10px}
+body.publico .pubhead h2{font-size:17px;margin:0 0 2px}
+body.publico .pubhead .hint{margin:0 0 10px}
+body.publico .pubhead .btn{display:inline-block;text-decoration:none;font-size:13px;padding:6px 12px}
+body.publico .pubtog{display:block;position:absolute;z-index:31;top:12px;left:12px;font:inherit;font-size:13px;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 11px;box-shadow:0 2px 10px rgba(0,0,0,.15);cursor:pointer}
+body.publico:not(.pub-fechado) .pubtog{left:324px}
+body.publico.pub-fechado aside.side{display:none}
+body.publico .ov.zoom{left:auto;right:12px;top:58px}
+@media (max-width:700px){
+  body.publico aside.side{top:auto;bottom:0;left:0;right:0;width:auto;max-height:55vh;border-radius:12px 12px 0 0}
+  body.publico:not(.pub-fechado) .pubtog{left:12px}
+}
+@media (max-width:700px){body.publico .ov.zoom{left:12px;right:auto;top:64px}}

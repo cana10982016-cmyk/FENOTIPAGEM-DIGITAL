@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import logging
 import re
 import shutil
@@ -969,22 +970,77 @@ def public_link_delete(tid: int, _: User = Depends(current_user), s: Session = D
     return {"link": None, "ficha": t.ficha}
 
 
-@app.get("/p/{token}")
-def public_report(token: str, s: Session = Depends(get_session)):
-    """Relatório só de leitura para o cliente, sem login. Sai do ar quando o link é desligado."""
-    from . import relatorio
+def _pub_trial(s: Session, token: str) -> tuple[Trial, dict]:
     if len(token) < 16:
         raise HTTPException(404, "Link não encontrado.")
     for t in s.scalars(select(Trial)):
         p = (t.ficha or {}).get("publico") or {}
         if p.get("token") and secrets_eq(p["token"], token):
-            html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
-                                   correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto",
-                                   imagens=p.get("imagens") or "todas")
-            return Response(html_, media_type="text/html; charset=utf-8",
-                            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
-    return Response("<!doctype html><meta charset=utf-8><title>Link desativado</title><p style='font:16px sans-serif;padding:24px'>"
-                    "Este link não existe ou foi desligado. Peça um novo link a quem enviou o relatório.</p>", status_code=404, media_type="text/html")
+            return t, p
+    raise HTTPException(404, "Link não encontrado.")
+
+
+_PUB_HDR = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
+_LINK_OFF = ("<!doctype html><meta charset=utf-8><title>Link desativado</title><p style='font:16px sans-serif;padding:24px'>"
+             "Este link não existe ou foi desligado. Peça um novo link a quem enviou o relatório.</p>")
+
+
+@app.get("/p/{token}")
+def public_map(token: str, s: Session = Depends(get_session)):
+    """Mapa interativo só de leitura para o cliente (o mesmo visualizador do sistema, sem login)."""
+    try:
+        _pub_trial(s, token)
+    except HTTPException:
+        return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    html_ = (config.FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+    html_ = html_.replace("<head>", f'<head>\n<base href="/">\n<script>window.FD_PUB={json.dumps(token)};</script>', 1)
+    return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
+
+
+@app.get("/p/{token}/relatorio")
+def public_report(token: str, s: Session = Depends(get_session)):
+    """Relatório só de leitura para o cliente, sem login. Sai do ar quando o link é desligado."""
+    from . import relatorio
+    try:
+        t, p = _pub_trial(s, token)
+    except HTTPException:
+        return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
+                           correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto",
+                           imagens=p.get("imagens") or "todas")
+    return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
+
+
+@app.get("/api/p/{token}/ensaio")
+def public_trial(token: str, s: Session = Depends(get_session)):
+    t, p = _pub_trial(s, token)
+    d = trial_out(t, True)
+    d["ficha"] = {k: v for k, v in d["ficha"].items() if k != "publico"}
+    d["voos"] = [v for v in d["voos"] if v.get("previa_w") and v.get("status") in ("pronto", "processado")]
+    d["publico"] = {"teste": p.get("teste") or "scottknott"}
+    return d
+
+
+@app.get("/api/p/{token}/voos/{fid}/previa.png")
+def public_preview(token: str, fid: int, s: Session = Depends(get_session)):
+    t, _ = _pub_trial(s, token)
+    f = get_flight(s, fid)
+    if f.ensaio_id != t.id:
+        raise HTTPException(404, "Voo não encontrado.")
+    return flight_preview(fid, None, s)
+
+
+@app.get("/api/p/{token}/estatistica")
+def public_stats(token: str, voo: int | None = None, indice: str = "CC", alpha: float = Query(0.05, gt=0, lt=1),
+                 teste: str = "scottknott", s: Session = Depends(get_session)):
+    t, _ = _pub_trial(s, token)
+    return trial_stats(t.id, voo, indice, alpha, teste, None, None, s)
+
+
+@app.get("/api/p/{token}/fundo")
+def public_fundo(token: str, s: Session = Depends(get_session)):
+    _pub_trial(s, token)
+    return fundo(None)
 
 
 def secrets_eq(a: str, b: str) -> bool:

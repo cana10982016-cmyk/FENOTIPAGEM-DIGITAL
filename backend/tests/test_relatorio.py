@@ -58,8 +58,16 @@ def test_link_publico():
         link = r["link"]
         assert link["caminho"].startswith("/p/") and r["ficha"]["responsavel"] == "Fulano"
         anon = TC(app)
-        h = anon.get(link["caminho"])
+        h = anon.get(link["caminho"] + "/relatorio")
         assert h.status_code == 200 and "Público" in h.text and " contenteditable>" not in h.text and "noindex" in h.text
+        # o link abre o mapa interativo (o visualizador do sistema em modo cliente), com os dados pela API pública
+        m = anon.get(link["caminho"])
+        assert m.status_code == 200 and "window.FD_PUB" in m.text and '<base href="/">' in m.text
+        tok_p = link["caminho"].split("/")[-1]
+        d = anon.get(f"/api/p/{tok_p}/ensaio").json()
+        assert d["nome"] == "Público" and "publico" not in d["ficha"]
+        assert anon.get(f"/api/p/{tok_p}/voos/999999/previa.png").status_code == 404
+        assert anon.get(f"/api/p/{'y' * 24}/ensaio").status_code == 404
         assert anon.get("/p/" + "x" * 24).status_code == 404 and anon.get("/p/curto").status_code == 404
         # atualizar as opções mantém o mesmo endereço
         assert c.post(f"/api/ensaios/{tid}/publico", json={"vars": ["CC", "NDVI"]}).json()["link"]["caminho"] == link["caminho"]

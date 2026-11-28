@@ -8,6 +8,13 @@ let toastT; function toast(m) { const t = $("toast"); t.textContent = m; t.hidde
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------------------------------------------------------------- API */
+// link do cliente (/p/<token>): mesmo visualizador, só leitura, sem login
+const PUB = window.FD_PUB || null;
+function pubApi(u) {
+  const b = `/api/p/${encodeURIComponent(PUB)}`;
+  return u.replace(/^\/api\/ensaios\/\d+\/estatistica/, b + "/estatistica").replace(/^\/api\/ensaios\/\d+$/, b + "/ensaio")
+    .replace(/^\/api\/voos\/(\d+)\/previa\.png/, b + "/voos/$1/previa.png").replace(/^\/api\/fundo$/, b + "/fundo");
+}
 const API = {
   token: (() => { try { return localStorage.getItem("fd_token") || ""; } catch (_) { return ""; } })(),
   setToken(t) { this.token = t; try { t ? localStorage.setItem("fd_token", t) : localStorage.removeItem("fd_token"); } catch (_) { } },
@@ -16,8 +23,9 @@ const API = {
     if (this.token) opt.headers.Authorization = "Bearer " + this.token;
     if (body instanceof FormData) opt.body = body;
     else if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+    if (PUB) url = pubApi(url);
     const r = await fetch(url, opt);
-    if (r.status === 401) { this.setToken(""); showLogin(); throw new Error("Sessão expirada."); }
+    if (r.status === 401 && !PUB) { this.setToken(""); showLogin(); throw new Error("Sessão expirada."); }
     if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch (_) { } throw new Error(typeof m === "string" ? m : JSON.stringify(m)); }
     return raw ? r : r.json();
   },
@@ -196,6 +204,7 @@ async function pollIfBusy() {
 let saveT = null, dirty = false;
 function save() { campoRev++; dirty = true; $("saved").textContent = "Salvando…"; clearTimeout(saveT); saveT = setTimeout(flushSave, 700); }
 async function flushSave() {
+  if (PUB) { dirty = false; return; }
   if (!dirty || !S.trial) return; dirty = false; clearTimeout(saveT);
   const t = S.trial;
   try {
@@ -1086,6 +1095,7 @@ $("copyTsv").onclick = () => {
 
 /* ---------------------------------------------------------------- início */
 (async () => {
+  if (PUB) { abrirPublico(); return; }
   if (!API.token) { showLogin(); return; }
   try { ME = await API.get("/api/auth/eu"); loadSatFontes(); openList(); } catch (_) { showLogin(); }
 })();
@@ -1115,7 +1125,7 @@ function renderPub(l) {
   const local = !l.url && /^(localhost|127\.|\[::1\])/.test(location.hostname);
   v.innerHTML = `<div class="lnkrow"><input readonly id="pubUrl" value="${esc(pubUrl(l))}"><button class="btn" type="button" id="pubCopy">Copiar</button><a class="btn" href="${esc(pubUrl(l))}" target="_blank" rel="noopener">Abrir</a></div>
     <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" id="pubUpd">Usar as opções de agora</button><button class="btn" type="button" id="pubOff" style="color:var(--neg)">Desligar link</button></div>
-    ${local ? '<p class="hint">Este endereço só abre neste computador. Configure LINK_BASE com o endereço da nuvem.</p>' : '<p class="hint">O site da nuvem pode levar até 1 minuto para acordar no primeiro acesso.</p>'}`;
+    ${local ? '<p class="hint">Este endereço só abre neste computador. Configure LINK_BASE com o endereço da nuvem.</p>' : ""}`;
   $("pubCopy").onclick = () => navigator.clipboard.writeText(pubUrl(l)).then(() => toast("Link copiado"), () => { $("pubUrl").select(); toast("Selecione e copie com Ctrl+C"); });
   $("pubUpd").onclick = pubSave;
   $("pubOff").onclick = async () => { try { const r = await API.del(`/api/ensaios/${S.trial.id}/publico`); S.trial.ficha = r.ficha; renderPub(null); toast("Link desligado"); } catch (e) { toast(e.message); } };
@@ -1144,3 +1154,27 @@ $("relForm").onsubmit = async ev => {
 
 // instalação como aplicativo (precisa de HTTPS ou localhost)
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+
+/* ---------------------------------------------------------------- link do cliente */
+async function abrirPublico() {
+  document.body.classList.add("publico");
+  await openTrial(0, "mapa");
+  if (!S.trial) return;
+  $("nav").hidden = $("topbar").hidden = true; document.body.classList.remove("shell");
+  const t = S.trial;
+  $("pubTitle").textContent = t.nome || "Ensaio";
+  $("pubSub").textContent = [t.cultura, t.variedade, t.local, t.cliente].filter(Boolean).join(" · ");
+  $("pubRel").href = `/p/${encodeURIComponent(PUB)}/relatorio`;
+  if (t.publico && t.publico.teste) $("rTest").value = t.publico.teste;
+  document.title = (t.nome || "Ensaio") + " · INOVAAGRO";
+  loadSatFontes();
+  $("pubToggle").onclick = () => document.body.classList.toggle("pub-fechado");
+  if (innerWidth < 700) document.body.classList.add("pub-fechado");
+  fitView(); pubFit();
+}
+// no computador o painel fica à esquerda: centraliza o ensaio no espaço livre ao lado dele
+function pubFit() {
+  const f = curFlight(); if (!f || innerWidth < 700 || document.body.classList.contains("pub-fechado")) return;
+  const W = cv.width / DPR, H = cv.height / DPR, L = 330, s = Math.min((W - L - 20) / f.previa_w, (H - 20) / f.previa_h) * .96;
+  S.view = { s, tx: L + (W - L - f.previa_w * s) / 2, ty: (H - f.previa_h * s) / 2 }; draw();
+}
