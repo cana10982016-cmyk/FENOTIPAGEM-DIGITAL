@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=13">
+<link rel="stylesheet" href="app.css?v=14">
 </head>
 <body>
 
@@ -245,9 +245,14 @@
     <div class="chips" id="relVars"></div>
     <div class="err" id="relErr"></div>
     <div class="btns"><button class="btn primary" id="relOk" type="submit">Gerar relatório</button><button class="btn" id="relCancel" type="button">Cancelar</button></div>
+    <div class="pubbox">
+      <b>Link para o cliente</b>
+      <p class="hint" style="margin:2px 0 8px">Um endereço só de leitura, sem login, com este relatório (as variáveis e o teste escolhidos acima). Ele se atualiza sozinho quando entram voos ou avaliações novas. Quem tiver o link consegue ver, então envie só para o cliente. Você pode desligar quando quiser.</p>
+      <div id="pubView"></div>
+    </div>
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

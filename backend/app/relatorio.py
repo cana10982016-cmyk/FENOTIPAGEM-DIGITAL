@@ -399,11 +399,18 @@ ul.concl li{margin-bottom:6px;text-align:justify}
   [contenteditable]:hover,[contenteditable]:focus{outline:0}
 }
 @page{size:A4;margin:0}
+@media screen and (max-width:860px){
+  .pag,.slides .pag{width:auto;min-height:0;margin:10px 8px;padding:12px 16px;font-size:10.5pt}
+  .cab{position:static;margin-bottom:14px}.rod{position:static;margin-top:16px}
+  .capa-in{min-height:0;gap:18px;padding:20px 0}
+  table{display:block;overflow-x:auto;font-size:9pt}
+  .barra{position:static}
+}
 """
 
 
 def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha: float = 0.05, formato: str = "laudo",
-          mapa_k: str | None = None) -> str:
+          mapa_k: str | None = None, publico: bool = False) -> str:
     ficha = dict(t.ficha or {})
     trts = t.tratamentos or []
     plots = plots_of(t.croqui or {}, trts)
@@ -646,15 +653,26 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         txt += (f"; houve diferença significativa entre os tratamentos ({'P < 0,0001' if an['P'] < 0.0001 else 'P = ' + num(an['P'], 4)})." if sig
                 else "; não houve diferença significativa entre os tratamentos.")
         itens.append(f"<li contenteditable>{e(txt)}</li>")
-    if itens:
+    if itens and publico:
+        page(f'<h2>Resumo dos resultados</h2><ul class="concl">{"".join(itens)}</ul>'
+             f'<p class="nota" style="margin-top:14px">Tratamentos: {e(legenda_trt)}.</p>')
+    elif itens:
         page('<h2>Conclusões</h2><p class="nota">Rascunho gerado a partir das análises. Clique para editar antes de imprimir.</p>'
              f'<ul class="concl">{"".join(itens)}</ul><h3>Recomendação técnica</h3><p contenteditable>Escreva aqui a recomendação técnica.</p>'
              f'<p class="nota" style="margin-top:14px">Tratamentos: {e(legenda_trt)}.</p>')
 
     cls = "slides" if slides else ""
     page_css = "@page{size:A4 landscape;margin:0}" if slides else ""
-    return (f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<title>Relatório · {e(t.nome)}</title><style>{CSS}{page_css}</style></head><body class="{cls}">'
-            f'<div class="barra"><button onclick="window.print()">Imprimir / salvar em PDF</button>'
-            f'<span>Clique em qualquer texto para editar. No PDF, escolha "Salvar como PDF" e desmarque cabeçalhos e rodapés do navegador.</span></div>'
-            + "".join(pages) + "</body></html>")
+    if publico:
+        from zoneinfo import ZoneInfo
+        agora = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
+        barra = (f'<div class="barra"><b>{e(t.nome)}</b><span>Resultados atualizados automaticamente · consultado em {agora}</span>'
+                 f'<button onclick="window.print()">Salvar em PDF</button></div>')
+    else:
+        barra = ('<div class="barra"><button onclick="window.print()">Imprimir / salvar em PDF</button>'
+                 '<span>Clique em qualquer texto para editar. No PDF, escolha "Salvar como PDF" e desmarque cabeçalhos e rodapés do navegador.</span></div>')
+    out = (f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+           + ('<meta name="robots" content="noindex,nofollow">' if publico else "")
+           + f'<title>Relatório · {e(t.nome)}</title><style>{CSS}{page_css}</style></head><body class="{cls}">{barra}'
+           + "".join(pages) + "</body></html>")
+    return out.replace(" contenteditable", "") if publico else out

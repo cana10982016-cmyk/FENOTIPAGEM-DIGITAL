@@ -44,3 +44,26 @@ def test_relatorio_laudo_e_slides():
         assert 'class="slides"' in s and "landscape" in s
         vazio = c.post("/api/ensaios", json={"nome": "Vazio"}).json()["id"]
         assert "Ainda não há voos" in c.get(f"/api/ensaios/{vazio}/relatorio.html").text
+
+
+def test_link_publico():
+    from fastapi.testclient import TestClient as TC
+
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        tid = c.post("/api/ensaios", json={"nome": "Público", "ficha": {"responsavel": "Fulano"}}).json()["id"]
+        assert c.get(f"/api/ensaios/{tid}/publico").json()["link"] is None
+        r = c.post(f"/api/ensaios/{tid}/publico", json={"vars": ["CC"], "teste": "tukey", "alpha": 0.1}).json()
+        link = r["link"]
+        assert link["caminho"].startswith("/p/") and r["ficha"]["responsavel"] == "Fulano"
+        anon = TC(app)
+        h = anon.get(link["caminho"])
+        assert h.status_code == 200 and "Público" in h.text and " contenteditable>" not in h.text and "noindex" in h.text
+        assert anon.get("/p/" + "x" * 24).status_code == 404 and anon.get("/p/curto").status_code == 404
+        # atualizar as opções mantém o mesmo endereço
+        assert c.post(f"/api/ensaios/{tid}/publico", json={"vars": ["CC", "NDVI"]}).json()["link"]["caminho"] == link["caminho"]
+        c.delete(f"/api/ensaios/{tid}/publico")
+        assert anon.get(link["caminho"]).status_code == 404
+        # o link exige login para ser criado
+        assert anon.post(f"/api/ensaios/{tid}/publico", json={}).status_code == 401

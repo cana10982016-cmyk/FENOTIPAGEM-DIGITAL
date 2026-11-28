@@ -242,3 +242,6 @@ details.ficha summary{cursor:pointer;font-weight:600}
 details.ficha .row2 .field{margin-bottom:6px}
 #climaView svg{width:100%;height:auto}
 #climaView .resumo{font-size:12.5px;color:var(--muted);margin:4px 0}
+.pubbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pubbox .lnkrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pubbox input{flex:1;min-width:220px;font:inherit;font-size:12.5px;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}

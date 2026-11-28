@@ -699,6 +699,67 @@ def trial_climate_delete(tid: int, _: User = Depends(current_user), s: Session =
     return trial_out(t)
 
 
+class PublicoIn(BaseModel):
+    vars: list[str] | None = None
+    teste: str = "scottknott"
+    alpha: float = Field(0.05, gt=0, lt=1)
+    mapa: str | None = None
+
+
+def _link(t: Trial) -> dict | None:
+    p = (t.ficha or {}).get("publico")
+    if not p or not p.get("token"):
+        return None
+    return {**p, "url": f"{config.LINK_BASE.rstrip('/')}/p/{p['token']}" if config.LINK_BASE else "", "caminho": f"/p/{p['token']}"}
+
+
+@app.get("/api/ensaios/{tid}/publico")
+def public_link_get(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    return {"link": _link(get_trial(s, tid))}
+
+
+@app.post("/api/ensaios/{tid}/publico")
+def public_link_create(tid: int, body: PublicoIn, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Cria (ou atualiza as opções do) link só de leitura do ensaio. O endereço continua o mesmo."""
+    import secrets as _sec
+    t = get_trial(s, tid)
+    old = (t.ficha or {}).get("publico") or {}
+    t.ficha = {**(t.ficha or {}), "publico": {"token": old.get("token") or _sec.token_urlsafe(18), "vars": body.vars, "teste": body.teste,
+                                              "alpha": body.alpha, "mapa": body.mapa,
+                                              "criado_em": old.get("criado_em") or datetime.now(timezone.utc).isoformat()}}
+    s.commit()
+    return {"link": _link(t), "ficha": t.ficha}
+
+
+@app.delete("/api/ensaios/{tid}/publico")
+def public_link_delete(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    t = get_trial(s, tid)
+    t.ficha = {k: v for k, v in (t.ficha or {}).items() if k != "publico"}
+    s.commit()
+    return {"link": None, "ficha": t.ficha}
+
+
+@app.get("/p/{token}")
+def public_report(token: str, s: Session = Depends(get_session)):
+    """Relatório só de leitura para o cliente, sem login. Sai do ar quando o link é desligado."""
+    from . import relatorio
+    if len(token) < 16:
+        raise HTTPException(404, "Link não encontrado.")
+    for t in s.scalars(select(Trial)):
+        p = (t.ficha or {}).get("publico") or {}
+        if p.get("token") and secrets_eq(p["token"], token):
+            html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True)
+            return Response(html_, media_type="text/html; charset=utf-8",
+                            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
+    return Response("<!doctype html><meta charset=utf-8><title>Link desativado</title><p style='font:16px sans-serif;padding:24px'>"
+                    "Este link não existe ou foi desligado. Peça um novo link a quem enviou o relatório.</p>", status_code=404, media_type="text/html")
+
+
+def secrets_eq(a: str, b: str) -> bool:
+    import hmac
+    return hmac.compare_digest(a.encode(), b.encode())
+
+
 @app.get("/api/ensaios/{tid}/relatorio/opcoes")
 def report_options(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
     from . import relatorio

@@ -870,7 +870,7 @@ $("copyTsv").onclick = () => {
 
 /* ---------------------------------------------------------------- relatório do cliente */
 $("expRel").onclick = async () => {
-  $("relErr").textContent = ""; $("relVars").innerHTML = "Carregando…"; $("relDlg").showModal();
+  $("relErr").textContent = ""; $("relVars").innerHTML = "Carregando…"; $("pubView").innerHTML = ""; $("relDlg").showModal();
   $("relAlpha").value = "0.05";
   try {
     const o = await API.get(`/api/ensaios/${S.trial.id}/relatorio/opcoes`);
@@ -878,9 +878,30 @@ $("expRel").onclick = async () => {
     $("relVars").innerHTML = o.disponiveis.map(v => `<label class="chip"><input type="checkbox" value="${esc(v.k)}"${o.padrao.includes(v.k) ? " checked" : ""}> ${esc(v.nome)}<small>${v.origem === "drone" ? "drone" : "campo"}</small></label>`).join("");
     const dr = o.disponiveis.filter(v => v.origem === "drone");
     $("relMapa").innerHTML = '<option value="">Automático</option>' + dr.map(v => `<option value="${esc(v.k)}">${esc(v.nome)}</option>`).join("");
+    const pl = (await API.get(`/api/ensaios/${S.trial.id}/publico`)).link; renderPub(pl);
+    if (pl) { if (pl.vars) $("relVars").querySelectorAll("input").forEach(x => x.checked = pl.vars.includes(x.value)); if (pl.teste) $("relTest").value = pl.teste; if (pl.alpha) $("relAlpha").value = String(pl.alpha); if (pl.mapa) $("relMapa").value = pl.mapa; }
   } catch (e) { $("relErr").textContent = e.message; }
 };
 $("relCancel").onclick = () => $("relDlg").close();
+function relOpts() {
+  return { vars: [...$("relVars").querySelectorAll("input:checked")].map(x => x.value), teste: $("relTest").value, alpha: +$("relAlpha").value, mapa: $("relMapa").value || null };
+}
+function pubUrl(l) { return l.url || (location.origin + l.caminho); }
+function renderPub(l) {
+  const v = $("pubView");
+  if (!l) { v.innerHTML = `<button class="btn" type="button" id="pubNew">Criar link</button>`; $("pubNew").onclick = pubSave; return; }
+  const local = !l.url && /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  v.innerHTML = `<div class="lnkrow"><input readonly id="pubUrl" value="${esc(pubUrl(l))}"><button class="btn" type="button" id="pubCopy">Copiar</button><a class="btn" href="${esc(pubUrl(l))}" target="_blank" rel="noopener">Abrir</a></div>
+    <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" id="pubUpd">Usar as opções de agora</button><button class="btn" type="button" id="pubOff" style="color:var(--neg)">Desligar link</button></div>
+    ${local ? '<p class="hint">Este endereço só abre neste computador. Configure LINK_BASE com o endereço da nuvem.</p>' : '<p class="hint">O site da nuvem pode levar até 1 minuto para acordar no primeiro acesso.</p>'}`;
+  $("pubCopy").onclick = () => navigator.clipboard.writeText(pubUrl(l)).then(() => toast("Link copiado"), () => { $("pubUrl").select(); toast("Selecione e copie com Ctrl+C"); });
+  $("pubUpd").onclick = pubSave;
+  $("pubOff").onclick = async () => { try { const r = await API.del(`/api/ensaios/${S.trial.id}/publico`); S.trial.ficha = r.ficha; renderPub(null); toast("Link desligado"); } catch (e) { toast(e.message); } };
+}
+async function pubSave() {
+  const o = relOpts(); if (!o.vars.length) { $("relErr").textContent = "Escolha pelo menos uma variável."; return; }
+  try { await flushSave(); const r = await API.post(`/api/ensaios/${S.trial.id}/publico`, o); S.trial.ficha = r.ficha; renderPub(r.link); toast("Link pronto"); } catch (e) { toast(e.message); }
+}
 $("relForm").onsubmit = async ev => {
   ev.preventDefault();
   const ks = [...$("relVars").querySelectorAll("input:checked")].map(x => x.value);
