@@ -6,7 +6,10 @@ import io
 import logging
 import re
 import shutil
+import time
 import uuid
+
+import jwt
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -226,11 +229,70 @@ def me(u: User = Depends(current_user)):
 
 @app.get("/api/fundo")
 def fundo(_: User = Depends(current_user)):
-    """Fontes de imagem de satélite para o fundo do mapa (a Esri sempre; o Mapbox se houver token)."""
+    """Fontes de imagem de satélite para o fundo do mapa (a Esri sempre; Google e Mapbox se configurados)."""
     fontes = [{"id": "esri", "nome": "Esri"}]
     if config.MAPBOX_TOKEN:
-        fontes.insert(0, {"id": "mapbox", "nome": "Mapbox (mais recente)"})
-    return {"fontes": fontes, "mapbox_token": config.MAPBOX_TOKEN or None}
+        fontes.insert(0, {"id": "mapbox", "nome": "Mapbox"})
+    out = {"fontes": fontes, "mapbox_token": config.MAPBOX_TOKEN or None, "google": None}
+    if config.GOOGLE_MAPS_KEY:
+        fontes.insert(0, {"id": "google", "nome": "Google (mais recente)"})
+        # passe curto só para os ladrilhos (a tag <img> não manda o cabeçalho de login)
+        out["google"] = jwt.encode({"fundo": 1, "exp": int(time.time()) + 12 * 3600}, config.SECRET_KEY, algorithm="HS256")
+    return out
+
+
+_GSESS: dict = {}
+
+
+def _google_session() -> str:
+    import requests
+    if _GSESS.get("s") and _GSESS.get("exp", 0) > time.time() + 3600:
+        return _GSESS["s"]
+    r = requests.post(f"https://tile.googleapis.com/v1/createSession?key={config.GOOGLE_MAPS_KEY}",
+                      json={"mapType": "satellite", "language": "pt-BR", "region": "BR"}, timeout=15)
+    if r.status_code != 200:
+        log.warning("Google Map Tiles: createSession %s %s", r.status_code, r.text[:300])
+        raise HTTPException(502, "O Google recusou a chave do mapa (veja se a Map Tiles API está ativada).")
+    d = r.json()
+    _GSESS.update(s=d["session"], exp=float(d.get("expiry", time.time() + 86400)))
+    return _GSESS["s"]
+
+
+def _check_fundo(k: str) -> None:
+    if not config.GOOGLE_MAPS_KEY:
+        raise HTTPException(404, "Fundo do Google não configurado.")
+    try:
+        if not jwt.decode(k, config.SECRET_KEY, algorithms=["HS256"]).get("fundo"):
+            raise HTTPException(401, "Passe inválido.")
+    except jwt.PyJWTError:
+        raise HTTPException(401, "Passe expirado.")
+
+
+@app.get("/api/fundo/google/{z}/{x}/{y}")
+def fundo_google(z: int, x: int, y: int, k: str = Query("")):
+    import requests
+    _check_fundo(k)
+    url = f"https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session={_google_session()}&key={config.GOOGLE_MAPS_KEY}"
+    r = requests.get(url, timeout=15)
+    if r.status_code != 200:
+        if r.status_code in (401, 403):
+            _GSESS.clear()
+        raise HTTPException(404, "Sem imagem nesse zoom.")
+    return Response(r.content, media_type=r.headers.get("content-type", "image/jpeg"),
+                    headers={"Cache-Control": r.headers.get("cache-control", "private, max-age=86400")})
+
+
+@app.get("/api/fundo/google/credito")
+def fundo_google_credito(k: str = Query(""), zoom: int = 18, n: float = 0, s: float = 0, e: float = 0, w: float = 0):
+    """Texto de direitos autorais que o Google exige mostrar para a área vista."""
+    import requests
+    _check_fundo(k)
+    try:
+        r = requests.get("https://tile.googleapis.com/tile/v1/viewport", timeout=15, params={
+            "session": _google_session(), "key": config.GOOGLE_MAPS_KEY, "zoom": zoom, "north": n, "south": s, "east": e, "west": w})
+        return {"texto": r.json().get("copyright", "") if r.status_code == 200 else ""}
+    except Exception:
+        return {"texto": ""}
 
 
 @app.put("/api/auth/senha")

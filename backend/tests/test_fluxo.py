@@ -209,3 +209,38 @@ def test_fontes_do_fundo(client, monkeypatch):
     r = client.get("/api/fundo").json()
     assert [f["id"] for f in r["fontes"]] == ["mapbox", "esri"] and r["mapbox_token"] == "pk.teste"
     assert client.get("/api/fundo", headers={"Authorization": ""}).status_code == 401
+
+
+def test_fundo_google_pelo_servidor(client, monkeypatch):
+    import requests
+    from app import config, main
+    monkeypatch.setattr(config, "GOOGLE_MAPS_KEY", "chave-teste")
+    main._GSESS.clear()
+    chamadas = []
+
+    class R:
+        def __init__(self, code, js=None, content=b"", headers=None):
+            self.status_code, self._js, self.content, self.headers, self.text = code, js, content, headers or {}, ""
+        def json(self):
+            return self._js
+
+    def post(url, json=None, timeout=None):
+        chamadas.append(url); return R(200, {"session": "sess1", "expiry": "9999999999"})
+
+    def get(url, params=None, timeout=None):
+        chamadas.append(url)
+        if "viewport" in url:
+            return R(200, {"copyright": "Imagens ©2025 Airbus"})
+        return R(404) if "/21/" in url else R(200, content=b"\xff\xd8jpg", headers={"content-type": "image/jpeg"})
+
+    monkeypatch.setattr(requests, "post", post); monkeypatch.setattr(requests, "get", get)
+    r = client.get("/api/fundo").json()
+    assert r["fontes"][0]["id"] == "google" and r["google"]
+    k = r["google"]
+    t = client.get(f"/api/fundo/google/18/95693/145759?k={k}")
+    assert t.status_code == 200 and t.content == b"\xff\xd8jpg"
+    assert "chave-teste" not in t.text
+    assert client.get(f"/api/fundo/google/21/1/1?k={k}").status_code == 404
+    assert client.get("/api/fundo/google/18/1/1?k=errado").status_code == 401
+    assert client.get(f"/api/fundo/google/credito?k={k}&zoom=18").json()["texto"] == "Imagens ©2025 Airbus"
+    assert sum("createSession" in c for c in chamadas) == 1  # a sessão do Google é reaproveitada

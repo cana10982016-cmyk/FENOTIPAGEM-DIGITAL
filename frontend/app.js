@@ -685,20 +685,30 @@ function updateScale(f) {
 // a Esri não tem foto no zoom 19 em boa parte do campo (devolve um quadro cinza "Map data not yet
 // available"), então o zoom máximo começa em 18 e desce sozinho se aparecer esse quadro
 const satCache = new Map(); let satRaf = 0, satOk = false, satMaxZ = 18;
-// fontes do fundo: Esri sempre; Mapbox (fotos mais novas) quando o servidor tem MAPBOX_TOKEN
-const SAT = { fonte: "esri", token: null, fontes: [{ id: "esri", nome: "Esri" }] };
-const SAT_MAXZ = { esri: 18, mapbox: 20 };
-const satUrl = (z, x, y) => SAT.fonte === "mapbox" && SAT.token
-  ? `https://api.mapbox.com/v4/mapbox.satellite/${z}/${x}/${y}.jpg90?access_token=${encodeURIComponent(SAT.token)}`
-  : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+// fontes do fundo: Esri sempre; Google (chave no servidor, ladrilhos passam por ele) e Mapbox quando configurados
+const SAT = { fonte: "esri", token: null, gk: null, fontes: [{ id: "esri", nome: "Esri" }], credK: "" };
+const SAT_MAXZ = { esri: 18, mapbox: 20, google: 20 };
+const SAT_ATTR = { esri: "© Esri", mapbox: "© Mapbox © Maxar", google: "© Google" };
+function satUrl(z, x, y) {
+  if (SAT.fonte === "google" && SAT.gk) return `/api/fundo/google/${z}/${x}/${y}?k=${encodeURIComponent(SAT.gk)}`;
+  if (SAT.fonte === "mapbox" && SAT.token) return `https://api.mapbox.com/v4/mapbox.satellite/${z}/${x}/${y}.jpg90?access_token=${encodeURIComponent(SAT.token)}`;
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+}
 function setSatFonte(id) {
   if (!SAT.fontes.some(f => f.id === id)) id = SAT.fontes[0].id;
-  SAT.fonte = id; satMaxZ = SAT_MAXZ[id] || 18; satOk = false; satCache.clear();
-  $("satFonte").value = id; $("satAttrTxt").textContent = id === "mapbox" ? "© Mapbox © Maxar" : "© Esri"; draw();
+  SAT.fonte = id; satMaxZ = SAT_MAXZ[id] || 18; satOk = false; satCache.clear(); SAT.credK = "";
+  $("satFonte").value = id; $("satAttrTxt").textContent = SAT_ATTR[id] || ""; draw();
+}
+// o Google pede para mostrar os créditos das fotos da área vista
+function satCredito(f, z) {
+  if (SAT.fonte !== "google" || !SAT.gk) return; const [w, s, e, n] = f.limites, key = `${f.id}/${z}`;
+  if (SAT.credK === key) return; SAT.credK = key;
+  fetch(`/api/fundo/google/credito?k=${encodeURIComponent(SAT.gk)}&zoom=${z}&n=${n}&s=${s}&e=${e}&w=${w}`).then(r => r.json())
+    .then(d => { if (SAT.credK === key) $("satAttrTxt").textContent = "© Google" + (d.texto ? " · " + d.texto : ""); }).catch(() => { });
 }
 async function loadSatFontes() {
   try {
-    const r = await API.get("/api/fundo"); SAT.token = r.mapbox_token; SAT.fontes = r.fontes && r.fontes.length ? r.fontes : SAT.fontes;
+    const r = await API.get("/api/fundo"); SAT.token = r.mapbox_token; SAT.gk = r.google; SAT.fontes = r.fontes && r.fontes.length ? r.fontes : SAT.fontes;
     $("satFonte").innerHTML = SAT.fontes.map(f => `<option value="${f.id}">${esc(f.nome)}</option>`).join("");
     $("satFonteBox").hidden = SAT.fontes.length < 2; setSatFonte(PREF.satFonte || SAT.fontes[0].id);
   } catch (_) { }
@@ -731,6 +741,7 @@ function drawSat(f) {
   const lonT = x => x / N * 360 - 180, latT = y => 180 / Math.PI * Math.atan(Math.sinh(Math.PI - 2 * Math.PI * y / N));
   const x0 = Math.max(0, tx(lonOf(a0[0]))), x1 = Math.min(N - 1, tx(lonOf(a1[0]))), y0 = Math.max(0, ty(latOf(a0[1]))), y1 = Math.min(N - 1, ty(latOf(a1[1])));
   if ((x1 - x0 + 1) * (y1 - y0 + 1) > 160) return false;
+  satCredito(f, z);
   ctx.imageSmoothingEnabled = true;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const a = scr(toPrev(lonT(x), latT(y))), b = scr(toPrev(lonT(x + 1), latT(y + 1))), dw = b[0] - a[0] + .5, dh = b[1] - a[1] + .5, im = satImg(z, x, y);

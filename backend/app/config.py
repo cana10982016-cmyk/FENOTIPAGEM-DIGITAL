@@ -56,6 +56,8 @@ def ensure_dirs() -> None:
 
 # fundo de satélite mais recente (opcional): token público do Mapbox (pk...), criado pelo dono do sistema
 MAPBOX_TOKEN = _env("MAPBOX_TOKEN", "")
+# ou Google Map Tiles API (satélite): chave do Google Cloud; fica só no servidor, os ladrilhos passam por ele
+GOOGLE_MAPS_KEY = _env("GOOGLE_MAPS_KEY", "")
 
 # OpenDroneMap (NodeODM) para montar o ortomosaico e o DSM a partir das fotos do drone
 ODM_URL = _env("ODM_URL", "http://localhost:3000").rstrip("/")
