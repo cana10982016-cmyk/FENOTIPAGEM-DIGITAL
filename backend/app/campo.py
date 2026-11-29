@@ -18,7 +18,12 @@ VARS = {
     "DIAM": ("Diâmetro do colmo", "cm", 2),
     "PERF": ("Número de perfilhos", "nº", 1),
     "ALT_CAMPO": ("Altura medida no campo", "cm", 1),
+    # doenças (estria vermelha, ferrugem, mancha parda...): a doença e a escala ficam na avaliação
+    "SEV": ("Severidade de doença", "%", 1),
+    "NOTA": ("Nota de severidade", "nota", 1),
+    "INC": ("Incidência de doença", "%", 1),
 }
+DOENCA = ("SEV", "NOTA", "INC")  # quanto menor, melhor
 DERIVADAS = {"TAH": ("TCH", "ATR")}
 
 

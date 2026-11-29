@@ -1062,6 +1062,25 @@ def correlation(tid: int, fx: str, fy: str, vx: list[str] | None = Query(None), 
     return stats._clean({"fonte_x": lx, "fonte_y": ly, "nivel": nivel, "metodo": metodo, "vx": vx, "vy": vy, "matriz": matriz, "detalhe": det})
 
 
+@app.get("/api/ensaios/{tid}/calibracao")
+def calibration(tid: int, fx: str, fy: str, alvo: str, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Modelo para estimar uma nota de campo (ex.: severidade de doença) pelos índices de um voo, com validação cruzada."""
+    from . import calibracao
+    t = get_trial(s, tid)
+    lx, X = _source_values(s, t, fx)
+    ly, Y = _source_values(s, t, fy)
+    plots = [p for p in plots_of(t.croqui or {}, t.tratamentos or []) if p.trt]
+    cand = [k for k in INDICES if any(isinstance((v or {}).get(k), (int, float)) for v in X.values())]
+    out = calibracao.calibrar(X, Y, alvo, cand, plots)
+    gsd = None
+    if fx.startswith("v"):
+        try:
+            gsd = get_flight(s, int(fx[1:])).gsd_m
+        except ValueError:
+            pass
+    return stats._clean({"fonte_x": lx, "fonte_y": ly, "gsd_m": gsd, **out})
+
+
 class ClimaIn(BaseModel):
     modo: str = "buscar"  # buscar (pelas coordenadas) | colar (tabela da estação)
     texto: str = ""
