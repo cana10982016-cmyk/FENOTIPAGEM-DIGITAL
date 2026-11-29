@@ -222,3 +222,15 @@ def test_servidor_sob_demanda(client, monkeypatch):
     finally:
         odm._node.update(url="", token="")
         srv.should_exit = True
+
+
+def test_baixar_ortomosaico_e_dsm(client):
+    from fastapi.testclient import TestClient as TC
+    from app.main import app as A
+    v = [f for t in client.get("/api/ensaios").json() for f in client.get(f"/api/ensaios/{t['id']}").json()["voos"] if f.get("dsm_arquivo")][0]
+    for tipo in ("orto", "dsm"):
+        url = client.post(f"/api/voos/{v['id']}/baixar?tipo={tipo}").json()["url"]
+        r = TC(A).get(url)  # sem login: o link curto basta
+        assert r.status_code == 200 and len(r.content) > 1000 and "attachment" in r.headers["content-disposition"]
+        assert (tipo == "dsm") == ("dsm" in r.headers["content-disposition"])
+    assert TC(A).get(f"/api/voos/{v['id']}/arquivo?k=errado").status_code == 401

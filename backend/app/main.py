@@ -668,6 +668,34 @@ def upload_dsm(fid: int, bg: BackgroundTasks, arquivo: UploadFile = File(...), _
     return flight_out(f)
 
 
+@app.post("/api/voos/{fid}/baixar")
+def download_link(fid: int, tipo: str = "orto", _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Endereço curto (30 min) para baixar o ortomosaico ou o DSM direto pelo navegador, sem passar o arquivo pela memória."""
+    f = get_flight(s, fid)
+    cam = f.dsm_caminho if tipo == "dsm" else f.caminho
+    if not cam or not Path(cam).exists():
+        raise HTTPException(404, "O arquivo deste voo não está no servidor.")
+    k = jwt.encode({"baixar": fid, "tipo": tipo, "exp": int(time.time()) + 1800}, config.SECRET_KEY, algorithm="HS256")
+    return {"url": f"/api/voos/{fid}/arquivo?k={k}"}
+
+
+@app.get("/api/voos/{fid}/arquivo")
+def download_file(fid: int, k: str, s: Session = Depends(get_session)):
+    try:
+        d = jwt.decode(k, config.SECRET_KEY, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        raise HTTPException(401, "Link expirado. Clique em baixar de novo.")
+    if d.get("baixar") != fid:
+        raise HTTPException(401, "Link inválido.")
+    f = get_flight(s, fid)
+    dsm = d.get("tipo") == "dsm"
+    cam = f.dsm_caminho if dsm else f.caminho
+    if not cam or not Path(cam).exists():
+        raise HTTPException(404, "O arquivo deste voo não está no servidor.")
+    base = re.sub(r"[^\w.-]+", "-", f"{f.rotulo or 'voo'}-{fid}").strip("-")
+    return FileResponse(cam, filename=f"{base}-{'dsm' if dsm else 'ortomosaico'}{Path(cam).suffix}")
+
+
 @app.delete("/api/voos/{fid}/dsm")
 def delete_dsm(fid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
     f = get_flight(s, fid)

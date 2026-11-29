@@ -356,12 +356,14 @@ function renderFlights() {
     // modelo de altura (DSM) e bandas da câmera
     const ex = document.createElement("div"); ex.className = "meta extra";
     ex.innerHTML = (f.dsm_arquivo ? `Altura: <b>${esc(f.dsm_arquivo)}</b> <button class="lnk" data-a="rmdsm">remover</button>` : `<button class="lnk" data-a="dsm">+ Altura (DSM)</button>`) +
+      (f.status === "pronto" || f.status === "processado" ? ` · <button class="lnk" data-a="baixar">baixar ortomosaico</button>${f.dsm_arquivo ? ` · <button class="lnk" data-a="baixardsm">baixar DSM</button>` : ""}` : "") +
       ` · <button class="lnk" data-a="bnd">Bandas${f.bandas && (f.bandas.nir || f.bandas.re) ? " (multiespectral)" : ""}</button>` +
       `<div class="bnd" hidden>${["r", "g", "b", "re", "nir"].map(k => `<label>${{ r: "R", g: "G", b: "B", re: "RedEdge", nir: "NIR" }[k]}<input type="number" min="0" max="20" data-b="${k}" value="${(f.bandas || {})[k] ?? { r: 1, g: 2, b: 3, re: 0, nir: 0 }[k]}"></label>`).join("")}
         <small>Nº da banda no arquivo (0 = não tem). Câmera RGB: 1, 2, 3, 0, 0.</small><button class="btn" data-a="bndok">Aplicar</button></div>`;
     ex.onclick = async e => {
       const a = e.target.dataset.a; if (!a) return;
       if (a === "bnd") { ex.querySelector(".bnd").hidden = !ex.querySelector(".bnd").hidden; return; }
+      if (a === "baixar" || a === "baixardsm") { try { const r = await API.post(`/api/voos/${f.id}/baixar?tipo=${a === "baixardsm" ? "dsm" : "orto"}`); location.href = r.url; } catch (er) { toast(er.message); } return; }
       if (!ENVIO) { toast("Faça isso pelo computador do servidor."); return; }
       try {
         if (a === "dsm") { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".tif,.tiff"; inp.onchange = async () => { if (!inp.files[0]) return; const fd = new FormData(); fd.append("arquivo", inp.files[0]); toast("Enviando o DSM…"); try { await API.upload("/api/voos/" + f.id + "/dsm", fd); toast("DSM recebido. Com o croqui pronto, a altura das plantas é calculada sozinha em instantes."); await refreshTrial(); renderFlights(); } catch (er) { toast(er.message); } }; inp.click(); }
