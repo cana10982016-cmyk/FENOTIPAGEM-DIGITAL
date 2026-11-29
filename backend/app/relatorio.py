@@ -15,7 +15,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import campo as campo_mod
-from . import config, stats
+from . import config, glossario, stats
 from .geometry import plot_quad, plots_of
 from .indices import INDICES
 
@@ -960,6 +960,10 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         page('<h2>Conclusões</h2><p class="nota">Rascunho gerado a partir das análises. Clique para editar antes de imprimir.</p>'
              f'<ul class="concl">{"".join(itens)}</ul><h3>Recomendação técnica</h3><p contenteditable>Escreva aqui a recomendação técnica.</p>'
              f'<p class="nota" style="margin-top:14px">Tratamentos: {e(legenda_trt)}.</p>')
+
+    gl = glossario.pagina("".join(pages))
+    if gl:
+        page(gl)
 
     cls = "slides" if slides else ""
     page_css = "@page{size:A4 landscape;margin:0}" if slides else ""

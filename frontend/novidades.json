@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-11-29-siglas",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "O que significa cada sigla",
+      "texto": "CC, ExG, VARI, NGRDI, FALHA e as outras siglas agora têm o nome por extenso e uma explicação simples, como 'quanto maior, mais verde'. O laudo e o link do cliente ganharam uma página com as siglas usadas neles.",
+      "onde": "Menu › Siglas dos índices, e o '?' ao lado do índice"
+    },
+    {
       "id": "2026-11-29-ranking",
       "data": "2026-11-29",
       "tipo": "correção",

@@ -38,6 +38,7 @@ def test_relatorio_laudo_e_slides():
         h = r.text
         assert "Laudo &lt;teste&gt;" in h and "<teste>" not in h
         assert "60 DA1A" in h and "95 DA1A" in h  # dias após a instalação
+        assert "Siglas usadas neste relatório" in h and "Toneladas de cana por hectare" in h
         assert "IR (%)" in h and "CV (%)" in h and "Scott-Knott" in h and "Fulano" in h
         assert "Correlação entre drone e campo" in h and "Conclusões" in h
         s = c.get(f"/api/ensaios/{tid}/relatorio.html", params={"formato": "slides"}).text
