@@ -63,7 +63,7 @@ def calcular(t, alpha: float = 0.05) -> dict:
             an = {k: analyze(plots, vf["vals"], trts, k, alpha, "scottknott") for k in ("FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE")
                   if _tem(vf, k)}
             if an.get("FALHA", {}).get("grupos"):
-                out["falhas"] = {"res": an, "fontes": f"{vf['rotulo']} ({vf['col']})", "gsd": getattr(vf.get("voo"), "gsd_m", None),
+                out["falhas"] = {"res": an, "fontes": f"{vf['rotulo']}, {vf['col']}", "gsd": getattr(vf.get("voo"), "gsd_m", None),
                                  "vals": vf["vals"], "falha_min": float(((t.ajustes or {}).get("falha_min_m")) or 0.5)}
         except Exception:  # noqa: BLE001
             pass
@@ -367,11 +367,11 @@ def _pag_falhas(t, d: dict, by: dict, n_tab: int) -> str:
         pct = g["media"]
         stolf = next(r for lim, r in STOLF if pct <= lim)
         cl = cls.get(str(c)) or []
-        dist = " · ".join(f"{num(sum(x.get(rot, 0) for x in cl) / len(cl), 0)}" for rot, _, _ in CLASSES_FALHA) if cl else "–"
+        dist = "".join(f"<td>{num(sum(x.get(rot, 0) for x in cl) / len(cl), 0)}</td>" for rot, _, _ in CLASSES_FALHA) if cl else "<td>–</td>" * len(CLASSES_FALHA)
         gm, gn, ge = mha.get(c), nf.get(c), est.get(c)
         rows += (f"<tr><td>{_trt(by, c)}</td><td>{num(pct, 1)} {e(g.get('letras') or '')}</td>"
                  f"<td>{num(gm['media'], 0) if gm else '–'}</td><td>{num(gn['media'], 1) if gn else '–'}</td>"
-                 f"<td>{num(ge['media'], 0) if ge else '–'}</td><td>{e(stolf)}</td><td>{dist}</td></tr>")
+                 f"<td>{num(ge['media'], 0) if ge else '–'}</td><td style=\"overflow-wrap:normal;font-size:8pt\">{e(stolf)}</td>{dist}</tr>")
     cv = an["FALHA"].get("CV")
     sig = an["FALHA"].get("P") is not None and an["FALHA"]["P"] < 0.05
     aviso = aviso_gsd_falhas(d.get("gsd"))
@@ -379,11 +379,12 @@ def _pag_falhas(t, d: dict, by: dict, n_tab: int) -> str:
            f"{num(d['falha_min'], 1)} m ou mais (critério de Stolf, 1986). O mato não conta como cana. "
            f"{'Houve' if sig else 'Não houve'} diferença significativa entre os tratamentos na % de falhas"
            f"{' (CV = ' + num(cv, 1) + '%)' if cv is not None else ''}.")
-    rot = " · ".join(r for r, _, _ in CLASSES_FALHA)
+    cab_cl = "".join(f"<th>{e(r)}</th>" for r, _, _ in CLASSES_FALHA)
     return (f"<h2>Falhas de plantio e estande</h2><p>{txt}</p>"
             f'<p class="cap"><b>Tabela {n_tab}.</b> Falhas e estande por tratamento, da menor para a maior % de falhas.</p>'
-            f'<table class="modelos"><thead><tr><th style="width:18%">Tratamento</th><th>Falhas (%)</th><th>Falhas (m/ha)</th>'
-            f'<th>Nº de falhas / 100 m</th><th>Estande (m/ha)</th><th>Plantio (Stolf)</th><th>Falhas por tamanho (m/ha)<small>{e(rot)}</small></th></tr></thead>'
+            f'<table class="modelos"><thead><tr><th rowspan="2" style="width:16%">Tratamento</th><th rowspan="2">Falhas (%)</th><th rowspan="2">Falhas (m/ha)</th>'
+            f'<th rowspan="2">Nº de falhas / 100 m</th><th rowspan="2">Estande (m/ha)</th><th rowspan="2">Plantio (Stolf)</th>'
+            f'<th colspan="{len(CLASSES_FALHA)}">Falhas por tamanho do trecho (m/ha)</th></tr><tr>{cab_cl}</tr></thead>'
             f"<tbody>{rows}</tbody></table>"
             '<p class="nota">Médias de falhas (%) seguidas da mesma letra não diferem pelo teste de Scott-Knott a 5%. Estande: metros de linha com '
             'cana por hectare. Classes de Stolf pela % de falhas: até 10% excelente; 10–20% normal; 20–35% subnormal; 35–50% ruim; acima de 50% péssimo.</p>'
