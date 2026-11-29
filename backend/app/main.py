@@ -946,6 +946,17 @@ def trial_multivariate(tid: int, voo: int | None = None, aval: str | None = None
     return multivariada.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], vars, alpha)
 
 
+@app.get("/api/ensaios/{tid}/espacial")
+def trial_spatial(tid: int, fonte: str, indice: str, alpha: float = Query(0.05, gt=0, lt=1), teste: str = "scottknott",
+                  _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Correção espacial experimental (P-splines na linha × coluna do croqui, tipo SpATS). fonte: 'v<id>' ou 'c<id>'."""
+    from . import espacial
+    t = get_trial(s, tid)
+    _, vals = _source_values(s, t, fonte)
+    teste = teste if teste in stats.TESTES else "scottknott"
+    return stats._clean(espacial.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], indice, alpha, teste))
+
+
 @app.get("/api/ensaios/{tid}/biplot")
 def trial_biplot(tid: int, voo: int | None = None, aval: str | None = None, vars: list[str] | None = Query(None),
                  _: User = Depends(current_user), s: Session = Depends(get_session)):
