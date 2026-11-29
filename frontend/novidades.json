@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-11-29-plano-de-voo",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Plano de voo para o DJI Air 2S",
+      "texto": "Desenhe a área do ensaio (ou use o croqui), escolha a altura e a sobreposição e veja a resolução, as fotos, o tempo e as baterias. Baixa a missão pronta para o app Litchi, ou siga o guia de voo manual no DJI Fly.",
+      "onde": "Ensaio › Plano de voo"
+    },
+    {
       "id": "2026-11-29-correcao-espacial",
       "data": "2026-11-29",
       "tipo": "novidade",

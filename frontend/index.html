@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fenotipagem">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=30">
+<link rel="stylesheet" href="app.css?v=31">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -49,6 +49,7 @@
       <div class="grp" id="trialName"></div>
       <div id="steps">
         <a href="#" data-s="ensaio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Ensaio</span></a>
+        <a href="#" data-s="voo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="m7.8 7.8 1.4 1.4M16.2 7.8l-1.4 1.4M7.8 16.2l1.4-1.4M16.2 16.2l-1.4-1.4"/></svg><span>Plano de voo</span></a>
         <a href="#" data-s="imagens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Voos</span></a>
         <a href="#" data-s="croqui"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 12h17"/></svg><span>Croqui</span></a>
         <a href="#" data-s="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5.5 2v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></a>
@@ -239,6 +240,55 @@
       <div id="avBody"></div>
     </section>
 
+    <section class="results pv" id="vooView" hidden>
+      <h2>Plano de voo</h2>
+      <p class="hint" style="color:var(--muted)">Monte o voo de mapeamento do ensaio para o <b>DJI Air 2S</b>: escolha a área, a altura e a sobreposição e baixe a missão para o app <b>Litchi</b>, que voa sozinho as linhas e tira as fotos. O DJI Fly não tem voo de mapeamento; sem o Litchi, use o guia de voo manual abaixo.</p>
+      <div class="pv-grid">
+        <div class="pv-ctl">
+          <h3>Área</h3>
+          <div class="btns"><button class="btn" id="pvCroqui" type="button">Usar o croqui do ensaio</button><button class="btn" id="pvDesenhar" type="button">Desenhar no mapa</button><button class="btn" id="pvLocal" type="button">Minha localização</button><button class="btn" id="pvLimpar" type="button">Limpar</button></div>
+          <p class="hint" id="pvCroquiDica">O croqui ainda não está no mapa (precisa de um voo georreferenciado). No primeiro voo, desenhe a área clicando nos cantos sobre a imagem de satélite.</p>
+          <div class="status" id="pvAreaSt"></div>
+          <h3>Voo</h3>
+          <div class="row2">
+            <div class="field"><label for="pvAlt">Altura (m)</label><input type="number" id="pvAlt" min="15" max="120" step="5"></div>
+            <div class="field"><label for="pvMargem">Margem em volta (m)</label><input type="number" id="pvMargem" min="0" max="50" step="1"></div>
+          </div>
+          <div class="btns" style="margin-top:-4px"><button class="btn small" data-pvalt="30" type="button">30 m · 0,9 cm/px</button><button class="btn small" data-pvalt="40" type="button">40 m · 1,2 cm/px</button><button class="btn small" data-pvalt="50" type="button">50 m · 1,4 cm/px</button></div>
+          <div class="row2">
+            <div class="field"><label for="pvFo">Sobreposição frontal (%)</label><input type="number" id="pvFo" min="50" max="90" step="5"></div>
+            <div class="field"><label for="pvSo">Sobreposição lateral (%)</label><input type="number" id="pvSo" min="50" max="90" step="5"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="pvAng">Rumo das linhas (°)</label><input type="number" id="pvAng" min="0" max="179" step="1" placeholder="automático"></div>
+            <div class="field"><label for="pvVmax">Velocidade máxima (m/s)</label><input type="number" id="pvVmax" min="1" max="10" step="0.5"></div>
+          </div>
+          <div class="btns" style="margin-top:-4px"><button class="btn small" id="pvGirar" type="button">Girar 90°</button><button class="btn small" id="pvAuto" type="button">Automático (ao longo do lado maior)</button></div>
+        </div>
+        <div class="pv-mapw"><div id="pvMap" class="pv-map"></div><p class="status warn" id="pvMapMsg" hidden></p></div>
+      </div>
+      <div class="pv-res" id="pvRes" hidden></div>
+      <div id="pvAvisos"></div>
+      <div class="btns pv-dl" id="pvBaixar" hidden></div>
+      <div id="pvGuia" hidden>
+        <details class="pv-g" open><summary>Como voar com o Litchi</summary><ol>
+          <li>Instale o <b>Litchi for DJI Drones</b> no celular (pago, Android ou iPhone) e crie sua conta. Ele funciona com o controle que veio com o Air 2S.</li>
+          <li>No computador ou no celular, abra o <a href="https://flylitchi.com/hub" target="_blank" rel="noopener">Litchi Mission Hub</a>, entre com a mesma conta e vá em <b>Missions › Import</b>. Escolha o arquivo CSV baixado aqui e salve.</li>
+          <li>No campo, abra o Litchi, entre em <b>Waypoint</b> e abra a missão salva. Confira a rota sobre o ensaio.</li>
+          <li>Decole do mesmo nível do terreno da área: a altura é contada a partir do ponto de decolagem.</li>
+          <li>Inicie a missão. O drone vai até o início, voa as linhas e tira uma foto a cada poucos metros sozinho. Com mais de uma bateria, troque a bateria e rode a missão seguinte.</li>
+          <li><b>Mantenha o controle ligado e com sinal o tempo todo.</b> No Air 2S a missão roda pelo celular; se o sinal cair, o drone pausa e volta para casa. Ajuste a volta para casa acima de árvores e torres.</li>
+        </ol></details>
+        <details class="pv-g"><summary>Ajustes da câmera</summary><ul>
+          <li>Foto em <b>JPEG</b> (RAW deixa a câmera lenta entre fotos), proporção <b>3:2</b>, câmera a −90°.</li>
+          <li>Velocidade do obturador <b>1/1000 s ou mais rápida</b> em dia de sol (ISO automático). Isso evita foto borrada, porque o Air 2S tem obturador eletrônico.</li>
+          <li>Balanço de branco fixo (ensolarado), não automático, para as cores ficarem iguais em todo o voo e entre as datas.</li>
+          <li>Voe perto do meio-dia, com vento abaixo de 20 km/h, e de preferência sempre na mesma altura e horário em todas as datas do ensaio.</li>
+        </ul></details>
+        <details class="pv-g"><summary>Sem o Litchi: voo manual no DJI Fly</summary><div id="pvManual"></div></details>
+      </div>
+    </section>
+
     <section class="results" id="results" hidden>
       <h2>Resultados</h2>
       <p class="hint" style="color:var(--muted)">Médias por tratamento, análise de variância (DBC quando todos os tratamentos aparecem em todos os blocos), pressupostos e teste de médias à escolha.</p>
@@ -288,7 +338,8 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
+<script src="plano-voo.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
 <script src="glossario.js?v=1"></script>
 </body>

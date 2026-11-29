@@ -240,21 +240,21 @@ function go(step) {
   document.querySelectorAll("#steps a").forEach(b => b.setAttribute("aria-current", b.dataset.s === step ? "page" : "false"));
   document.body.classList.remove("nav-open");
   document.querySelectorAll("#side section").forEach(s => s.hidden = s.dataset.p !== step);
-  const res = step === "resultados", cmp = step === "campo", full = res || cmp;
-  $("results").hidden = !res; $("campoView").hidden = !cmp; $("view").hidden = full; $("side").hidden = full;
+  const res = step === "resultados", cmp = step === "campo", pv = step === "voo", full = res || cmp || pv;
+  $("results").hidden = !res; $("campoView").hidden = !cmp; $("vooView").hidden = !pv; $("view").hidden = full; $("side").hidden = full;
   $("work").style.gridTemplateColumns = full ? "1fr" : ""; $("work").dataset.step = step;
   if (step !== "mapa" && step !== "croqui") setFull(false);
   if (step === "mapa" && S.procSet !== S.trial.id) { S.procSet = S.trial.id; $("procBox").open = !S.flights.some(f => f.tem_resultados); }
-  if (res) { flushSave(); renderResults(); } else if (cmp) { renderCampo(); } else { resize(); draw(); }
+  if (res) { flushSave(); renderResults(); } else if (cmp) { renderCampo(); } else if (pv) { if (window.renderPlanoVoo) window.renderPlanoVoo(); } else { resize(); draw(); }
   if (step !== "croqui") setPick(null);
   markDone();
 }
 function markDone() {
   if (!S.trial) return;
-  const ok = { ensaio: S.trial.tratamentos.length > 0, imagens: S.flights.some(f => f.status === "pronto" || f.status === "processado"), croqui: !!C().corners && parsedPlots().valid, mapa: S.flights.some(f => f.tem_resultados), campo: (S.trial.campo || []).some(a => Object.keys(a.valores || {}).length) };
+  const ok = { ensaio: S.trial.tratamentos.length > 0, voo: !!(((S.trial.ajustes || {}).plano_voo || {}).area || []).length, imagens: S.flights.some(f => f.status === "pronto" || f.status === "processado"), croqui: !!C().corners && parsedPlots().valid, mapa: S.flights.some(f => f.tem_resultados), campo: (S.trial.campo || []).some(a => Object.keys(a.valores || {}).length) };
   document.querySelectorAll("#steps a").forEach(b => b.classList.toggle("done", !!ok[b.dataset.s]));
   $("trialName").textContent = S.trial.nome || "Ensaio";
-  crumb(S.trial.nome || "Ensaio", { ensaio: "Ensaio", imagens: "Voos", croqui: "Croqui", mapa: "Mapa", campo: "Campo", resultados: "Resultados" }[S.step] || "");
+  crumb(S.trial.nome || "Ensaio", { ensaio: "Ensaio", voo: "Plano de voo", imagens: "Voos", croqui: "Croqui", mapa: "Mapa", campo: "Campo", resultados: "Resultados" }[S.step] || "");
 }
 document.querySelectorAll("#steps a").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.s); }));
 
