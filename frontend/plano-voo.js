@@ -1,0 +1,272 @@
+"use strict";
+/* INOVAAGRO Fenotipagem — plano de voo de mapeamento para o DJI Air 2S.
+   Calcula as linhas do voo (vai e volta) sobre a área do ensaio e gera a missão para o app Litchi (CSV),
+   que é um dos apps que voam missões por pontos no Air 2S. O DJI Fly não tem missão de mapeamento. */
+
+const PV_DRONES = {
+  air2s: { nome: "DJI Air 2S", sw: 13.2, sh: 8.8, f: 8.38, iw: 5472, ih: 3648, bateria_min: 31, util_min: 18, intervalo_s: 2.5 },
+};
+const PV_PADRAO = { drone: "air2s", alt: 40, fo: 80, so: 75, margem: 10, ang: null, vmax: 6, area: null };
+
+/* ---------------------------------------------------------------- cálculo (sem tela, testável) */
+function pvProj(lat0, lon0) {
+  const r = lat0 * Math.PI / 180;
+  const ky = 111132.92 - 559.82 * Math.cos(2 * r) + 1.175 * Math.cos(4 * r);
+  const kx = 111412.84 * Math.cos(r) - 93.5 * Math.cos(3 * r);
+  return { to: ([lat, lon]) => [(lon - lon0) * kx, (lat - lat0) * ky], from: ([x, y]) => [lat0 + y / ky, lon0 + x / kx] };
+}
+
+function pvAreaM2(P) { let a = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; }
+
+// recorta o polígono numa faixa lo ≤ v ≤ hi (Sutherland–Hodgman com dois semiplanos)
+function pvClip(P, lo, hi) {
+  const cut = (pts, keep, edge) => {
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], ka = keep(a), kb = keep(b);
+      if (ka) out.push(a);
+      if (ka !== kb) { const t = (edge - a[1]) / (b[1] - a[1]); out.push([a[0] + t * (b[0] - a[0]), edge]); }
+    }
+    return out;
+  };
+  return cut(cut(P, p => p[1] >= lo, lo), p => p[1] <= hi, hi);
+}
+
+function pvPlanejar(area, o) {
+  o = Object.assign({}, PV_PADRAO, o || {});
+  const cam = PV_DRONES[o.drone] || PV_DRONES.air2s;
+  if (!area || area.length < 3) return null;
+  const lat0 = area.reduce((s, p) => s + p[0], 0) / area.length, lon0 = area.reduce((s, p) => s + p[1], 0) / area.length;
+  const pj = pvProj(lat0, lon0), P = area.map(pj.to);
+  const gsd = o.alt * cam.sw / (cam.f * cam.iw);           // m por pixel
+  const largura = gsd * cam.iw, comprimento = gsd * cam.ih; // pegada da foto: lado maior atravessado à linha
+  const esp = largura * (1 - o.so / 100), dfoto = comprimento * (1 - o.fo / 100);
+  // direção das linhas: a do maior lado da área (menos curvas), ou a escolhida
+  let ang = o.ang;
+  if (ang == null || !isFinite(ang)) {
+    let best = -1;
+    for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, y2 - y1); if (L > best) { best = L; ang = (Math.atan2(x2 - x1, y2 - y1) * 180 / Math.PI + 360) % 180; } }
+  }
+  // ang = rumo da linha (graus a partir do norte, sentido horário). Eixo u ao longo da linha, v atravessado.
+  const t = ang * Math.PI / 180, ux = Math.sin(t), uy = Math.cos(t), vx = Math.cos(t), vy = -Math.sin(t);
+  const R = P.map(([x, y]) => [x * ux + y * uy, x * vx + y * vy]);
+  const toXY = ([u, v]) => [u * ux + v * vx, u * uy + v * vy];
+  const vmin = Math.min(...R.map(p => p[1])), vmax = Math.max(...R.map(p => p[1])), m = Math.max(0, +o.margem || 0);
+  const n = Math.max(1, Math.ceil((vmax - vmin + 2 * m) / esp) + 1), meio = (vmin + vmax) / 2, v0 = meio - (n - 1) * esp / 2;
+  const linhas = [];
+  for (let i = 0; i < n; i++) {
+    // faixa que a foto cobre (±meia distância entre linhas); linhas na margem usam a borda mais próxima da área
+    const v = v0 + i * esp, c = v < vmin ? vmin : vmax;
+    let lo = Math.max(vmin, v - esp / 2), hi = Math.min(vmax, v + esp / 2);
+    if (lo >= hi) { lo = c === vmin ? vmin : vmax - esp / 2; hi = lo + esp / 2; }
+    const pts = pvClip(R, lo, hi);
+    if (!pts.length) continue;
+    const a = Math.min(...pts.map(p => p[0])) - m, b = Math.max(...pts.map(p => p[0])) + m;
+    linhas.push(linhas.length % 2 ? [[b, v], [a, v]] : [[a, v], [b, v]]);
+  }
+  const vel = Math.max(1, Math.min(o.vmax, Math.floor(dfoto / cam.intervalo_s * 10) / 10));
+  const L = linhas.map(([a, b]) => Math.abs(b[0] - a[0]));
+  const fotosLinha = L.map(l => Math.floor(l / dfoto) + 1);
+  const trans = linhas.slice(1).map((ln, i) => Math.hypot(ln[0][0] - linhas[i][1][0], ln[0][1] - linhas[i][1][1]));
+  const CURVA_S = 6, extra = 90 + 2 * o.alt / 3; // decolar, subir, ir ao 1º ponto, voltar e pousar
+  // divide em baterias: cada uma voa linhas inteiras dentro do tempo útil
+  const partes = []; let cur = null;
+  linhas.forEach((ln, i) => {
+    const tl = L[i] / vel + CURVA_S, tt = cur && cur.linhas.length ? trans[i - 1] / vel : 0;
+    if (!cur || (cur.linhas.length && cur.s + tt + tl > cam.util_min * 60 - extra)) { cur = { linhas: [], idx: [], s: 0 }; partes.push(cur); }
+    cur.s += (cur.linhas.length ? tt : 0) + tl; cur.linhas.push(ln); cur.idx.push(i);
+  });
+  partes.forEach(p => { p.s += extra; p.fotos = p.idx.reduce((s, i) => s + fotosLinha[i], 0); });
+  const rumo = ([a, b]) => { const [x1, y1] = toXY(a), [x2, y2] = toXY(b); return (Math.atan2(x2 - x1, y2 - y1) * 180 / Math.PI + 360) % 360; };
+  const geo = uv => pj.from(toXY(uv));
+  partes.forEach(p => { p.pontos = []; p.linhas.forEach(ln => { const h = rumo(ln); p.pontos.push({ ll: geo(ln[0]), rumo: h, ini: true }, { ll: geo(ln[1]), rumo: h, ini: false }); }); });
+  const dist = L.reduce((s, x) => s + x, 0) + trans.reduce((s, x) => s + x, 0);
+  return {
+    drone: cam, alt: o.alt, fo: o.fo, so: o.so, margem: m, ang: Math.round(ang * 10) / 10,
+    gsd_cm: gsd * 100, largura, comprimento, esp, dfoto, vel, area_ha: pvAreaM2(P) / 1e4,
+    n_linhas: linhas.length, comp_linha: L.length ? Math.max(...L) : 0, dist, fotos: fotosLinha.reduce((s, x) => s + x, 0),
+    tempo_s: partes.reduce((s, p) => s + p.s, 0), partes, intervalo_s: cam.intervalo_s,
+  };
+}
+
+const pvN = (x, d) => Number(x).toFixed(d);
+// missão do Litchi (Mission Hub › Missões › Importar). Altura relativa à decolagem; foto a cada X m na linha.
+function pvLitchiCsv(plano, parte) {
+  const h = ["latitude", "longitude", "altitude(m)", "heading(deg)", "curvesize(m)", "rotationdir", "gimbalmode", "gimbalpitchangle"];
+  for (let i = 1; i <= 15; i++) h.push(`actiontype${i}`, `actionparam${i}`);
+  h.push("altitudemode", "speed(m/s)", "poi_latitude", "poi_longitude", "poi_altitude(m)", "poi_altitudemode", "photo_timeinterval", "photo_distinterval");
+  const rows = [h.join(",")];
+  parte.pontos.forEach((p, k) => {
+    const acts = [];
+    if (k === 0) acts.push([5, -90]);          // câmera para baixo
+    if (!p.ini) acts.push([1, 0]);            // foto no fim da linha
+    while (acts.length < 15) acts.push([-1, 0]);
+    rows.push([pvN(p.ll[0], 8), pvN(p.ll[1], 8), pvN(plano.alt, 1), pvN(p.rumo, 1), 0, 0, 2, -90, ...acts.flat(),
+      0, pvN(plano.vel, 1), 0, 0, 0, 0, -1, p.ini ? pvN(plano.dfoto, 1) : -1].join(","));
+  });
+  return rows.join("\n") + "\n";
+}
+
+function pvKml(plano, area, nome) {
+  const e = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const ring = [...area, area[0]].map(p => `${pvN(p[1], 8)},${pvN(p[0], 8)},0`).join(" ");
+  const rotas = plano.partes.map((p, i) => `<Placemark><name>Rota bateria ${i + 1}</name><styleUrl>#rota</styleUrl><LineString><altitudeMode>relativeToGround</altitudeMode><coordinates>${p.pontos.map(q => `${pvN(q.ll[1], 8)},${pvN(q.ll[0], 8)},${pvN(plano.alt, 1)}`).join(" ")}</coordinates></LineString></Placemark>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${e(nome)}</name>
+<Style id="area"><LineStyle><color>ff4bb487</color><width>2</width></LineStyle><PolyStyle><color>334bb487</color></PolyStyle></Style>
+<Style id="rota"><LineStyle><color>ff1a8cff</color><width>2</width></LineStyle></Style>
+<Placemark><name>Área do ensaio</name><styleUrl>#area</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>${ring}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+${rotas}</Document></kml>
+`;
+}
+
+if (typeof module !== "undefined") module.exports = { pvPlanejar, pvLitchiCsv, pvKml, pvProj, pvClip, PV_DRONES };
+
+/* ---------------------------------------------------------------- tela */
+if (typeof document !== "undefined" && document.getElementById("vooView")) (function () {
+  let map = null, L = null, lyArea = null, lyRota = null, marks = [], desenhando = false, plano = null;
+  const cfg = () => { const a = S.trial.ajustes || (S.trial.ajustes = {}); return a.plano_voo || (a.plano_voo = Object.assign({}, PV_PADRAO)); };
+  const F = { pvAlt: "alt", pvFo: "fo", pvSo: "so", pvMargem: "margem", pvVmax: "vmax" };
+
+  function carregarLeaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    return new Promise((ok, erro) => {
+      const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "vendor/leaflet/leaflet.css"; document.head.appendChild(css);
+      const s = document.createElement("script"); s.src = "vendor/leaflet/leaflet.js"; s.onload = () => ok(window.L); s.onerror = () => erro(new Error("Não consegui carregar o mapa. Veja a internet."));
+      document.head.appendChild(s);
+    });
+  }
+
+  function coord(s) {
+    s = String(s || "").trim(); if (!s) return null;
+    if (/^-?\d+([.,]\d+)?$/.test(s)) return +s.replace(",", ".");
+    const nums = s.replace(/,/g, ".").match(/\d+(\.\d+)?/g); if (!nums) return null;
+    const v = +nums[0] + (nums[1] ? +nums[1] / 60 : 0) + (nums[2] ? +nums[2] / 3600 : 0);
+    return (/[SWO]/i.test(s) || s.startsWith("-") ? -1 : 1) * v;
+  }
+  const croquiArea = () => { const c = S.trial.croqui || {}; return c.kind === "lonlat" && c.corners && c.corners.length === 4 ? c.corners.map(([lon, lat]) => [lat, lon]) : null; };
+
+  async function render() {
+    const c = cfg();
+    for (const [id, k] of Object.entries(F)) $(id).value = c[k];
+    $("pvAng").value = c.ang == null ? "" : c.ang;
+    $("pvCroqui").disabled = !croquiArea();
+    $("pvCroquiDica").hidden = !!croquiArea();
+    try { L = await carregarLeaflet(); } catch (e) { $("pvMapMsg").textContent = e.message; $("pvMapMsg").hidden = false; calc(); return; }
+    if (!map) {
+      map = L.map("pvMap", { zoomControl: true, maxZoom: 21, doubleClickZoom: false });
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxNativeZoom: 19, maxZoom: 21, attribution: "Imagem © Esri" }).addTo(map);
+      map.on("click", e => { if (!desenhando) return; const a = cfg().area || (cfg().area = []); a.push([e.latlng.lat, e.latlng.lng]); desenharArea(); calc(); });
+    }
+    setTimeout(() => map.invalidateSize(), 50);
+    const a = c.area && c.area.length >= 3 ? c.area : croquiArea();
+    if (!c.area && a) c.area = a.map(p => p.slice());
+    desenharArea(); calc();
+    enquadrar();
+  }
+
+  function enquadrar() {
+    const a = cfg().area;
+    if (a && a.length) { map.fitBounds(L.latLngBounds(a).pad(0.12)); return; }
+    const fi = S.trial.ficha || {}, lat = coord(fi.latitude), lon = coord(fi.longitude);
+    const f = (S.flights || []).find(x => x.limites);
+    if (f) { const [w, s, e, n] = f.limites; map.fitBounds([[s, w], [n, e]]); }
+    else if (lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) map.setView([lat, lon], 17);
+    else map.setView([-19.76, -48.57], 13);
+  }
+
+  function desenharArea() {
+    if (!map) return;
+    if (lyArea) lyArea.remove(); marks.forEach(m => m.remove()); marks = [];
+    const a = cfg().area || [];
+    if (a.length >= 2) lyArea = L.polygon(a, { color: "#87b44b", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(map); else lyArea = null;
+    a.forEach((p, i) => {
+      const m = L.marker(p, { draggable: true, icon: L.divIcon({ className: "pv-vert", iconSize: [14, 14] }), title: "Arraste para ajustar. Clique duas vezes para apagar." }).addTo(map);
+      m.on("drag", e => { a[i] = [e.latlng.lat, e.latlng.lng]; lyArea && lyArea.setLatLngs(a); calc(true); });
+      m.on("dragend", () => { calc(); save(); });
+      m.on("dblclick", () => { a.splice(i, 1); desenharArea(); calc(); save(); });
+      marks.push(m);
+    });
+  }
+
+  function desenharRota() {
+    if (!map) return;
+    if (lyRota) lyRota.remove(); lyRota = null;
+    if (!plano) return;
+    lyRota = L.layerGroup().addTo(map);
+    const cores = ["#ff8c1a", "#1a8cff", "#e11d48", "#7c3aed", "#0d9488"];
+    plano.partes.forEach((p, i) => {
+      L.polyline(p.pontos.map(q => q.ll), { color: cores[i % cores.length], weight: 2.5, interactive: false }).addTo(lyRota);
+      L.circleMarker(p.pontos[0].ll, { radius: 7, color: "#fff", weight: 2, fillColor: cores[i % cores.length], fillOpacity: 1 }).bindTooltip(`Início${plano.partes.length > 1 ? " da bateria " + (i + 1) : ""}`).addTo(lyRota);
+    });
+  }
+
+  const hm = s => { s = Math.round(s); const m = Math.floor(s / 60); return m ? `${m} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`; };
+  function calc(rapido) {
+    const c = cfg();
+    plano = c.area && c.area.length >= 3 ? pvPlanejar(c.area, c) : null;
+    desenharRota();
+    if (rapido) return;
+    $("pvAreaSt").textContent = desenhando ? `Clique no mapa para marcar os cantos da área (${(c.area || []).length} marcados). Depois clique em Concluir.`
+      : c.area && c.area.length >= 3 ? `Área com ${c.area.length} cantos. Arraste os pontos brancos para ajustar.` : "Nenhuma área ainda. Use o croqui do ensaio ou desenhe no mapa.";
+    $("pvRes").hidden = $("pvBaixar").hidden = $("pvGuia").hidden = !plano;
+    if (!plano) return;
+    const p = plano, kpi = (t, v, s) => `<div class="pv-k"><span>${t}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+    $("pvRes").innerHTML = kpi("Resolução (GSD)", `${fmt(p.gsd_cm, 2)} cm/px`, `a ${p.alt} m de altura`)
+      + kpi("Área", `${fmt(p.area_ha, 2)} ha`, `+ ${fmt(p.margem, 0)} m de margem`)
+      + kpi("Linhas de voo", p.n_linhas, `a cada ${fmt(p.esp, 1)} m · rumo ${fmt(p.ang, 0)}°`)
+      + kpi("Fotos", `≈ ${p.fotos}`, `uma a cada ${fmt(p.dfoto, 1)} m`)
+      + kpi("Velocidade", `${fmt(p.vel, 1)} m/s`, `${fmt(p.vel * 3.6, 0)} km/h`)
+      + kpi("Tempo de voo", hm(p.tempo_s), `${fmt(p.dist / 1000, 2)} km de rota`)
+      + kpi("Baterias", p.partes.length, `até ${p.drone.util_min} min cada, com reserva`);
+    const w = [];
+    if (p.alt < 25) w.push("Abaixo de 25 m o ortomosaico costuma falhar em cana (folhas balançando e pouca textura). Prefira 30 m ou mais.");
+    if (p.alt > 120) w.push("Acima de 120 m passa do limite da ANAC/DECEA para drone sem autorização especial.");
+    if (p.fo < 70 || p.so < 65) w.push("Sobreposição baixa: o OpenDroneMap pode não conseguir montar o mosaico em cana. Use pelo menos 75% / 70%.");
+    if (p.vel < p.dfoto / p.intervalo_s - 0.05 && p.vel === c.vmax) w.push(`Velocidade limitada a ${c.vmax} m/s para a foto não sair borrada.`);
+    if (p.partes.some(q => q.pontos.length > 99)) w.push("Uma bateria passou de 99 pontos. Aumente a altura ou divida a área.");
+    $("pvAvisos").innerHTML = w.map(x => `<div class="status warn">${esc(x)}</div>`).join("");
+    $("pvBaixar").innerHTML = p.partes.map((q, i) => `<button class="btn primary" data-parte="${i}">Missão Litchi${p.partes.length > 1 ? ` · bateria ${i + 1}` : ""} (CSV)<small>${q.linhas.length} linhas · ${hm(q.s)}</small></button>`).join("")
+      + `<button class="btn" data-kml="1">Área e rota (KML)<small>Google Earth e outros apps</small></button>`;
+    const intervalo = [2, 3, 5].find(s => p.dfoto / s <= 5) || 5, vman = Math.min(5, Math.floor(p.dfoto / intervalo * 10) / 10);
+    $("pvManual").innerHTML = `<ol>
+      <li>No DJI Fly, coloque a câmera em <b>Foto › Intervalo (Timed shot) de ${intervalo} s</b>, em JPEG, com a câmera apontada para baixo (−90°).</li>
+      <li>Suba a <b>${p.alt} m</b> e vá até o canto do início (ponto colorido no mapa).</li>
+      <li>Voe <b>${p.n_linhas} linhas</b> de ${fmt(p.comp_linha, 0)} m no rumo de <b>${fmt(p.ang, 0)}°</b> (e na volta ${fmt((p.ang + 180) % 360, 0)}°), afastadas <b>${fmt(p.esp, 0)} m</b> uma da outra.</li>
+      <li>Mantenha uns <b>${fmt(vman, 1)} m/s</b> (${fmt(vman * 3.6, 0)} km/h) em modo Cine ou Normal. Assim sai uma foto a cada ${fmt(p.dfoto, 0)} m, com ${p.fo}% de sobreposição.</li>
+      <li>Use a régua de distância do mapa do DJI Fly para manter o espaço entre as linhas. Na dúvida, aproxime as linhas: sobrar foto é melhor que faltar.</li></ol>`;
+  }
+
+  async function baixar(nome, txt, tipo) {
+    const b = new Blob([txt], { type: tipo }), u = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
+  }
+  const nomeBase = () => (S.trial.nome || "ensaio").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "ensaio";
+  $("pvBaixar").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || !plano) return;
+    if (b.dataset.kml) baixar(`plano-voo-${nomeBase()}.kml`, pvKml(plano, cfg().area, `Plano de voo · ${S.trial.nome || "ensaio"}`), "application/vnd.google-earth.kml+xml");
+    else { const i = +b.dataset.parte; baixar(`litchi-${nomeBase()}-${plano.alt}m${plano.partes.length > 1 ? "-bateria" + (i + 1) : ""}.csv`, pvLitchiCsv(plano, plano.partes[i]), "text/csv"); }
+  });
+
+  for (const [id, k] of Object.entries(F)) $(id).addEventListener("input", () => { const v = parseFloat($(id).value); if (isFinite(v)) { cfg()[k] = v; calc(); save(); } });
+  $("pvAng").addEventListener("input", () => { const v = parseFloat($("pvAng").value); cfg().ang = isFinite(v) ? ((v % 180) + 180) % 180 : null; calc(); save(); });
+  $("pvGirar").onclick = () => { const p = plano; if (!p) return; cfg().ang = (p.ang + 90) % 180; $("pvAng").value = cfg().ang; calc(); save(); };
+  $("pvAuto").onclick = () => { cfg().ang = null; $("pvAng").value = ""; calc(); save(); };
+  document.querySelectorAll("[data-pvalt]").forEach(b => b.onclick = () => { cfg().alt = +b.dataset.pvalt; $("pvAlt").value = cfg().alt; calc(); save(); });
+  $("pvCroqui").onclick = () => { const a = croquiArea(); if (!a) return; desenhando = false; $("pvDesenhar").textContent = "Desenhar no mapa"; cfg().area = a; desenharArea(); calc(); enquadrar(); save(); };
+  $("pvDesenhar").onclick = () => {
+    if (!map) return;
+    desenhando = !desenhando;
+    if (desenhando) { cfg().area = []; desenharArea(); }
+    $("pvDesenhar").textContent = desenhando ? "Concluir" : "Desenhar no mapa"; $("pvDesenhar").classList.toggle("on", desenhando);
+    map.getContainer().style.cursor = desenhando ? "crosshair" : "";
+    calc(); if (!desenhando) save();
+  };
+  $("pvLimpar").onclick = () => { cfg().area = null; desenharArea(); calc(); save(); };
+  $("pvLocal").onclick = () => {
+    if (!navigator.geolocation || !map) { toast("Este aparelho não informa a localização"); return; }
+    navigator.geolocation.getCurrentPosition(p => map.setView([p.coords.latitude, p.coords.longitude], 18), () => toast("Não consegui a localização"), { enableHighAccuracy: true, timeout: 15000 });
+  };
+
+  window.renderPlanoVoo = render;
+})();
