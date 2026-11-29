@@ -1382,6 +1382,12 @@ async function abrirPublico() {
   $("pubSub").textContent = [t.cultura, t.variedade, t.local, t.cliente].filter(Boolean).join(" · ");
   $("pubRel").href = `/p/${encodeURIComponent(PUB)}/relatorio`;
   $("pubCor").href = `/p/${encodeURIComponent(PUB)}/correlacoes`; $("pubCor").hidden = !(t.campo || []).length;
+  const av = (t.publico && t.publico.analises) || [];
+  $("pubAv").href = `/p/${encodeURIComponent(PUB)}/analises`; $("pubAv").hidden = !av.length;
+  if (av.length) {
+    const curto = { previsao: "TCH previsto", selecao: "ranking", multivariada: "índices juntos", calibracao: "doença estimada" };
+    $("pubAv").textContent = "Análises: " + av.map(a => curto[a.k] || a.nome).join(", ");
+  }
   if (t.publico && t.publico.teste) $("rTest").value = t.publico.teste;
   document.title = (t.nome || "Ensaio") + " · INOVAAGRO";
   loadSatFontes();

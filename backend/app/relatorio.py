@@ -600,6 +600,8 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
     srcs = fontes(t, ficha)
     disp = [k for k in list(INDICES) + list(campo_mod.VARS) if any(tem_var(s, k) for s in srcs)]
     ks = [k for k in (vars_sel or vars_padrao(disp)) if k in disp]
+    if publico and vars_sel:  # avaliação de doença lançada depois de criar o link também aparece
+        ks += [k for k in campo_mod.DOENCA if k in disp and k not in ks]
     teste = teste if teste in stats.TESTES else "scottknott"
     tnome = stats.TESTES[teste]
     pct = num(alpha * 100, 0) + "%"
@@ -913,6 +915,21 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         if not pages:
             page("<h2>Correlação entre drone e campo</h2><p>Ainda não há avaliações de campo suficientes neste ensaio para calcular as correlações.</p>")
 
+    # análises avançadas: previsão de TCH, ranking, todos os índices juntos e severidade estimada pelo drone
+    if so in ("", "analises"):
+        from . import avancadas
+        i_av = len(pages)
+        try:
+            calc = avancadas.calcular(t, alpha)
+        except Exception:  # noqa: BLE001 — opcional: sem elas o relatório sai igual
+            calc = {}
+        for corpo in avancadas.paginas(t, calc, *((1, 1) if so == "analises" else (tab_n, fig_n))):
+            page(corpo)
+        if so == "analises":
+            pages = pages[i_av:]
+            if not pages:
+                page("<h2>Análises avançadas</h2><p>Ainda não há dados suficientes neste ensaio para as análises avançadas.</p>")
+
     # conclusões (rascunho editável)
     itens = []
     for k in ks:
@@ -934,7 +951,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         txt += (f"; houve diferença significativa entre os tratamentos ({'P < 0,0001' if an['P'] < 0.0001 else 'P = ' + num(an['P'], 4)})." if sig
                 else "; não houve diferença significativa entre os tratamentos.")
         itens.append(f"<li contenteditable>{e(txt)}</li>")
-    if so == "correlacoes":
+    if so in ("correlacoes", "analises"):
         pass
     elif itens and publico:
         page(f'<h2>Resumo dos resultados</h2><ul class="concl">{"".join(itens)}</ul>'

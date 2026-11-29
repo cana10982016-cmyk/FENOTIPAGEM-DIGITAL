@@ -1206,13 +1206,27 @@ def public_correl(token: str, s: Session = Depends(get_session)):
     return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
 
 
+@app.get("/p/{token}/analises")
+def public_advanced(token: str, s: Session = Depends(get_session)):
+    """Previsão de TCH, ranking, todos os índices juntos e severidade estimada pelo drone (aba do link do cliente)."""
+    from . import relatorio
+    try:
+        t, p = _pub_trial(s, token)
+    except HTTPException:
+        return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    html_ = relatorio.gerar(t, None, p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
+                           imagens="ultima", so="analises")
+    return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
+
+
 @app.get("/api/p/{token}/ensaio")
 def public_trial(token: str, s: Session = Depends(get_session)):
     t, p = _pub_trial(s, token)
     d = trial_out(t, True)
     d["ficha"] = {k: v for k, v in d["ficha"].items() if k != "publico"}
     d["voos"] = [v for v in d["voos"] if v.get("previa_w") and v.get("status") in ("pronto", "processado")]
-    d["publico"] = {"teste": p.get("teste") or "scottknott"}
+    from . import avancadas
+    d["publico"] = {"teste": p.get("teste") or "scottknott", "analises": avancadas.disponiveis(t)}
     return d
 
 
