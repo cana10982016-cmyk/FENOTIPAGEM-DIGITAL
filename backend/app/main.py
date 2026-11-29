@@ -190,7 +190,7 @@ def user_out(u: User) -> dict:
 def flight_out(f: Flight, with_results: bool = False) -> dict:
     d = {k: getattr(f, k) for k in ("id", "ensaio_id", "rotulo", "data_voo", "arquivo", "tamanho", "status", "erro", "crs", "georref",
                                      "largura", "altura", "gsd_m", "previa_w", "previa_h", "limites", "otsu", "limiar_usado",
-                                     "bandas", "dsm_arquivo", "odm_fotos", "odm_qualidade", "odm_progresso")}
+                                     "bandas", "dsm_arquivo", "altura_info", "odm_fotos", "odm_qualidade", "odm_progresso")}
     d["processado_em"] = f.processado_em.isoformat() if f.processado_em else None
     d["tem_resultados"] = bool(f.resultados)
     d["recortado"] = bool(f.caminho) and Path(f.caminho + ORIG).exists()
@@ -834,6 +834,17 @@ def _threshold(t: Trial, f: Flight) -> float:
     return float(f.otsu if f.otsu is not None else 0.05)
 
 
+def _dtm_path(s: Session, t: Trial) -> str | None:
+    """DSM do voo de solo exposto marcado no ensaio (ajustes.dtm_voo), usado como terreno para a altura."""
+    fid = (t.ajustes or {}).get("dtm_voo")
+    if not fid:
+        return None
+    f = s.get(Flight, int(fid))
+    if not f or f.ensaio_id != t.id or not f.dsm_caminho or not Path(f.dsm_caminho).exists():
+        return None
+    return f.dsm_caminho
+
+
 def _process(tid: int, fids: list[int]) -> None:
     from . import raster
     with SessionLocal() as s:
@@ -841,13 +852,17 @@ def _process(tid: int, fids: list[int]) -> None:
         if not t:
             return
         plots = plots_of(t.croqui, t.tratamentos or [])
+        dtm = _dtm_path(s, t)
         for fid in fids:
             f = s.get(Flight, fid)
             if not f:
                 continue
             try:
                 thr = _threshold(t, f)
-                f.resultados = raster.compute_flight(f.caminho, t.croqui, plots, thr, f.bandas, f.dsm_caminho or None, t.ajustes)
+                info: dict = {}
+                f.resultados = raster.compute_flight(f.caminho, t.croqui, plots, thr, f.bandas, f.dsm_caminho or None, t.ajustes,
+                                                     dtm if dtm and fid != (t.ajustes or {}).get("dtm_voo") else None, info)
+                f.altura_info = info or None
                 f.limiar_usado = thr
                 f.processado_em = datetime.now(timezone.utc)
                 f.status, f.erro = "processado", ""
@@ -921,6 +936,48 @@ def trial_multivariate(tid: int, voo: int | None = None, aval: str | None = None
     if not vars:
         vars = sorted({k for v in vals.values() for k, x in v.items() if isinstance(x, (int, float))})
     return multivariada.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], vars, alpha)
+
+
+@app.get("/api/ensaios/{tid}/previsao")
+def trial_prediction(tid: int, voo: int, aval: str, alvo: str = "TCH", vars: list[str] | None = Query(None), aplicar: int | None = None,
+                     alpha: float = Query(0.05, gt=0, lt=1), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Previsão de TCH (ou outra variável de campo) pelas medidas de um voo: linear × Random Forest, validação por bloco."""
+    from . import previsao
+    t = get_trial(s, tid)
+    _, X = _source_values(s, t, f"v{voo}")
+    _, Y = _source_values(s, t, f"c{aval}")
+    if not vars:
+        have = {k for v in X.values() for k, x in v.items() if isinstance(x, (int, float)) and k in INDICES}
+        vars = [k for k in ("CC", "ALT", "VOL", "ExGveg", "NDVI", "NDRE") if k in have] or sorted(have)
+    A = _source_values(s, t, f"v{aplicar}")[1] if aplicar is not None else X
+    return previsao.prever(plots_of(t.croqui or {}, t.tratamentos or []), X, Y, vars, alvo, A, t.tratamentos or [], alpha)
+
+
+@app.get("/api/ensaios/{tid}/selecao")
+def trial_selection(tid: int, voo: int | None = None, aval: str | None = None, vars: list[str] | None = Query(None),
+                    pesos: str = "", metodo: str = "smith", n_sel: int = Query(3, ge=1), alvo: str | None = None,
+                    _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Herdabilidade (repetibilidade) de cada medida e índice de seleção para ranquear tratamentos/clones."""
+    from . import selecao
+    t = get_trial(s, tid)
+    if voo is None and not aval:
+        raise HTTPException(400, "Informe o voo ou a avaliação.")
+    vals: dict = {}
+    for src in ([f"v{voo}"] if voo is not None else []) + ([f"c{aval}"] if aval else []):
+        for pid, v in _source_values(s, t, src)[1].items():
+            vals.setdefault(pid, {}).update(v)
+    if not vars:
+        from .campo import VARS as CAMPO
+        vars = sorted({k for v in vals.values() for k, x in v.items() if isinstance(x, (int, float)) and (k in INDICES or k in CAMPO)})
+    w = {}
+    for par in pesos.split(","):
+        if ":" in par:
+            k, x = par.split(":", 1)
+            try:
+                w[k.strip()] = float(x)
+            except ValueError:
+                pass
+    return selecao.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], vars, w, metodo, n_sel, alvo)
 
 
 def _source_values(s: Session, t: Trial, src: str) -> tuple[str, dict]:

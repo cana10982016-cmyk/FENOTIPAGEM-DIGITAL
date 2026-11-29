@@ -26,6 +26,13 @@ Sistema web para fenotipagem de ensaios agrícolas com imagens de drone. Você c
 
 O limiar de planta × solo é o de Otsu sobre o ExG de cada imagem, limitado entre 0,02 e 0,20, ou um valor fixo escolhido no ensaio. Pixels muito escuros (sombra) não contam como planta.
 
+## Altura, previsão de TCH e seleção
+
+- **Altura de plantas (ALT)** = DSM − terreno, percentil 95 na parcela. O terreno vem de um **voo de solo** (voo com o solo exposto, logo após o plantio ou o corte, marcado em Voos > "usar como voo de solo"), como em Martello et al. (2025, AgriEngineering 7(12): 403). A diferença de altitude e a inclinação entre os voos (comum sem GCP/RTK) é corrigida pelos pontos de solo do voo atual. Sem voo de solo, o terreno é estimado no próprio voo pelos pontos mais baixos dos carreadores e entrelinhas (superfície suave que acompanha o declive). Detalhes em `backend/app/altura.py`.
+- **Volume do dossel (VOL)** = cobertura × altura (m³/m²), Sumesh et al. (2021).
+- **Previsão de TCH** (Resultados): regressão linear (melhor variável e múltipla) × Random Forest, com as métricas calculadas só em parcelas fora do ajuste (um bloco de fora por vez). O modelo escolhido pode ser aplicado a qualquer voo, com Scott-Knott sobre o TCH previsto. Khuimphukhieo et al. (2025); Sumesh et al. (2021). `backend/app/previsao.py`.
+- **Herdabilidade e índice de seleção** (Resultados): H² (repetibilidade em produtos), CVg, CVe, correlação genética com o TCH, eficiência da seleção indireta, índice de Smith-Hazel ou Mulamba & Mock e ganho esperado com a seleção. Natarajan et al. (2019, Remote Sensing 11(24): 2952). `backend/app/selecao.py`.
+
 ## Estrutura
 
 ```

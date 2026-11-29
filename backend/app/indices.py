@@ -13,6 +13,7 @@ INDICES = {
     # por parcela (não entram na grade)
     "FALHA": {"nome": "Falhas de plantio", "unidade": "%", "casas": 1, "parcela": True},
     "ALT": {"nome": "Altura de plantas", "unidade": "m", "casas": 2, "parcela": True},
+    "VOL": {"nome": "Volume do dossel (cobertura × altura)", "unidade": "m³/m²", "casas": 3, "parcela": True},
     # multiespectrais (só quando o ortomosaico tem as bandas)
     "NDVI": {"nome": "NDVI", "unidade": "", "casas": 3},
     "NDRE": {"nome": "NDRE", "unidade": "", "casas": 3},
