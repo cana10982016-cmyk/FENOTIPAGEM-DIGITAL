@@ -220,6 +220,26 @@ def altura_parcela(dsm, geom, src_crs, base: dict | None, dtm=None) -> dict | No
         return None
     if usa_base:
         p50, p95, p99 = np.percentile(vals, [50, 95, 99])
-        return {"ALT": float(max(p95, 0.0)), "alt_max": float(max(p99, 0.0)), "alt_mediana": float(p50)}
-    p5, p95, p99 = np.percentile(vals, [5, 95, 99])
-    return {"ALT": float(p95 - p5), "alt_max": float(p99 - p5)}
+        out = {"ALT": float(max(p95, 0.0)), "alt_max": float(max(p99, 0.0)), "alt_mediana": float(p50)}
+        rel = vals
+    else:
+        p5, p95, p99 = np.percentile(vals, [5, 95, 99])
+        out = {"ALT": float(p95 - p5), "alt_max": float(p99 - p5)}
+        rel = vals - p5
+    out.update(uniformidade(rel, out["ALT"]))
+    return out
+
+
+def uniformidade(rel: np.ndarray, alt: float) -> dict:
+    """Uniformidade do dossel pelos pixels de planta (altura acima de 30% da altura da parcela): percentis e CV da altura.
+    Parcelas desuniformes (falhas, touceiras fracas, acamamento) têm CV alto e mediana baixa em relação ao p95.
+    Percentis e CV da altura pelo DSM ajudaram a prever a população de colmos na Austrália (R² 0,79)."""
+    if not alt or alt <= 0.15:
+        return {}
+    dossel = rel[rel > 0.3 * alt]
+    if dossel.size < 20:
+        return {}
+    p10, p25, p50, p75, p90 = (float(x) for x in np.percentile(dossel, [10, 25, 50, 75, 90]))
+    m = float(dossel.mean())
+    return {"ALT_P50": p50, "ALT_CV": float(dossel.std() / m * 100) if m > 0 else None,
+            "alt_pct": {"p10": round(p10, 3), "p25": round(p25, 3), "p50": round(p50, 3), "p75": round(p75, 3), "p90": round(p90, 3)}}
