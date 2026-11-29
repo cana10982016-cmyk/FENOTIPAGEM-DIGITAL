@@ -163,3 +163,54 @@ def mensal(cl: dict | None) -> list[dict]:
     for m in meses.values():
         out.append({"m": m["m"], "chuva": m["chuva"], **{k: (sum(m[k]) / len(m[k]) if m[k] else None) for k in ("tmax", "tmin", "ur")}})
     return sorted(out, key=lambda x: x["m"])
+
+
+TB_PADRAO = 12.0   # temperatura base da cana (°C); ajustável na ficha (tbase)
+T_SUP = 35.0       # acima disso a cana não acelera: a máxima é limitada aqui
+
+
+def tbase(ficha: dict | None) -> float:
+    try:
+        v = float(str((ficha or {}).get("tbase") or "").replace(",", "."))
+        return v if 0 <= v <= 30 else TB_PADRAO
+    except ValueError:
+        return TB_PADRAO
+
+
+def graus_dia(cl: dict | None, ini, fim, tb: float = TB_PADRAO, tsup: float = T_SUP) -> float | None:
+    """Graus-dia acumulados de `ini` (exclusive) a `fim` (inclusive): soma de max(0, (Tmáx + Tmín)/2 − Tb), com a
+    máxima limitada a `tsup`. Devolve None se faltar mais de 10% dos dias no período."""
+    a, b = _d(ini), _d(fim)
+    if not a or not b or b < a:
+        return None if not a or not b else 0.0
+    dias = {x.get("d"): x for x in (cl or {}).get("dias") or []}
+    tot, falta, n = 0.0, 0, (b - a).days
+    if n == 0:
+        return 0.0
+    for i in range(1, n + 1):
+        x = dias.get((a + timedelta(days=i)).isoformat())
+        tx, tn = (x or {}).get("tmax"), (x or {}).get("tmin")
+        if not isinstance(tx, (int, float)) or not isinstance(tn, (int, float)):
+            falta += 1
+            continue
+        tot += max(0.0, (min(tx, tsup) + tn) / 2 - tb)
+    if falta > 0.1 * n:
+        return None
+    return tot * n / (n - falta) if falta else tot
+
+
+def graus_dia_ensaio(t) -> dict | None:
+    """{tb, inicio, voos: {id: GD}, campo: {id: GD}} a partir da instalação (ou do 1º dia com clima)."""
+    f = t.ficha or {}
+    cl = f.get("clima")
+    if not cl or not cl.get("dias"):
+        return None
+    ini = f.get("data_instalacao") or min(x["d"] for x in cl["dias"] if x.get("d"))
+    tb = tbase(f)
+    voos = {str(v.id): graus_dia(cl, ini, v.data_voo, tb) for v in t.voos if v.data_voo}
+    campo = {str(a.get("id")): graus_dia(cl, ini, a.get("data"), tb) for a in (t.campo or []) if a.get("data")}
+    voos = {k: round(x) for k, x in voos.items() if x is not None}
+    campo = {k: round(x) for k, x in campo.items() if x is not None}
+    if not voos and not campo:
+        return None
+    return {"tb": tb, "inicio": ini, "voos": voos, "campo": campo}

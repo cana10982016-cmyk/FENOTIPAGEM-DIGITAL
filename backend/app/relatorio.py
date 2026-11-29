@@ -100,6 +100,13 @@ def fontes(t, ficha: dict) -> list[dict]:
             out.append({"id": f"c{a.get('id')}", "tipo": "campo", "rotulo": a.get("rotulo") or "Avaliação",
                         "data": a.get("data") or "", "vals": campo_mod.valores(a), "vars": campo_mod.variaveis(a)})
     out.sort(key=lambda x: (x["data"] or "9999", x["id"]))
+    from . import clima as clima_mod
+    try:
+        gd = clima_mod.graus_dia_ensaio(t) or {}
+    except Exception:  # noqa: BLE001
+        gd = {}
+    for x in out:
+        x["gd"] = ((gd.get("voos") if x["tipo"] == "drone" else gd.get("campo")) or {}).get(x["id"][1:]) if gd else None
     nv = 0
     for x in out:
         if x["tipo"] == "drone":
@@ -172,10 +179,12 @@ def svg_barras(an: dict, k: str, trts: list) -> str:
     return "".join(out)
 
 
-def svg_linhas(series: list[dict], cols: list[str], k: str, trts: list) -> str:
-    """series: [{trt, medias: [v|None por época]}]"""
+def svg_linhas(series: list[dict], cols: list[str], k: str, trts: list, gds: list | None = None, tb: float | None = None) -> str:
+    """series: [{trt, medias: [v|None por época]}]. Com `gds` (graus-dia de cada época), o eixo x fica proporcional
+    aos graus-dia acumulados, o que permite comparar voos de safras diferentes."""
     nome, un, casas, _ = var_info(k)
-    W, H, L, B, T, R = 640, 300, 56, 40, 18, 120
+    usa_gd = bool(gds) and len(gds) == len(cols) and len(cols) > 1 and all(g is not None for g in gds) and max(gds) > min(gds)
+    W, H, L, B, T, R = 640, 300 + (18 if usa_gd else 0), 56, 40 + (18 if usa_gd else 0), 18, 120
     vals = [v for s in series for v in s["medias"] if v is not None]
     if not vals:
         return ""
@@ -183,7 +192,11 @@ def svg_linhas(series: list[dict], cols: list[str], k: str, trts: list) -> str:
     pad = (hi - lo) * 0.1 or abs(hi) * 0.1 or 1
     lo, hi = lo - pad, hi + pad
     n = len(cols)
-    x = lambda i: L + (i + 0.5) * (W - L - R) / n  # noqa: E731
+    if usa_gd:
+        g0, g1 = min(gds), max(gds)
+        x = lambda i: L + 24 + (gds[i] - g0) / (g1 - g0) * (W - L - R - 48)  # noqa: E731
+    else:
+        x = lambda i: L + (i + 0.5) * (W - L - R) / n  # noqa: E731
     y = lambda v: T + (hi - v) / (hi - lo) * (H - T - B)  # noqa: E731
     out = [f'<svg viewBox="0 0 {W} {H}" class="chart" role="img" aria-label="{e(nome)}">']
     for i in range(5):
@@ -192,6 +205,11 @@ def svg_linhas(series: list[dict], cols: list[str], k: str, trts: list) -> str:
                    f'<text x="{L - 6}" y="{y(v) + 4:.1f}" class="ax" text-anchor="end">{num(v, casas if casas < 3 else 2)}</text>')
     for i, c in enumerate(cols):
         out.append(f'<text x="{x(i):.1f}" y="{H - B + 16}" class="ax" text-anchor="middle">{e(c)}</text>')
+        if usa_gd:
+            out.append(f'<text x="{x(i):.1f}" y="{H - B + 30}" class="ax" text-anchor="middle">{num(gds[i], 0)} GD</text>')
+    if usa_gd:
+        out.append(f'<text x="{(L + W - R) / 2:.0f}" y="{H - 4}" class="ax" text-anchor="middle">Graus-dia acumulados desde a instalação'
+                   f'{" (Tb " + num(tb, 0) + " °C)" if tb is not None else ""}</text>')
     idx = {str(t.get("code")): i for i, t in enumerate(trts)}
     for j, s in enumerate(series):
         cor = CORES[idx.get(str(s["trt"].get("code")), j) % len(CORES)]
@@ -659,8 +677,11 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
                                        f"{len(trts)} tratamentos{f' e {len(blocos)} repetições' if len(blocos) > 1 else ''}"
                                        f" ({len([p for p in plots if p.trt])} parcelas)"))
     datas = [s for s in srcs]
-    tab_ep = "".join(f"<tr><td>{e(dbr(s['data']) or '–')}</td><td>{e(s['col'])}</td><td>{'Voo de drone' if s['tipo'] == 'drone' else 'Avaliação de campo'}"
-                     f" · {e(s['rotulo'])}</td></tr>" for s in datas)
+    tem_gd = any(s.get("gd") is not None for s in datas)
+    gd_tb = clima_mod.tbase(ficha)
+    tab_ep = "".join(f"<tr><td>{e(dbr(s['data']) or '–')}</td><td>{e(s['col'])}</td>"
+                     + (f"<td>{num(s['gd'], 0) if s.get('gd') is not None else '–'}</td>" if tem_gd else "")
+                     + f"<td>{'Voo de drone' if s['tipo'] == 'drone' else 'Avaliação de campo'} · {e(s['rotulo'])}</td></tr>" for s in datas)
     nvoo = sum(1 for s in srcs if s["tipo"] == "drone")
     ncampo = len(srcs) - nvoo
     met = (f"Foram realizados {nvoo} voo{'s' if nvoo != 1 else ''} de drone sobre a área experimental. As imagens foram montadas em "
@@ -669,6 +690,10 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
     if ncampo:
         met += (f"Também foram realizadas {ncampo} avaliaç{'ões' if ncampo != 1 else 'ão'} de campo por parcela "
                 "(componentes de produção e qualidade). ")
+    if tem_gd:
+        met += (f"O tempo de cada avaliação também foi expresso em graus-dia acumulados desde a instalação, pela temperatura média "
+                f"diária acima da temperatura base de {num(gd_tb, 0)} °C (máxima limitada a 35 °C), o que permite comparar épocas e "
+                "safras com clima diferente. ")
     met += (f"Os dados de cada época foram submetidos à análise de variância pelo teste F e as médias comparadas pelo teste de "
             f"{tnome} a {pct} de probabilidade.")
     body = ['<h2>Ficha do ensaio</h2><table class="ficha"><tbody>' +
@@ -682,7 +707,8 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
     page("".join(body))
     body = [f'<h2>Metodologia</h2><p contenteditable>{e(met)}</p>']
     if datas:
-        body.append('<p class="cap"><b>Tabela 2.</b> Épocas de avaliação.</p><table><thead><tr><th>Data</th><th>Época</th><th>Avaliação</th></tr></thead>'
+        body.append('<p class="cap"><b>Tabela 2.</b> Épocas de avaliação.</p><table><thead><tr><th>Data</th><th>Época</th>'
+                    + ("<th>Graus-dia</th>" if tem_gd else "") + '<th>Avaliação</th></tr></thead>'
                     f"<tbody>{tab_ep}</tbody></table>")
     fig_n = 1
     cl = ficha.get("clima")
@@ -763,7 +789,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
               f'<table><thead><tr><th>Tratamentos</th>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table>'
               f'<p class="nota">{nota_sk}</p></div>')
         fg = (f'<div class="blk"><p class="cap"><b>Figura {fig_n}.</b> Evolução de {e(nome_min(k))}{un_txt} ao longo das avaliações.</p>'
-              f'{svg_linhas(series, [s["col"] for s, _ in ans], k, trts)}</div>')
+              f'{svg_linhas(series, [s["col"] for s, _ in ans], k, trts, [s.get("gd") for s, _ in ans], gd_tb)}</div>')
         tab_n += 1
         fig_n += 1
         if slides:
