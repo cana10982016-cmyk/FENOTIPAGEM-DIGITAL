@@ -77,3 +77,26 @@ def test_mulamba_mock_e_falha_invertida():
     # menos falha = melhor: o primeiro tem a menor falha média
     fal = [r["medias"]["FALHA"] for r in out["ranking"]]
     assert fal[0] == min(fal)
+
+
+def test_poucos_tratamentos_nao_inverte_o_sentido():
+    """5 tratamentos e 4 medidas (caso do laudo): o Smith-Hazel completo invertia sinais e punha a testemunha
+    (pior em tudo) acima do T4 (quase o melhor em tudo). Agora cai no índice sem covariâncias."""
+    medias = {"1": (14.9, .080, 29.0, 61.5), "2": (36.6, .110, 1.9, 72.7), "3": (42.1, .117, 1.4, 79.2),
+              "4": (42.0, .117, 0.5, 78.8), "5": (38.7, .115, 1.7, 70.8)}
+    trts = [{"code": c, "sigla": "T" + c, "ctrl": c == "1"} for c in medias]
+    rng = np.random.default_rng(10)
+    plots, vals = [], {}
+    for c, m in medias.items():
+        for b in "ABCD":
+            pid = c + b
+            plots.append(SimpleNamespace(id=pid, bloco=b, trt=trts[int(c) - 1]))
+            e = rng.normal(0, 1)
+            vals[pid] = {"CC": m[0] + 3 * e + rng.normal(0, 1), "ExGveg": m[1] + .005 * rng.normal(),
+                         "FALHA": max(0, m[2] + 2 * rng.normal()), "TCH": m[3] + 5 * (0.6 * e + rng.normal(0, .8))}
+    r = selecao.analisar(plots, vals, trts, ["CC", "ExGveg", "FALHA", "TCH"], None, "smith", 1, "TCH")
+    ordem = [x["code"] for x in r["ranking"]]
+    assert ordem[-1] == "1"
+    assert set(ordem[:2]) == {"3", "4"}
+    assert r["smith_completo"] is False and r["avisos"]
+    assert r["coef_indice"]["FALHA"] < 0 < r["coef_indice"]["CC"]

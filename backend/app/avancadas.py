@@ -231,7 +231,7 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
         alvo = f", com o TCH como alvo principal" if r.get("alvo") == "TCH" else ""
         txt = (f"Os tratamentos foram ordenados por um índice de seleção ({met}) que junta as medidas do drone e de campo{alvo} ({e(fx)}). "
                f"Cada medida pesa conforme o quanto ela separa os tratamentos de verdade (herdabilidade). "
-               f"Em destaque, os {r.get('n_sel')} melhores colocados.")
+               + ("Em destaque, o melhor colocado." if r.get('n_sel') == 1 else f"Em destaque, os {r.get('n_sel')} melhores colocados."))
         corpo = (f"<h2>Ranking dos tratamentos</h2><p>{txt}</p>"
                  f'<p class="cap"><b>Tabela {n_tab}.</b> Ordem pelo índice de seleção e médias de cada tratamento.</p>'
                  f'<table class="modelos"><thead><tr><th style="width:8%">Pos.</th><th style="width:22%">Tratamento</th>{cab}</tr></thead><tbody>{rows}</tbody></table>')
