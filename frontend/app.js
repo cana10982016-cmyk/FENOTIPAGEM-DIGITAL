@@ -947,9 +947,53 @@ async function renderResults() {
   h += `<h3>${cmp ? "Todas as variáveis nesta avaliação" : "Todos os índices neste voo"}</h3><div class="tw"><table class="res"><thead><tr><th>Tratamento</th>${KS.map(x => `<th>${x}${IDX[x].u ? " (" + IDX[x].u + ")" : ""}</th>`).join("")}</tr></thead><tbody>` +
     S.trial.tratamentos.map(t => `<tr><td>${esc((t.sigla || t.code) + " · " + (t.nome || ""))}</td>${all.map((a, i) => { const g = a && a.grupos.find(g => g.code === t.code); return `<td>${g ? fmt(g.media, IDX[KS[i]].d) + ((a.P < alpha || a.teste === "dunnett") && g.letras ? " " + g.letras : "") : "–"}</td>`; }).join("")}</tr>`).join("") +
     `<tr class="stat"><td>P (F)</td>${all.map(a => `<td>${a && a.P != null ? (a.P < 1e-4 ? "<0,0001" : fmt(a.P, 4)) : "–"}</td>`).join("")}</tr><tr class="stat"><td>CV %</td>${all.map(a => `<td>${a && a.CV != null ? fmt(a.CV, 2) : "–"}</td>`).join("")}</tr></tbody></table></div>`;
+  if (KS.length >= 2) h += `<h3>Todos os índices juntos</h3><div class="card" id="mvBox"></div>`;
   if (done.length && avs.length) h += `<h3>Correlação drone × campo</h3><div class="card" id="corrBox"></div>`;
   body.innerHTML = h;
+  if (KS.length >= 2) renderMV(fid, cmp, KS, alpha);
   if (done.length && avs.length) renderCorr(done, avs);
+}
+/* comparação multivariada: D² de Mahalanobis + Hotelling (Peternelli & Andrade, 2023, PLOS ONE) */
+const MV = { drone: null, campo: null }, MV_PADRAO = ["CC", "ExG", "ExGveg", "ALT", "FALHA", "NDVI", "NDRE"];
+const mvCache = {};
+async function renderMV(fid, cmp, KS, alpha) {
+  const box = $("mvBox"); if (!box) return;
+  const tipo = cmp ? "campo" : "drone";
+  let sel = (MV[tipo] || (cmp ? KS : MV_PADRAO)).filter(k => KS.includes(k));
+  if (sel.length < 2) sel = KS.slice(0, Math.min(3, KS.length));
+  MV[tipo] = sel;
+  box.innerHTML = `<p class="hint" style="margin-top:0">Compara os tratamentos olhando várias variáveis ao mesmo tempo, em vez de uma por vez. A distância D² (Mahalanobis) mede o quanto dois tratamentos diferem no conjunto, já descontando a variação entre repetições e o fato de alguns índices andarem juntos. O P diz se essa diferença é maior do que o acaso explicaria. Método de Peternelli &amp; Andrade (2023, PLOS ONE), aplicado às parcelas.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:2px 14px;margin:6px 0 10px">${KS.map(k => `<label class="chk"><input type="checkbox" value="${k}" ${sel.includes(k) ? "checked" : ""}> ${esc(k)}</label>`).join("")}</div><div id="mvOut"><p class="hint">Calculando…</p></div>`;
+  box.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { MV[tipo] = [...box.querySelectorAll("input:checked")].map(x => x.value); renderMV(fid, cmp, KS, alpha); });
+  if (sel.length < 2) { $("mvOut").innerHTML = '<p class="hint">Marque ao menos 2 variáveis.</p>'; return; }
+  const ver = cmp ? campoRev : (S.flights.find(f => f.id === fid) || {}).processado_em;
+  const url = `/api/ensaios/${S.trial.id}/multivariada?${cmp ? "aval=" + encodeURIComponent(fid.slice(2)) : "voo=" + fid}&alpha=${alpha}${sel.map(k => "&vars=" + encodeURIComponent(k)).join("")}`;
+  const key = url + ":" + ver;
+  let M; try { M = await (mvCache[key] = mvCache[key] || API.get(url)); } catch (e) { delete mvCache[key]; $("mvOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (!$("mvOut")) return;
+  if (M.erro) { $("mvOut").innerHTML = `<p class="hint">${esc(M.erro)}</p>`; return; }
+  const G = {}; M.grupos.forEach(g => G[g.code] = g);
+  const nome = c => esc((G[c].sigla || c) + (G[c].nome ? " · " + G[c].nome : ""));
+  const par = (a, b) => M.pares.find(p => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+  const star = P => P == null ? "" : P < .001 ? "***" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
+  const g0 = M.geral || {}, gs = g0.P != null && g0.P < alpha;
+  let h = `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><span class="pill ${gs ? "sig" : ""}">${gs ? "Os tratamentos diferem no conjunto" : "Sem diferença no conjunto"} a ${fmt(alpha * 100, 0)}%</span><span style="color:var(--muted);font-size:12.5px">${M.delineamento} · ${M.variaveis.join(", ")} · Λ de Wilks = ${fmt(g0.wilks, 4)} · F = ${fmt(g0.F, 2)} · P = ${pFmt(g0.P)}</span></div>`;
+  if (M.removidas.length) h += `<p class="hint" style="font-size:12px">Não entraram: ${M.removidas.map(r => `${esc(r.var)} (${esc(r.motivo)})`).join("; ")}.</p>`;
+  const ctrl = M.grupos.find(g => g.ctrl);
+  if (ctrl) {
+    h += `<h4 style="margin:14px 0 6px">Cada tratamento contra a testemunha (${esc(ctrl.sigla || ctrl.code)})</h4><div class="tw"><table class="res"><thead><tr><th>Tratamento</th><th>D²</th><th>F</th><th>P</th><th>Resultado</th><th style="text-align:left">O que mais pesou</th></tr></thead><tbody>` +
+      M.grupos.filter(g => !g.ctrl).map(g => { const p = par(g.code, ctrl.code); if (!p) return ""; const sg = p.a === g.code ? 1 : -1;
+        const top = Object.entries(p.dif_dp || {}).map(([v, x]) => [v, x * sg]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2);
+        const dif = p.P < alpha;
+        return `<tr><td>${nome(g.code)}</td><td>${fmt(p.D2, 2)}</td><td>${fmt(p.F, 2)}</td><td>${pFmt(p.P)} ${star(p.P)}</td><td class="${dif ? "pos" : ""}">${dif ? "diferente" : "parecido"}</td><td style="text-align:left">${top.map(([v, x]) => `${esc(v)} ${x > 0 ? "acima" : "abaixo"} (${fmt(Math.abs(x), 1)} dp)`).join(", ")}</td></tr>`; }).join("") +
+      `</tbody></table></div><p class="hint" style="font-size:12px">D² = 0 quer dizer igual à testemunha; quanto maior, mais diferente no conjunto. "dp" = quantos desvios-padrão entre repetições a média do tratamento ficou da testemunha naquela variável. *** P &lt; 0,001 · ** P &lt; 0,01 · * P &lt; 0,05 · ° P &lt; 0,10.</p>`;
+  } else h += `<p class="hint">Marque um tratamento como testemunha (em Ensaio) para ver cada um contra ela.</p>`;
+  const ord = M.ordem || M.codes, mx = Math.max(...M.pares.map(p => p.D2), 1e-9);
+  const bg = d2 => `background:rgba(29,138,58,${(.08 + .62 * Math.sqrt(d2 / mx)).toFixed(3)})`;
+  h += `<h4 style="margin:16px 0 6px">Mapa de semelhança entre os tratamentos</h4><div class="tw"><table class="res"><thead><tr><th></th>${ord.map(c => `<th>${esc(G[c].sigla || c)}</th>`).join("")}</tr></thead><tbody>` +
+    ord.map(a => `<tr><td>${nome(a)}</td>${ord.map(b => { if (a === b) return `<td style="color:var(--muted)">·</td>`; const p = par(a, b); return `<td style="${bg(p.D2)}" title="P = ${pFmt(p.P)}">${fmt(p.D2, 1)}${star(p.P)}</td>`; }).join("")}</tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">Cada célula é a distância D² entre dois tratamentos (verde mais forte = mais diferentes). A ordem agrupa os tratamentos parecidos lado a lado (agrupamento UPGMA). Asteriscos como acima.</p>`;
+  $("mvOut").innerHTML = h;
 }
 ["rIdx", "rDate", "rAlpha", "rTest"].forEach(i => $(i).onchange = renderResults);
 /* correlação entre os índices do drone e as avaliações de campo (Pearson) */
