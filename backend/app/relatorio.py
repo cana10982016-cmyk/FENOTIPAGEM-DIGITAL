@@ -58,7 +58,7 @@ def _dias(d0: str | None, d1: str | None) -> int | None:
 
 
 # variáveis em que o menor valor é o melhor resultado (falhas, doença)
-MENOR_MELHOR = {"FALHA", "FALHA_MHA", "FALHA_N", "MATO", "SINT", *campo_mod.DOENCA}
+MENOR_MELHOR = {"FALHA", "FALHA_MHA", "FALHA_N", "MATO", "SOLO", "ALT_CV", "SINT", *campo_mod.DOENCA}
 
 
 def var_info(k: str) -> tuple[str, str, int, str]:

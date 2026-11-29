@@ -16,6 +16,7 @@ INDICES = {
     "RCC": {"nome": "Fração do vermelho do dossel", "unidade": "", "casas": 4, "inv": True},
     "GRVI": {"nome": "GRVI do dossel", "unidade": "", "casas": 3},
     # plantas daninhas na parcela (ex.: grama-seda), separadas da cana pela posição na entrelinha, cor e textura
+    "SOLO": {"nome": "Solo visível", "unidade": "%", "casas": 1, "inv": True},
     "MATO": {"nome": "Mato (plantas daninhas)", "unidade": "%", "casas": 1, "inv": True},
     # por parcela (não entram na grade)
     "FALHA": {"nome": "Falhas de plantio", "unidade": "%", "casas": 1, "parcela": True},
@@ -23,6 +24,8 @@ INDICES = {
     "FALHA_N": {"nome": "Número de falhas por 100 m de linha", "unidade": "", "casas": 1, "parcela": True, "inv": True},
     "ESTANDE": {"nome": "Estande (linha com cana por hectare)", "unidade": "m/ha", "casas": 0, "parcela": True},
     "ALT": {"nome": "Altura de plantas", "unidade": "m", "casas": 2, "parcela": True},
+    "ALT_P50": {"nome": "Altura mediana do dossel", "unidade": "m", "casas": 2, "parcela": True},
+    "ALT_CV": {"nome": "Desuniformidade da altura (CV)", "unidade": "%", "casas": 1, "parcela": True, "inv": True},
     "VOL": {"nome": "Volume do dossel (cobertura × altura)", "unidade": "m³/m²", "casas": 3, "parcela": True},
     # textura do dossel (matriz de coocorrência, GLCM), por parcela
     "TEX_CON": {"nome": "Textura: contraste", "unidade": "", "casas": 2, "parcela": True},

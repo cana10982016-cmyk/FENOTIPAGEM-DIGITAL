@@ -228,6 +228,7 @@ def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None
         mgrvi = np.nan_to_num((G * G - R * R) / (G * G + R * R))
         rgbvi = np.nan_to_num((G * G - B * R) / (G * G + B * R))
     veg = exg > thr
+    ms["SOLO"] = float(((s >= DARK) & ~veg).sum()) / n * 100
     if mato is not None:
         veg &= ~mato
         ms["MATO"] = float(mato.sum()) / n * 100
