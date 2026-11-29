@@ -58,7 +58,7 @@ def _dias(d0: str | None, d1: str | None) -> int | None:
 
 
 # variáveis em que o menor valor é o melhor resultado (falhas, doença)
-MENOR_MELHOR = {"FALHA", "SINT", *campo_mod.DOENCA}
+MENOR_MELHOR = {"FALHA", "MATO", "SINT", *campo_mod.DOENCA}
 
 
 def var_info(k: str) -> tuple[str, str, int, str]:
@@ -130,7 +130,7 @@ def vars_disponiveis(t) -> list[str]:
 
 
 def vars_padrao(disp: list[str]) -> list[str]:
-    pref = ["CC", "ALT", "VOL", "FALHA", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
+    pref = ["CC", "ALT", "VOL", "FALHA", "MATO", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
             "PUREZA", "BAGACO", "PALHA", "ENERGIA", "AR", "SEV", "NOTA", "INC"]
     return [k for k in pref if k in disp] or disp[:6]
 

@@ -7,7 +7,10 @@ Também grava o croqui em texto.
 Com --doenca, risca estrias avermelhadas nas folhas (simula estria vermelha), com severidade diferente
 por tratamento (a testemunha é a mais doente), e grava a severidade real no gabarito.
 
-Uso:  python gerar_ortomosaico.py  [pasta de saída]  [--doenca]
+Com --mato, espalha reboleiras de grama-seda (verde mais claro e textura mais fina) na entrelinha e dentro de
+algumas falhas da linha, com infestação diferente por tratamento, e grava a área real de mato no gabarito.
+
+Uso:  python gerar_ortomosaico.py  [pasta de saída]  [--doenca] [--mato]
 """
 import json
 import sys
@@ -27,12 +30,14 @@ COVER = {1: 0.45, 2: 0.52, 3: 0.60, 4: 0.68, 5: 0.56, 6: 0.74}   # cobertura mé
 FALHA = {1: 14.0, 2: 10.0, 3: 6.0, 4: 8.0, 5: 4.0, 6: 3.0}       # % de falhas na linha
 ALTURA = {1: 1.10, 2: 1.25, 3: 1.45, 4: 1.60, 5: 1.35, 6: 1.80}  # altura das plantas (m)
 SOLO_Z = 612.0                  # altitude do solo (m)
+MATO = {1: 12.0, 2: 8.0, 3: 5.0, 4: 3.0, 5: 6.0, 6: 1.5}         # % da área da parcela com grama-seda (opção --mato)
 SEVER = {1: 18.0, 2: 12.0, 3: 6.0, 4: 9.0, 5: 3.0, 6: 1.5}     # % da área de folha com estria (opção --doenca)
 
 
-def gerar(out_dir: Path, seed: int = 42, doenca: bool = False) -> dict:
+def gerar(out_dir: Path, seed: int = 42, doenca: bool = False, mato: bool = False) -> dict:
     rng = np.random.default_rng(seed)
     rdo = np.random.default_rng(seed + 1)  # sorteios da doença à parte: não mudam o resto do exemplo
+    rma = np.random.default_rng(seed + 2)  # sorteios do mato à parte
     layout = []
     for letra in "ABCD":
         trts = rng.permutation(6) + 1
@@ -74,6 +79,29 @@ def gerar(out_dir: Path, seed: int = 42, doenca: bool = False) -> dict:
             for b, (base, amp) in enumerate(((55, 10), (125, 18), (45, 8))):
                 band = img[b, y0:y1, x0:x1]
                 band[planta] = base + amp * g[planta]
+            if mato:
+                # reboleiras de grama-seda: círculos de 15 a 45 cm, na entrelinha (2/3) e sobre a linha, onde não há cana
+                alvo_m = float(np.clip(MATO[trt] * (1 + 0.15 * rma.normal()), 0, 40)) / 100 * planta.size
+                gm = np.zeros(planta.shape, bool)
+                hh, ww = planta.shape
+                while gm.sum() < alvo_m:
+                    rad = rma.uniform(0.15, 0.45) / GSD
+                    if rma.random() < 2 / 3:
+                        cx = (rma.integers(0, int(PLOT_W / ESPAC)) * ESPAC + rma.uniform(-0.2, 0.2)) / GSD  # meio da entrelinha
+                    else:
+                        cx = (rma.integers(0, int(PLOT_W / ESPAC)) * ESPAC + ESPAC / 2 + rma.uniform(-0.1, 0.1)) / GSD  # na linha
+                    cy = rma.uniform(0, hh)
+                    y_a, y_b = int(max(0, cy - rad)), int(min(hh, cy + rad + 1))
+                    x_a, x_b = int(max(0, cx - rad)), int(min(ww, cx + rad + 1))
+                    if y_b <= y_a or x_b <= x_a:
+                        continue
+                    yy2, xx2 = np.mgrid[y_a:y_b, x_a:x_b]
+                    gm[y_a:y_b, x_a:x_b] |= (yy2 - cy) ** 2 + (xx2 - cx) ** 2 <= rad * rad
+                gm &= ~planta
+                n_m = int(gm.sum())
+                for b, (base, amp) in enumerate(((112, 4), (150, 5), (72, 4))):
+                    img[b, y0:y1, x0:x1][gm] = base + amp * rma.normal(0, 1, n_m)
+                mato_real = n_m / planta.size * 100
             if doenca:
                 # estrias de 1 a 2 pixels de largura e 15 a 40 cm de comprimento, ao longo da folha (sentido da linha)
                 alvo_sev = float(np.clip(SEVER[trt] * (1 + 0.15 * rdo.normal()), 0, 60)) / 100
@@ -108,6 +136,9 @@ def gerar(out_dir: Path, seed: int = 42, doenca: bool = False) -> dict:
             verdade[code] = {"tratamento": trt, "falha_pct": round(falha_real, 1), "altura_m": round(alt, 2)}
             if doenca:
                 verdade[code]["severidade_pct"] = round(sev_real, 2)
+            if mato:
+                verdade[code]["mato_pct"] = round(mato_real, 2)
+                verdade[code]["cc_cana_pct"] = round(float(planta.mean()) * 100, 2)
 
     img = np.clip(img, 0, 255).astype("uint8")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -133,5 +164,5 @@ def gerar(out_dir: Path, seed: int = 42, doenca: bool = False) -> dict:
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out = Path(args[0]) if args else Path.cwd()
-    gerar(out, doenca="--doenca" in sys.argv)
+    gerar(out, doenca="--doenca" in sys.argv, mato="--mato" in sys.argv)
     print("Gerado em", out)

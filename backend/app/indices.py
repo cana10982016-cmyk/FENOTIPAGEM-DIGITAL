@@ -15,6 +15,8 @@ INDICES = {
     "ExR": {"nome": "Excesso de vermelho do dossel", "unidade": "", "casas": 3, "inv": True},
     "RCC": {"nome": "Fração do vermelho do dossel", "unidade": "", "casas": 4, "inv": True},
     "GRVI": {"nome": "GRVI do dossel", "unidade": "", "casas": 3},
+    # plantas daninhas na parcela (ex.: grama-seda), separadas da cana pela posição na entrelinha, cor e textura
+    "MATO": {"nome": "Mato (plantas daninhas)", "unidade": "%", "casas": 1, "inv": True},
     # por parcela (não entram na grade)
     "FALHA": {"nome": "Falhas de plantio", "unidade": "%", "casas": 1, "parcela": True},
     "ALT": {"nome": "Altura de plantas", "unidade": "m", "casas": 2, "parcela": True},
