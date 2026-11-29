@@ -575,6 +575,7 @@ tr.sep td{border-top:1px solid var(--tinta)}
 .chart .val{font-size:11px;font-weight:700;fill:#1c2430}
 .chart .eq{font-size:12px;font-style:italic;fill:#1c2430}
 .chart .axt{font-size:11.5px;fill:#1c2430}
+.chart.biplot{max-height:120mm;max-width:170mm;display:block;margin:0 auto}
 .chart.matriz{max-height:150mm;max-width:150mm;display:block;margin:0 auto}
 .chart.disp{max-height:100mm}
 table.modelos{font-size:8.5pt}

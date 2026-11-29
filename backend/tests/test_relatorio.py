@@ -108,13 +108,13 @@ def test_analises_avancadas_no_relatorio_e_no_link():
                  {"id": "h", "rotulo": "Colheita", "data": "2026-12-01", "vars": ["TCH", "ATR"], "valores": tch}]
         c.put(f"/api/ensaios/{tid}", json={"campo": campo})
         h = c.get(f"/api/ensaios/{tid}/relatorio.html", params=[("vars", "CC")]).text
-        for txt in ("Previsão de produtividade pelo drone", "Ranking dos tratamentos", "Todos os índices juntos",
+        for txt in ("Previsão de produtividade pelo drone", "Ranking dos tratamentos", "Todos os índices juntos", "Biplot tratamento",
                     "Severidade de doença estimada pelo drone", "Conclusões"):
             assert txt in h, txt
         link = c.post(f"/api/ensaios/{tid}/publico", json={"vars": ["CC"]}).json()["link"]
         anon = TestClient(app)
         d = anon.get(f"/api/p/{link['token']}/ensaio").json()
-        assert {a["k"] for a in d["publico"]["analises"]} == {"previsao", "selecao", "multivariada", "calibracao"}
+        assert {a["k"] for a in d["publico"]["analises"]} == {"previsao", "selecao", "multivariada", "biplot", "calibracao"}
         a = anon.get(f"{link['caminho']}/analises")
         assert a.status_code == 200 and "Severidade de doença estimada" in a.text and "Tabela 1." in a.text
         assert "Conclusões" not in a.text and "Ficha do ensaio" not in a.text

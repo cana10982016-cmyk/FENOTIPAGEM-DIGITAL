@@ -990,14 +990,39 @@ async function renderResults() {
     S.trial.tratamentos.map(t => `<tr><td>${esc((t.sigla || t.code) + " · " + (t.nome || ""))}</td>${all.map((a, i) => { const g = a && a.grupos.find(g => g.code === t.code); return `<td>${g ? fmt(g.media, IDX[KS[i]].d) + ((a.P < alpha || a.teste === "dunnett") && g.letras ? " " + g.letras : "") : "–"}</td>`; }).join("")}</tr>`).join("") +
     `<tr class="stat"><td>P (F)</td>${all.map(a => `<td>${a && a.P != null ? (a.P < 1e-4 ? "<0,0001" : fmt(a.P, 4)) : "–"}</td>`).join("")}</tr><tr class="stat"><td>CV %</td>${all.map(a => `<td>${a && a.CV != null ? fmt(a.CV, 2) : "–"}</td>`).join("")}</tr></tbody></table></div>`;
   if (KS.length >= 2) h += `<h3>Todos os índices juntos</h3><div class="card" id="mvBox"></div>`;
+  if (KS.length >= 2 && S.trial.tratamentos.length >= 3) h += `<h3>Biplot tratamento × variável</h3><div class="card" id="bpBox"></div>`;
   if (done.length && avs.length) h += `<h3>Correlação drone × campo</h3><div class="card" id="corrBox"></div>`;
   if (done.length && avs.length) h += `<h3>Calibração: estimar a nota de campo pelo drone</h3><div class="card" id="calBox"></div>`;
   if (done.length && avs.length) h += `<h3>Previsão de TCH pelo drone</h3><div class="card" id="prevBox"></div>`;
   if (KS.length && S.trial.tratamentos.length >= 3) h += `<h3>Herdabilidade e índice de seleção</h3><div class="card" id="selBox"></div>`;
   body.innerHTML = h;
   if (KS.length >= 2) renderMV(fid, cmp, KS, alpha);
+  if (KS.length >= 2 && S.trial.tratamentos.length >= 3) renderBiplot(fid, cmp, KS, avs);
   if (done.length && avs.length) { renderCorr(done, avs); renderCal(done, avs); renderPrev(done, avs, alpha); }
   if (KS.length && S.trial.tratamentos.length >= 3) renderSel(fid, cmp, KS, avs);
+}
+/* biplot tratamento × variável: componentes principais das médias (Gabriel, 1971) */
+const BP_PADRAO = ["CC", "ALT", "ALT_CV", "VOL", "ExGveg", "NDVI", "NDRE", "FALHA", "MATO", "SINT"];
+async function renderBiplot(fid, cmp, KS, avs) {
+  const box = $("bpBox"); if (!box) return;
+  const avT = cmp ? null : avs.find(a => avVars(a).includes("TCH"));
+  let vs = cmp ? KS : BP_PADRAO.filter(k => KS.includes(k)); if (vs.length < 2) vs = KS.slice(0, 8);
+  if (avT) vs = vs.concat(["TCH", "ATR", "TAH"].filter(k => avVars(avT).includes(k)));
+  const q = (cmp ? "aval=" + encodeURIComponent(fid.slice(2)) : "voo=" + fid + (avT ? "&aval=" + encodeURIComponent(avT.id) : "")) + vs.map(k => "&vars=" + encodeURIComponent(k)).join("");
+  let r; try { r = await API.get(`/api/ensaios/${S.trial.id}/biplot?${q}`); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (r.erro) { box.innerHTML = `<p class="hint">${esc(r.erro)}</p>`; return; }
+  const W = 720, H = 470, L = 50, R = W - 20, T = 16, B = H - 44, cx = (L + R) / 2, cy = (T + B) / 2;
+  const m = Math.max(1e-9, ...r.trts.flatMap(t => [Math.abs(t.x), Math.abs(t.y)]), ...r.vars.flatMap(v => [Math.abs(v.x), Math.abs(v.y)])) * 1.2;
+  const sc = Math.min((R - L) / 2, (B - T) / 2) / m, X = v => cx + v * sc, Y = v => cy - v * sc;
+  const tc = {}; S.trial.tratamentos.forEach((t, i) => tc[t.code] = PAL[i % PAL.length]);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biplot"><defs><marker id="bpS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>`;
+  s += `<rect x="${cx - m * sc}" y="${cy - m * sc}" width="${2 * m * sc}" height="${2 * m * sc}" fill="none" stroke="var(--line)"/><line class="gl" x1="${cx - m * sc}" x2="${cx + m * sc}" y1="${cy}" y2="${cy}"/><line class="gl" x1="${cx}" x2="${cx}" y1="${cy - m * sc}" y2="${cy + m * sc}"/>`;
+  const labs = r.vars.map(v => { s += `<line x1="${cx}" y1="${cy}" x2="${X(v.x)}" y2="${Y(v.y)}" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#bpS)"><title>${esc(IDX[v.k] ? IDX[v.k].l : v.k)}</title></line>`; return { x: X(v.x) + (v.x >= 0 ? 5 : -5), y: Y(v.y) + 4, d: v.x >= 0, t: v.k }; });
+  [true, false].forEach(d => { const g = labs.filter(l => l.d === d).sort((a, b) => a.y - b.y); for (let i = 1; i < g.length; i++) if (Math.abs(g[i].x - g[i - 1].x) < 120 && g[i].y - g[i - 1].y < 14) g[i].y = g[i - 1].y + 14; });
+  labs.forEach(l => s += `<text class="ax" x="${l.x}" y="${l.y}" text-anchor="${l.d ? "start" : "end"}">${esc(l.t)}</text>`);
+  r.trts.forEach(t => { s += `<circle cx="${X(t.x)}" cy="${Y(t.y)}" r="6" fill="${tc[t.code] || "var(--green)"}" stroke="#fff" stroke-width="1.2"><title>${esc((t.sigla || t.code) + " · " + (t.nome || ""))}</title></circle><text x="${X(t.x) + 9}" y="${Y(t.y) + 4}" font-weight="600">${esc(t.sigla || t.code)}</text>`; });
+  s += `<text class="ax" x="${cx}" y="${H - 12}" text-anchor="middle">Componente 1 (${fmt(r.explicada[0], 1)}% da variação)</text><text class="ax" x="14" y="${cy}" text-anchor="middle" transform="rotate(-90 14 ${cy})">Componente 2 (${fmt(r.explicada[1] || 0, 1)}% da variação)</text></svg>`;
+  box.innerHTML = `<p class="hint" style="margin-top:0">Todos os tratamentos e as medidas num só gráfico${avT ? ` (voo + ${esc(avT.rotulo || "avaliação de campo")})` : ""}. Tratamento perto da ponta de uma seta tem média alta naquela medida; setas na mesma direção andam juntas; setas opostas se opõem. Os dois eixos explicam ${fmt(r.explicada[0] + (r.explicada[1] || 0), 1)}% da variação entre os tratamentos.</p>${s}${r.aviso ? `<p class="hint">${esc(r.aviso)}</p>` : ""}<p class="hint" style="font-size:12px">${r.vars.map(v => esc(v.k + ": " + (IDX[v.k] ? IDX[v.k].l : v.k))).join("; ")}. Gabriel (1971), Biometrika.</p>`;
 }
 /* previsão de TCH: linear × Random Forest, validação deixando um bloco de fora (Khuimphukhieo et al., 2025; Sumesh et al., 2021) */
 const PREV = { fx: null, fy: null, alvo: "TCH", vars: null, ap: "" }, prevCache = {};
@@ -1417,7 +1442,7 @@ async function abrirPublico() {
   const av = (t.publico && t.publico.analises) || [];
   $("pubAv").href = `/p/${encodeURIComponent(PUB)}/analises`; $("pubAv").hidden = !av.length;
   if (av.length) {
-    const curto = { falhas: "falhas", previsao: "TCH previsto", selecao: "ranking", multivariada: "índices juntos", calibracao: "doença estimada" };
+    const curto = { falhas: "falhas", biplot: "biplot", previsao: "TCH previsto", selecao: "ranking", multivariada: "índices juntos", calibracao: "doença estimada" };
     $("pubAv").textContent = "Análises: " + av.map(a => curto[a.k] || a.nome).join(", ");
   }
   if (t.publico && t.publico.teste) $("rTest").value = t.publico.teste;

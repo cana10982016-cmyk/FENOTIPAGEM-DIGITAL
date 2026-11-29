@@ -26,6 +26,7 @@ NOMES = {
     "previsao": "Previsão de produtividade (TCH) pelo drone",
     "selecao": "Ranking dos tratamentos (índice de seleção)",
     "multivariada": "Todos os índices juntos (Mahalanobis)",
+    "biplot": "Biplot tratamento × variável",
     "calibracao": "Severidade de doença estimada pelo drone",
 }
 
@@ -82,6 +83,21 @@ def calcular(t, alpha: float = 0.05) -> dict:
         except Exception:  # noqa: BLE001 — análise opcional: se falhar, só não aparece
             pass
 
+    # biplot: mesmas medidas do ranking (drone do último voo + produção de campo)
+    try:
+        from . import biplot
+        vb = list(dv) + ([k for k in PREF_CAMPO if _tem(av_tch, k)] if av_tch else [])
+        vb_vals = {pid: dict(v) for pid, v in ult["vals"].items()}
+        if av_tch:
+            for pid, v in av_tch["vals"].items():
+                vb_vals.setdefault(pid, {}).update(v)
+        if len(vb) >= 2:
+            r = biplot.analisar(plots, vb_vals, trts, vb)
+            if ok(r) and r.get("trts"):
+                out["biplot"] = {"res": r, "fontes": ult["rotulo"] + (f" + {av_tch['rotulo']}" if av_tch else "")}
+    except Exception:  # noqa: BLE001
+        pass
+
     # previsão de TCH: modelo ajustado no último voo com o TCH colhido
     if av_tch and dv:
         try:
@@ -130,7 +146,7 @@ def disponiveis(t) -> list[dict]:
         r = calcular(t)
     except Exception:  # noqa: BLE001
         return []
-    return [{"k": k, "nome": NOMES[k]} for k in ("falhas", "previsao", "selecao", "multivariada", "calibracao") if k in r]
+    return [{"k": k, "nome": NOMES[k]} for k in ("falhas", "previsao", "selecao", "multivariada", "biplot", "calibracao") if k in r]
 
 
 # ---------------------------------------------------------------- HTML (estilo do laudo)
@@ -299,6 +315,23 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
                  + f'Referência: {e(r.get("referencia") or "")}.</p>')
         n_tab += 1
         out.append(corpo)
+
+    if "biplot" in calc:
+        from . import biplot
+        from .relatorio import CORES
+        r, fx = calc["biplot"]["res"], calc["biplot"]["fontes"]
+        ex = r.get("explicada") or [0, 0]
+        idx = {str(x.get("code")): i for i, x in enumerate(trts)}
+        cores = [CORES[idx.get(t["code"], 0) % len(CORES)] for t in r["trts"]]
+        g = biplot.svg(r, lambda k: k, lambda t: (by.get(t["code"]) or {}).get("sigla") or "T" + t["code"], cores)
+        txt = (f"O biplot resume num só gráfico como os tratamentos se comportam em todas as medidas ({e(fx)}). Os dois eixos "
+               f"juntos explicam {num(sum(ex[:2]), 1)}% da variação entre as médias dos tratamentos. Tratamento perto da ponta de uma seta "
+               "tem média alta naquela medida; setas na mesma direção são medidas que andam juntas; setas opostas, medidas que se opõem.")
+        out.append(f"<h2>Biplot tratamento × variável</h2><p>{txt}</p>"
+                   f'<p class="cap"><b>Figura {n_fig}.</b> Biplot das médias dos tratamentos (variáveis padronizadas, componentes principais).</p>{g}'
+                   f'<p class="nota">{e("; ".join(v["k"] + ": " + var_info(v["k"])[0] for v in r["vars"]))}. {e(r.get("aviso") or "")} '
+                   f'Referência: {e(r.get("referencia") or "")}.</p>')
+        n_fig += 1
 
     if "calibracao" in calc:
         r, fx = calc["calibracao"]["res"], calc["calibracao"]["fontes"]

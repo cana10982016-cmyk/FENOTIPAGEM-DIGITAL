@@ -946,6 +946,23 @@ def trial_multivariate(tid: int, voo: int | None = None, aval: str | None = None
     return multivariada.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], vars, alpha)
 
 
+@app.get("/api/ensaios/{tid}/biplot")
+def trial_biplot(tid: int, voo: int | None = None, aval: str | None = None, vars: list[str] | None = Query(None),
+                 _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Biplot tratamento × variável (componentes principais das médias dos tratamentos)."""
+    from . import biplot
+    t = get_trial(s, tid)
+    if voo is None and not aval:
+        raise HTTPException(400, "Informe o voo ou a avaliação.")
+    vals: dict = {}
+    for src in ([f"v{voo}"] if voo is not None else []) + ([f"c{aval}"] if aval else []):
+        for pid, v in _source_values(s, t, src)[1].items():
+            vals.setdefault(pid, {}).update(v)
+    if not vars:
+        vars = sorted({k for v in vals.values() for k, x in v.items() if isinstance(x, (int, float))})
+    return stats._clean(biplot.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], vars))
+
+
 @app.get("/api/ensaios/{tid}/previsao")
 def trial_prediction(tid: int, voo: int, aval: str, alvo: str = "TCH", vars: list[str] | None = Query(None), aplicar: int | None = None,
                      alpha: float = Query(0.05, gt=0, lt=1), _: User = Depends(current_user), s: Session = Depends(get_session)):
