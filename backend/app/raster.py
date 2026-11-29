@@ -350,8 +350,15 @@ def plot_height(dsm, geom_wgs_or_src, src_crs) -> dict | None:
 # ---------------------------------------------------------------- cálculo do voo
 
 def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, bandas: dict | None = None,
-                   dsm_path: str | Path | None = None, ajustes: dict | None = None) -> dict:
-    """Calcula os índices de cada parcela e de cada célula da grade, as falhas e a altura."""
+                   dsm_path: str | Path | None = None, ajustes: dict | None = None, dtm_path: str | Path | None = None,
+                   info: dict | None = None) -> dict:
+    """Calcula os índices de cada parcela e de cada célula da grade, as falhas e a altura.
+
+    Altura (ver altura.py): com `dtm_path` (DSM do voo de solo exposto), altura = DSM − DTM; sem ele, DSM − solo
+    estimado no próprio voo; com ajustes["alt_metodo"] == "parcela", p95 − p5 dentro da parcela. `info` recebe
+    como a base da altura foi obtida.
+    """
+    from . import altura
     gx, gy = int(croqui.get("gx", 1) or 1), int(croqui.get("gy", 1) or 1)
     kind = croqui.get("kind", "lonlat")
     aj = ajustes or {}
@@ -360,6 +367,23 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
     b = _bands(bandas)
     results: dict = {}
     dsm = rasterio.open(dsm_path) if dsm_path and Path(dsm_path).exists() else None
+    dtm = rasterio.open(dtm_path) if dsm is not None and dtm_path and Path(dtm_path).exists() else None
+    base = None
+    if dsm is not None and aj.get("alt_metodo") != "parcela":
+        try:
+            base = altura.modelo_base(dsm, croqui, dtm, alinhar=aj.get("alt_alinhar", True) is not False)
+        except Exception as e:  # noqa: BLE001 - sem base, cai no método dentro da parcela
+            base = {"tipo": "erro", "msg": str(e)}
+        if base and base.get("tipo") == "erro" and dtm is not None:
+            dtm.close()
+            dtm = None
+            base = altura.modelo_base(dsm, croqui, None)
+    if info is not None and dsm is not None:
+        info.clear()
+        info["tipo"] = (base or {}).get("tipo") if base and base.get("tipo") in ("dtm", "estimado") else "parcela"
+        for k in ("frac_solo", "desnivel_m", "pontos"):
+            if base and base.get(k) is not None:
+                info[k] = round(float(base[k]), 3)
     try:
         with rasterio.open(path) as src:
             _check_bands(src, b)
@@ -409,14 +433,19 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
                     if gres:
                         tot.update(gres)
                 if dsm is not None:
-                    h = plot_height(dsm, pgeom, src.crs)
+                    h = altura.altura_parcela(dsm, pgeom, src.crs, base, dtm)
                     if h:
                         tot.update(h)
+                        if tot.get("CC") is not None:
+                            # volume do dossel (m³ de planta por m² de parcela): cobertura × altura (Sumesh et al., 2021)
+                            tot["VOL"] = tot["CC"] / 100 * h["ALT"]
                 tot["cells"] = [c if c.get("n") else None for c in cells]
                 results[p.id] = tot
     finally:
         if dsm is not None:
             dsm.close()
+        if dtm is not None:
+            dtm.close()
     return results
 
 

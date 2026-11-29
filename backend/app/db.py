@@ -82,6 +82,8 @@ class Flight(Base):
     # modelo digital de superfície (altura de plantas), opcional
     dsm_arquivo: Mapped[str] = mapped_column(String(300), default="")
     dsm_caminho: Mapped[str] = mapped_column(String(500), default="")
+    # como a altura foi calculada no último processamento: {tipo: dtm|estimado|parcela, frac_solo, desnivel_m}
+    altura_info: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # montagem do ortomosaico a partir das fotos (OpenDroneMap): fotos -> montando -> preparando
     odm_uuid: Mapped[str] = mapped_column(String(64), default="")
     odm_fotos: Mapped[int] = mapped_column(Integer, default=0)
