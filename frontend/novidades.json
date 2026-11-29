@@ -2,6 +2,46 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-11-29-correcao-espacial",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Correção espacial (experimental)",
+      "texto": "Tira do resultado as manchas de solo e os gradientes do campo e mostra as médias e letras antes e depois. Quando o campo não tem tendência, avisa para ficar com a análise normal.",
+      "onde": "Resultados › Correção espacial"
+    },
+    {
+      "id": "2026-11-29-biplot-indices-rgb",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Biplot e novos índices de cor",
+      "texto": "Um gráfico mostra juntos os tratamentos e as variáveis (biplot), também no laudo. Novos índices da câmera comum: TGI, NGBDI e a cor da folha em CIELab (L*, a*, b*).",
+      "onde": "Resultados e mapa"
+    },
+    {
+      "id": "2026-11-29-uniformidade",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Uniformidade da parcela",
+      "texto": "Com o modelo 3D do voo: altura mediana e o quanto a altura varia dentro da parcela (CV). Em qualquer voo: a % de solo exposto.",
+      "onde": "Mapa e Resultados"
+    },
+    {
+      "id": "2026-11-29-graus-dia-pdf",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Graus-dia e laudo em PDF",
+      "texto": "Os gráficos de evolução usam os graus-dia acumulados da ficha de clima como eixo de tempo. O laudo agora sai direto em PDF, também no link do cliente.",
+      "onde": "Resultados, Relatórios › PDF e link do cliente"
+    },
+    {
+      "id": "2026-11-29-mato-falhas",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Mato, falhas por hectare e estande",
+      "texto": "O drone marca o mato (como a grama-seda) e o tira da cobertura e das falhas. As falhas saem em metros por hectare, com número de falhas, estande e classes de Stolf, e um aviso quando a imagem é grossa demais para ver falhas pequenas.",
+      "onde": "Mapa e Resultados › Falhas"
+    },
+    {
       "id": "2026-11-29-siglas",
       "data": "2026-11-29",
       "tipo": "novidade",
