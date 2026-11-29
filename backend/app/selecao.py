@@ -34,6 +34,27 @@ def _num(x):
     return x if math.isfinite(x) else None
 
 
+def _pesos_smith(P: np.ndarray, G: np.ndarray, a: np.ndarray, gl_trat: int) -> tuple[np.ndarray, bool]:
+    """Pesos b = P⁻¹·G·a de Smith-Hazel, com uma checagem de bom senso.
+
+    Com poucos tratamentos (gl de tratamento ≤ nº de medidas), P fica quase singular e G pode sair com autovalores
+    negativos: os pesos explodem e trocam de sinal (ex.: falha passa a ser premiada). Nesses casos usa o índice
+    sem as covariâncias, b_j = a_j·σ²g_j / σ²p_j (cada medida pesa pelo peso dado × herdabilidade), que nunca
+    inverte o sentido de uma medida. Devolve (b, usou_o_completo).
+    """
+    p = len(a)
+    dP = np.diag(P)
+    diag = np.where(dP > 0, a * np.clip(np.diag(G), 0, None) / np.where(dP > 0, dP, 1), 0.0)
+    if p == 1:
+        return diag, True
+    if gl_trat <= p or np.linalg.eigvalsh(G).min() <= 0 or np.linalg.cond(P) > 1e8:
+        return diag, False
+    b = np.linalg.solve(P, G @ a)
+    if np.any((a != 0) & (np.sign(b) != np.sign(a))):
+        return diag, False
+    return b, True
+
+
 def analisar(plots, results: dict, trts: list, variaveis: list[str], pesos: dict | None = None, metodo: str = "smith",
              n_sel: int = 3, alvo: str | None = None) -> dict:
     out: dict = {"variaveis": [], "parametros": [], "ranking": [], "erro": None, "metodo": metodo, "avisos": [],
@@ -135,7 +156,13 @@ def analisar(plots, results: dict, trts: list, variaveis: list[str], pesos: dict
             out["avisos"].append("Sem variação entre tratamentos além do acaso (σ²g = 0) em " + ", ".join(semvar) +
                                  ": essas medidas não ajudam a separar os tratamentos e ficaram com peso zero no índice.")
         a = np.where(dg > 0, w / np.where(dg > 0, dg, 1), 0.0)
-        b = np.linalg.pinv(P) @ G @ a
+        b, completo = _pesos_smith(P, G, a, k - 1)
+        out["smith_completo"] = completo
+        if not completo:
+            out["avisos"].append(
+                f"Com {k} tratamentos e {len(vs)} medidas, as correlações entre as medidas não dão para estimar com segurança "
+                "(o índice completo trocava o sinal de alguma medida, por exemplo premiando mais falha). O índice usou cada "
+                "medida pelo seu peso e herdabilidade, sem as correlações entre elas.")
         score = (M - media) @ b
         sI = float(math.sqrt(max(b @ P @ b, 0)))
         out["coef_indice"] = {v: float(b[j]) for j, v in enumerate(vs)}
