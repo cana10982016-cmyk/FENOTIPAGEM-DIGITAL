@@ -996,6 +996,7 @@ async function renderResults() {
     `<tr class="stat"><td>P (F)</td>${all.map(a => `<td>${a && a.P != null ? (a.P < 1e-4 ? "<0,0001" : fmt(a.P, 4)) : "–"}</td>`).join("")}</tr><tr class="stat"><td>CV %</td>${all.map(a => `<td>${a && a.CV != null ? fmt(a.CV, 2) : "–"}</td>`).join("")}</tr></tbody></table></div>`;
   if (KS.length >= 2) h += `<h3>Todos os índices juntos</h3><div class="card" id="mvBox"></div>`;
   if (KS.length >= 2 && S.trial.tratamentos.length >= 3) h += `<h3>Biplot tratamento × variável</h3><div class="card" id="bpBox"></div>`;
+  h += `<h3>Correção espacial <span class="pill warn" style="font-size:11px;vertical-align:middle">experimental</span></h3><div class="card" id="espBox"><p class="hint" style="margin-top:0">Separa do erro as manchas de solo e os gradientes do campo (linha × coluna do croqui) e recalcula as médias de ${esc(ix.l)}, no estilo do SpATS. Use junto com a análise normal.</p><div class="btns"><button class="btn" type="button" id="espBtn">Calcular a correção espacial</button></div></div>`;
   if (done.length && avs.length) h += `<h3>Correlação drone × campo</h3><div class="card" id="corrBox"></div>`;
   if (done.length && avs.length) h += `<h3>Calibração: estimar a nota de campo pelo drone</h3><div class="card" id="calBox"></div>`;
   if (done.length && avs.length) h += `<h3>Previsão de TCH pelo drone</h3><div class="card" id="prevBox"></div>`;
@@ -1003,8 +1004,28 @@ async function renderResults() {
   body.innerHTML = h;
   if (KS.length >= 2) renderMV(fid, cmp, KS, alpha);
   if (KS.length >= 2 && S.trial.tratamentos.length >= 3) renderBiplot(fid, cmp, KS, avs);
+  $("espBtn").onclick = () => renderEsp(cmp ? "c" + fid.slice(2) : "v" + fid, k, alpha);
   if (done.length && avs.length) { renderCorr(done, avs); renderCal(done, avs); renderPrev(done, avs, alpha); }
   if (KS.length && S.trial.tratamentos.length >= 3) renderSel(fid, cmp, KS, avs);
+}
+/* correção espacial experimental: P-splines na linha × coluna do croqui (tipo SpATS) */
+async function renderEsp(fonte, k, alpha) {
+  const box = $("espBox"); if (!box) return; const ix = IDX[k] || { l: k, d: 2, u: "" }, d = ix.d;
+  box.innerHTML = '<p class="hint">Calculando…</p>';
+  let r; try { r = await API.get(`/api/ensaios/${S.trial.id}/espacial?fonte=${encodeURIComponent(fonte)}&indice=${encodeURIComponent(k)}&alpha=${alpha}&teste=${curTest()}`); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (r.erro) { box.innerHTML = `<p class="hint">${esc(r.erro)}</p>`; return; }
+  const T = r.tendencia, nr = Math.max(...T.map(t => t.r)) + 1, nc = Math.max(...T.map(t => t.c)) + 1, mx = Math.max(1e-9, ...T.map(t => Math.abs(t.valor)));
+  const cw = Math.min(64, 560 / nc), ch = Math.min(44, cw * .75), W = nc * cw + 2, H = nr * ch + 2;
+  const cor = v => { const f = Math.min(1, Math.abs(v) / mx); return v >= 0 ? `rgba(29,138,58,${.12 + .7 * f})` : `rgba(212,86,58,${.12 + .7 * f})`; };
+  let sv = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="Tendência espacial">`;
+  T.forEach(t => sv += `<rect x="${1 + t.c * cw}" y="${1 + t.r * ch}" width="${cw - 2}" height="${ch - 2}" rx="3" fill="${cor(t.valor)}"><title>${esc(t.id)}: ${fmt(t.valor, d)}</title></rect><text x="${1 + t.c * cw + cw / 2}" y="${1 + t.r * ch + ch / 2 + 4}" text-anchor="middle" font-size="11">${(t.valor > 0 ? "+" : "") + fmt(t.valor, d)}</text>`);
+  sv += "</svg>";
+  const rows = r.tratamentos.slice().sort((a, b) => FAMILIA_INV(k) ? a.media_aj - b.media_aj : b.media_aj - a.media_aj).map(t => `<tr><td>${esc((t.sigla || t.code) + " · " + (t.nome || ""))}${t.ctrl ? " <span class='pill'>controle</span>" : ""}</td><td>${fmt(t.media, d)} <b>${t.letras || ""}</b></td><td>${fmt(t.media_aj, d)} <b>${r.significativo_aj ? t.letras_aj || "" : ""}</b></td><td>${(t.media_aj - t.media > 0 ? "+" : "") + fmt(t.media_aj - t.media, d)}</td></tr>`).join("");
+  box.innerHTML = `<p style="margin-top:0"><b>${esc(r.conclusao)}</b></p>
+    <p class="hint">Variância do erro: ${fmt(r.var_residual_anova, d + 1)} na análise normal e ${fmt(r.var_residual, d + 1)} com a correção (eficiência ${fmt(r.eficiencia, 2)}). CV ${fmt(r.CV, 1)}% → ${fmt(r.CV_aj, 1)}%. P (F) ${r.P != null ? (r.P < 1e-4 ? "<0,0001" : fmt(r.P, 4)) : "–"} → ${r.P_aj != null ? (r.P_aj < 1e-4 ? "<0,0001" : fmt(r.P_aj, 4)) : "–"}.</p>
+    <div class="tw"><table class="res"><thead><tr><th>Tratamento</th><th>Média normal</th><th>Média corrigida</th><th>Diferença</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h4 style="margin:14px 0 6px">Tendência do campo em cada parcela (${esc(ix.u || "")}), como no croqui</h4><p class="hint" style="margin-top:0">Verde: o local favoreceu a parcela; vermelho: prejudicou. A correção tira esse efeito antes de comparar os tratamentos.</p>${sv}
+    <p class="hint" style="font-size:12px">${esc(r.aviso)} ${r.referencias.map(esc).join("; ")}.</p>`;
 }
 /* biplot tratamento × variável: componentes principais das médias (Gabriel, 1971) */
 const BP_PADRAO = ["CC", "ALT", "ALT_CV", "VOL", "ExGveg", "NDVI", "NDRE", "FALHA", "MATO", "SINT"];
