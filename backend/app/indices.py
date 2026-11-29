@@ -10,6 +10,12 @@ INDICES = {
     "MGRVI": {"nome": "MGRVI", "unidade": "", "casas": 3},
     "RGBVI": {"nome": "RGBVI", "unidade": "", "casas": 3},
     "ExGveg": {"nome": "ExG da planta", "unidade": "", "casas": 3},
+    "TGI": {"nome": "TGI", "unidade": "", "casas": 3},
+    "NGBDI": {"nome": "NGBDI", "unidade": "", "casas": 3},
+    # cor da planta no espaço CIELab (só pixels de planta)
+    "LAB_L": {"nome": "Claridade da planta (L*)", "unidade": "", "casas": 1},
+    "LAB_A": {"nome": "Verde da planta (a*)", "unidade": "", "casas": 2, "inv": True},
+    "LAB_B": {"nome": "Amarelo da planta (b*)", "unidade": "", "casas": 2},
     # sintomas de doença (estria vermelha, ferrugem...): cor do dossel, sem o solo entre as linhas
     "SINT": {"nome": "Sintoma avermelhado no dossel", "unidade": "%", "casas": 2, "inv": True},
     "ExR": {"nome": "Excesso de vermelho do dossel", "unidade": "", "casas": 3, "inv": True},
@@ -42,6 +48,9 @@ PIXEL_INDICES = [k for k, v in INDICES.items() if not v.get("parcela")]
 
 # índices calculados só nos pixels do dossel (planta verde + sintoma): média ponderada pelo nº desses pixels
 DOSSEL = ["SINT", "ExR", "RCC", "GRVI"]
+
+# índices médios só dos pixels de planta: média ponderada pelo nº desses pixels (n × CC)
+PLANTA = ["ExGveg", "LAB_L", "LAB_A", "LAB_B"]
 
 # bandas padrão: vermelho, verde, azul nas bandas 1, 2 e 3; sem RedEdge e NIR
 BANDAS_PADRAO = {"r": 1, "g": 2, "b": 3, "re": 0, "nir": 0}
