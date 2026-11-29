@@ -364,7 +364,7 @@ function renderFlights() {
       if (a === "bnd") { ex.querySelector(".bnd").hidden = !ex.querySelector(".bnd").hidden; return; }
       if (!ENVIO) { toast("Faça isso pelo computador do servidor."); return; }
       try {
-        if (a === "dsm") { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".tif,.tiff"; inp.onchange = async () => { if (!inp.files[0]) return; const fd = new FormData(); fd.append("arquivo", inp.files[0]); toast("Enviando o DSM…"); try { await API.upload("/api/voos/" + f.id + "/dsm", fd); toast("DSM recebido. Processe os índices de novo para calcular a altura."); await refreshTrial(); renderFlights(); } catch (er) { toast(er.message); } }; inp.click(); }
+        if (a === "dsm") { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".tif,.tiff"; inp.onchange = async () => { if (!inp.files[0]) return; const fd = new FormData(); fd.append("arquivo", inp.files[0]); toast("Enviando o DSM…"); try { await API.upload("/api/voos/" + f.id + "/dsm", fd); toast("DSM recebido. Com o croqui pronto, a altura das plantas é calculada sozinha em instantes."); await refreshTrial(); renderFlights(); } catch (er) { toast(er.message); } }; inp.click(); }
         if (a === "rmdsm") { await API.del("/api/voos/" + f.id + "/dsm"); await refreshTrial(); renderFlights(); }
         if (a === "bndok") { const bandas = {}; ex.querySelectorAll("[data-b]").forEach(i => bandas[i.dataset.b] = +i.value || 0); await API.put("/api/voos/" + f.id, { bandas }); toast("Bandas salvas. A imagem será preparada de novo."); await refreshTrial(); renderFlights(); pollIfBusy(); }
       } catch (er) { toast(er.message); }

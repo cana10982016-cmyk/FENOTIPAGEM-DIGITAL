@@ -26,7 +26,7 @@ spec = importlib.util.spec_from_file_location("gerar", ROOT / "exemplos" / "gera
 gerar = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gerar)
 EX = Path(tempfile.mkdtemp(prefix="odm-exemplo-"))
-gerar.gerar(EX)
+INFO = gerar.gerar(EX)
 
 fake = FastAPI()
 TASKS: dict = {}
@@ -107,7 +107,13 @@ def test_montagem_pelas_fotos(client):
     import app.main as M
     M._ODM_CACHE["t"] = 0
     assert client.get("/api/saude").json()["odm"] is True
-    tid = client.post("/api/ensaios", json={"nome": "ODM"}).json()["id"]
+    from rasterio.warp import transform as warp_transform
+    xs, ys = zip(*INFO["cantos_utm"])
+    lon, lat = warp_transform(INFO["crs"], "EPSG:4326", list(xs), list(ys))
+    cro = {"kind": "lonlat", "corners": [[a, b] for a, b in zip(lon, lat)], "rows": 4, "cols": 6, "margin": 15,
+           "gx": 2, "gy": 3, "cells": INFO["layout"]}
+    trts = [{"code": str(i), "sigla": f"T{i}", "nome": "", "ctrl": i == 1} for i in range(1, 7)]
+    tid = client.post("/api/ensaios", json={"nome": "ODM", "tratamentos": trts, "croqui": cro}).json()["id"]
     f = client.post(f"/api/ensaios/{tid}/fotos", json={"rotulo": "60 DAP", "data_voo": "2026-10-01", "qualidade": "completo"}).json()
     assert f["status"] == "fotos"
     sd = client.get("/api/saude").json()  # fotos chegando: a atualização automática espera
@@ -127,8 +133,12 @@ def test_montagem_pelas_fotos(client):
             break
     t = next(iter(TASKS.values()))
     assert t["committed"] and len(t["imgs"]) == 26 and '"dsm"' in t["options"]
-    assert v["status"] == "pronto", v["erro"]
+    # com o croqui pronto, o voo montado já sai processado, com a altura das plantas pelo DSM
+    assert v["status"] == "processado", v["erro"]
     assert v["georref"] and v["dsm_arquivo"] and v["previa_w"] > 0
+    r = client.get(f"/api/voos/{f['id']}").json()
+    alts = [p["ALT"] for p in (r.get("resultados") or {}).values() if isinstance(p, dict) and "ALT" in p]
+    assert len(alts) == 24 and all(a > 0 for a in alts)
     assert not odm.fotos_dir(f["id"]).exists()  # fotos apagadas depois de montar
 
 

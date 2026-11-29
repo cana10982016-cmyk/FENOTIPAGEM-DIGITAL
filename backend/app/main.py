@@ -488,6 +488,25 @@ def _prepare(fid: int) -> None:
             log.exception("falha ao preparar voo %s", fid)
             f.status, f.erro = "erro", f"Não consegui ler a imagem: {e}"
         s.commit()
+        pronto, tid = f.status == "pronto", f.ensaio_id
+    if pronto:
+        _auto_process(tid, fid)
+
+
+def _croqui_ok(t: Trial) -> bool:
+    if not croqui_ready(t.croqui or {}):
+        return False
+    plots = plots_of(t.croqui, t.tratamentos or [])
+    return bool(plots) and all(p.trt for p in plots)
+
+
+def _auto_process(tid: int, fid: int) -> None:
+    """Voo novo (ou DSM novo) num ensaio com croqui pronto: calcula os índices e a altura sem esperar o botão Processar."""
+    with SessionLocal() as s:
+        t = s.get(Trial, tid)
+        if not t or not _croqui_ok(t):
+            return
+    _process(tid, [fid])
 
 
 @app.post("/api/ensaios/{tid}/voos", status_code=201)
@@ -622,7 +641,7 @@ def read_flight(fid: int, _: User = Depends(current_user), s: Session = Depends(
 
 
 @app.post("/api/voos/{fid}/dsm")
-def upload_dsm(fid: int, arquivo: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
+def upload_dsm(fid: int, bg: BackgroundTasks, arquivo: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Modelo digital de superfície (DSM) do mesmo voo, para a altura de plantas."""
     if not config.PERMITIR_ENVIO:
         raise HTTPException(409, "Este endereço é só para consulta. Envie os arquivos pelo computador do servidor.")
@@ -644,6 +663,8 @@ def upload_dsm(fid: int, arquivo: UploadFile = File(...), _: User = Depends(curr
         Path(f.dsm_caminho + ORIG).unlink(missing_ok=True)
     f.dsm_arquivo, f.dsm_caminho = name, str(dest)
     s.commit()
+    if f.status in ("pronto", "processado") and f.previa:
+        bg.add_task(_auto_process, f.ensaio_id, f.id)  # recalcula com a altura
     return flight_out(f)
 
 
