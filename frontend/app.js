@@ -141,7 +141,8 @@ const IDX = {
   TEX_HOM: { l: "Textura: homogeneidade", u: "", d: 3, desc: "Homogeneidade da GLCM do dossel: folha lisa e uniforme dá valor alto; manchas e estrias baixam. Haralick et al. (1973)." },
   TEX_ENT: { l: "Textura: entropia", u: "bits", d: 2, desc: "Entropia da GLCM do dossel: quanto mais variada a textura da folhagem, maior. Haralick et al. (1973)." },
   FALHA: { l: "Falhas de plantio", u: "%", d: 1, inv: true, desc: "Porcentagem do comprimento das linhas sem planta em trechos de 0,5 m ou mais (critério de Stolf). Quanto menor, melhor." },
-  ALT: { l: "Altura de plantas", u: "m", d: 2, desc: "Altura do dossel pelo modelo 3D (DSM): percentil 95 menos percentil 5 da altitude dentro da parcela. Envie o DSM junto com o voo." },
+  ALT: { l: "Altura de plantas", u: "m", d: 2, desc: "Altura do dossel pelo modelo 3D (DSM) menos o terreno: o DSM do voo de solo exposto, quando marcado (Martello et al., 2025), ou o solo estimado nos carreadores e entrelinhas do próprio voo. Percentil 95 dentro da parcela." },
+  VOL: { l: "Volume do dossel", u: "m³/m²", d: 3, desc: "Cobertura × altura: metros cúbicos de dossel por m² de parcela. Junta as duas medidas que mais explicam o TCH (Sumesh et al., 2021)." },
   NDVI: { l: "NDVI", u: "", d: 3, desc: "(NIR − R) / (NIR + R). Precisa de câmera multiespectral com banda infravermelha. Rouse et al. (1974)." },
   NDRE: { l: "NDRE", u: "", d: 3, desc: "(NIR − RedEdge) / (NIR + RedEdge). Sensível ao nitrogênio e à clorofila em dossel fechado. Barnes et al. (2000)." },
   GNDVI: { l: "GNDVI", u: "", d: 3, desc: "(NIR − G) / (NIR + G). Gitelson et al. (1996)." },
@@ -150,7 +151,7 @@ const IDXK = Object.keys(IDX);
 // só mostra os índices que existem nos resultados do ensaio (ex.: NDVI só com imagem multiespectral)
 function idxAvail() {
   const have = new Set(); for (const f of (S && S.flights) || []) for (const r of Object.values(f.resultados || {})) { for (const k in r) if (r[k] != null) have.add(k); break; }
-  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "ALT", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
+  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "ALT", "VOL", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
 }
 function fillIdxSel(id) { const el = $(id), v = el.value, ks = idxAvail(), h = ks.map(k => `<option value="${k}">${IDX[k].l}</option>`).join(""); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; el.value = ks.includes(v) ? v : "CC"; } }
 const FAMILIA_INV = k => IDX[k] && IDX[k].inv;
@@ -362,7 +363,10 @@ function renderFlights() {
     m.querySelector("input").onchange = async e => { f.rotulo = e.target.value; await API.put("/api/voos/" + f.id, { rotulo: f.rotulo }); renderDateRadios(); };
     // modelo de altura (DSM) e bandas da câmera
     const ex = document.createElement("div"); ex.className = "meta extra";
-    ex.innerHTML = (f.dsm_arquivo ? `Altura: <b>${esc(f.dsm_arquivo)}</b> <button class="lnk" data-a="rmdsm">remover</button>` : `<button class="lnk" data-a="dsm">+ Altura (DSM)</button>`) +
+    const ref = f.dsm_arquivo && +(S.trial.ajustes || {}).dtm_voo === f.id, ai = f.altura_info || {};
+    const base = ref ? "este é o voo de solo: o terreno para a altura dos outros voos" : ai.tipo === "dtm" ? `altura = DSM − voo de solo${ai.desnivel_m != null && Math.abs(ai.desnivel_m) >= .05 ? ` (diferença de ${fmt(ai.desnivel_m, 2)} m entre os voos corrigida)` : ""}` :
+      ai.tipo === "estimado" ? `altura = DSM − solo estimado nos carreadores e entrelinhas${ai.frac_solo != null && ai.frac_solo < .08 ? " · <b>pouco solo visível: a altura pode sair baixa; use um voo de solo</b>" : ""}` : ai.tipo === "parcela" ? "altura = p95 − p5 dentro da parcela" : "";
+    ex.innerHTML = (f.dsm_arquivo ? `Altura: <b>${esc(f.dsm_arquivo)}</b> <button class="lnk" data-a="rmdsm">remover</button> · <button class="lnk" data-a="solo" title="Voo feito com o solo exposto (logo após o plantio ou o corte). O DSM dele vira o terreno, e a altura dos outros voos passa a ser DSM − terreno.">${ref ? "✓ voo de solo (referência)" : "usar como voo de solo"}</button>${base ? `<br><small>${base}</small>` : ""}<br>` : `<button class="lnk" data-a="dsm">+ Altura (DSM)</button>`) +
       (f.status === "pronto" || f.status === "processado" ? ` · <button class="lnk" data-a="baixar">baixar ortomosaico</button>${f.dsm_arquivo ? ` · <button class="lnk" data-a="baixardsm">baixar DSM</button>` : ""}` : "") +
       ` · <button class="lnk" data-a="bnd">Bandas${f.bandas && (f.bandas.nir || f.bandas.re) ? " (multiespectral)" : ""}</button>` +
       `<div class="bnd" hidden>${["r", "g", "b", "re", "nir"].map(k => `<label>${{ r: "R", g: "G", b: "B", re: "RedEdge", nir: "NIR" }[k]}<input type="number" min="0" max="20" data-b="${k}" value="${(f.bandas || {})[k] ?? { r: 1, g: 2, b: 3, re: 0, nir: 0 }[k]}"></label>`).join("")}
@@ -375,6 +379,11 @@ function renderFlights() {
       try {
         if (a === "dsm") { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".tif,.tiff"; inp.onchange = async () => { if (!inp.files[0]) return; const fd = new FormData(); fd.append("arquivo", inp.files[0]); toast("Enviando o DSM…"); try { await API.upload("/api/voos/" + f.id + "/dsm", fd); toast("DSM recebido. Com o croqui pronto, a altura das plantas é calculada sozinha em instantes."); await refreshTrial(); renderFlights(); } catch (er) { toast(er.message); } }; inp.click(); }
         if (a === "rmdsm") { await API.del("/api/voos/" + f.id + "/dsm"); await refreshTrial(); renderFlights(); }
+        if (a === "solo") {
+          S.trial.ajustes.dtm_voo = ref ? null : f.id; dirty = true; await flushSave();
+          if (S.flights.some(x => x.tem_resultados && x.dsm_arquivo)) { await API.post(`/api/ensaios/${S.trial.id}/processar`); toast(ref ? "Voo de solo removido. Recalculando a altura com o solo estimado…" : "Voo de solo marcado. Recalculando a altura dos outros voos (DSM − terreno)…"); }
+          await refreshTrial(); renderFlights(); pollIfBusy();
+        }
         if (a === "bndok") { const bandas = {}; ex.querySelectorAll("[data-b]").forEach(i => bandas[i.dataset.b] = +i.value || 0); await API.put("/api/voos/" + f.id, { bandas }); toast("Bandas salvas. A imagem será preparada de novo."); await refreshTrial(); renderFlights(); pollIfBusy(); }
       } catch (er) { toast(er.message); }
     };
@@ -966,10 +975,107 @@ async function renderResults() {
   if (KS.length >= 2) h += `<h3>Todos os índices juntos</h3><div class="card" id="mvBox"></div>`;
   if (done.length && avs.length) h += `<h3>Correlação drone × campo</h3><div class="card" id="corrBox"></div>`;
   if (done.length && avs.length) h += `<h3>Calibração: estimar a nota de campo pelo drone</h3><div class="card" id="calBox"></div>`;
+  if (done.length && avs.length) h += `<h3>Previsão de TCH pelo drone</h3><div class="card" id="prevBox"></div>`;
+  if (KS.length && S.trial.tratamentos.length >= 3) h += `<h3>Herdabilidade e índice de seleção</h3><div class="card" id="selBox"></div>`;
   body.innerHTML = h;
   if (KS.length >= 2) renderMV(fid, cmp, KS, alpha);
-  if (done.length && avs.length) renderCorr(done, avs);
-  if (done.length && avs.length) renderCal(done, avs);
+  if (done.length && avs.length) { renderCorr(done, avs); renderCal(done, avs); renderPrev(done, avs, alpha); }
+  if (KS.length && S.trial.tratamentos.length >= 3) renderSel(fid, cmp, KS, avs);
+}
+/* previsão de TCH: linear × Random Forest, validação deixando um bloco de fora (Khuimphukhieo et al., 2025; Sumesh et al., 2021) */
+const PREV = { fx: null, fy: null, alvo: "TCH", vars: null, ap: "" }, prevCache = {};
+const optsH = (arr, v) => arr.map(([val, lab]) => `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(lab)}</option>`).join("");
+const trtNome = c => { const t = S.trial.tratamentos.find(t => t.code === c) || {}; return esc((t.sigla || c) + (t.nome ? " · " + t.nome : "")); };
+async function renderPrev(done, avs, alpha) {
+  const box = $("prevBox"); if (!box) return;
+  if (!done.some(f => String(f.id) === String(PREV.fx))) PREV.fx = done[done.length - 1].id;
+  if (!avs.some(a => String(a.id) === String(PREV.fy))) PREV.fy = (avs.find(a => avVars(a).includes("TCH")) || avs[avs.length - 1]).id;
+  const av = avs.find(a => String(a.id) === String(PREV.fy)), yv = avVars(av); if (!yv.includes(PREV.alvo)) PREV.alvo = yv.includes("TCH") ? "TCH" : yv[0];
+  const xv = idxAvail(); PREV.vars = (PREV.vars || ["CC", "ALT", "VOL", "ExGveg", "NDVI", "NDRE"]).filter(k => xv.includes(k)); if (!PREV.vars.length) PREV.vars = [xv[0]];
+  if (PREV.ap && !done.some(f => String(f.id) === String(PREV.ap))) PREV.ap = "";
+  box.innerHTML = `<p class="hint" style="margin-top:0">Ajusta um modelo que prevê o ${esc(PREV.alvo)} da parcela pelas medidas do drone e mostra o quanto ele acerta <b>em parcelas que não viu</b>: cada bloco é previsto por um modelo ajustado só com os outros blocos. Compara regressão linear e Random Forest e fica com o que errar menos (no empate, o mais simples). Depois aplica o modelo a qualquer voo do ensaio. Método de Khuimphukhieo et al. (2025) e Sumesh et al. (2021, só RGB).</p>
+    <div class="ctrls">
+      <div class="field"><label for="pfx">Voo do ajuste</label><select id="pfx">${optsH(done.map(f => [f.id, f.rotulo]), PREV.fx)}</select></div>
+      <div class="field"><label for="pfy">Avaliação de campo</label><select id="pfy">${optsH(avs.map(a => [a.id, a.rotulo || "Avaliação"]), PREV.fy)}</select></div>
+      <div class="field"><label for="palvo">Prever</label><select id="palvo">${optsH(yv.map(k => [k, IDX[k] ? IDX[k].l : k]), PREV.alvo)}</select></div>
+      <div class="field"><label for="pap">Aplicar ao voo</label><select id="pap">${optsH([["", "o mesmo do ajuste"], ...done.map(f => [f.id, f.rotulo])], PREV.ap)}</select></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:2px 14px;margin:6px 0 10px">${xv.map(k => `<label class="chk"><input type="checkbox" value="${k}" ${PREV.vars.includes(k) ? "checked" : ""}> ${esc(k)}</label>`).join("")}</div><div id="prevOut"><p class="hint">Ajustando os modelos…</p></div>`;
+  [["pfx", "fx"], ["pfy", "fy"], ["palvo", "alvo"], ["pap", "ap"]].forEach(([id, k]) => $(id).onchange = e => { PREV[k] = e.target.value; renderPrev(done, avs, alpha); });
+  box.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { PREV.vars = [...box.querySelectorAll("input:checked")].map(x => x.value); renderPrev(done, avs, alpha); });
+  if (!PREV.vars.length) { $("prevOut").innerHTML = '<p class="hint">Marque ao menos 1 medida do drone.</p>'; return; }
+  const fl = done.find(f => String(f.id) === String(PREV.fx)), fa = done.find(f => String(f.id) === String(PREV.ap));
+  const url = `/api/ensaios/${S.trial.id}/previsao?voo=${PREV.fx}&aval=${encodeURIComponent(PREV.fy)}&alvo=${PREV.alvo}&alpha=${alpha}${PREV.ap ? "&aplicar=" + PREV.ap : ""}${PREV.vars.map(k => "&vars=" + k).join("")}`;
+  const key = url + ":" + (fl || {}).processado_em + ":" + (fa || {}).processado_em + ":" + campoRev;
+  let R; try { R = await (prevCache[key] = prevCache[key] || API.get(url)); } catch (e) { delete prevCache[key]; $("prevOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (!$("prevOut")) return;
+  if (R.erro) { $("prevOut").innerHTML = `<p class="hint">${esc(R.erro)}</p>`; return; }
+  const u = IDX[R.alvo] ? IDX[R.alvo].u : "", best = R.modelos.find(m => m.modelo === R.escolhido);
+  const val = R.validacao === "bloco" ? `deixando um bloco de fora por vez (${R.n_blocos} blocos)` : "em 5 partes, repetida 10 vezes";
+  let h = `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><span class="pill ${best.R2 >= .5 ? "sig" : ""}">${esc(best.nome)}: R² = ${fmt(best.R2, 2)} · erro médio ${fmt(best.RMSE, 1)} ${esc(u)} (${fmt(best.RMSE_pct, 1)}%)</span><span style="color:var(--muted);font-size:12.5px">${R.n} parcelas · validação ${val}</span></div>`;
+  if (R.avisos.length) h += R.avisos.map(a => `<p class="hint" style="font-size:12.5px;margin:4px 0">⚠ ${esc(a)}</p>`).join("");
+  h += `<div class="tw"><table class="res"><thead><tr><th>Modelo</th><th>R² (validação)</th><th>Erro (RMSE)</th><th>Erro %</th><th>Erro absoluto médio</th><th style="text-align:left">O que mais pesou</th></tr></thead><tbody>` +
+    R.modelos.map(m => `<tr style="${m.modelo === R.escolhido ? "font-weight:700;background:var(--surface-2)" : ""}"><td>${esc(m.nome)}${m.modelo === R.escolhido ? " ✓" : ""}</td><td>${fmt(m.R2, 3)}</td><td>${fmt(m.RMSE, 2)} ${esc(u)}</td><td>${fmt(m.RMSE_pct, 1)}%</td><td>${fmt(m.MAE, 2)}</td><td style="text-align:left">${Object.entries(m.importancia).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${esc(k)} ${fmt(x, 0)}%`).join(" · ")}</td></tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">Todas as métricas usam só parcelas fora do ajuste. RMSE = erro típico da previsão de uma parcela. "O que mais pesou" = quanto o erro sobe quando a medida é embaralhada (importância por permutação).${best.coef ? ` Equação ajustada com todas as parcelas: ${esc(R.alvo)} = ${fmt(best.intercepto, 2)} ${Object.entries(best.coef).map(([k, c]) => `${c < 0 ? "−" : "+"} ${fmt(Math.abs(c), 3)}·${esc(k)}`).join(" ")}.` : ""}</p>`;
+  const pts = (R.pontos || []).map(q => ({ id: q.id, trt: q.trt, x: q.obs, y: q.prev }));
+  if (pts.length) h += scatter({ pontos: pts }, `${R.alvo} medido no campo${u ? " (" + u + ")" : ""}`, `${R.alvo} previsto pelo drone, fora do ajuste`);
+  const A = R.analise;
+  if (A && A.grupos && A.grupos.length) {
+    const sigP = A.P != null && A.P < alpha;
+    h += `<h4 style="margin:14px 0 6px">${esc(R.alvo)} previsto em ${esc((fa || fl).rotulo)}, por tratamento</h4><div class="tw"><table class="res"><thead><tr><th>Tratamento</th><th>${esc(R.alvo)} previsto${u ? " (" + esc(u) + ")" : ""}</th><th>Grupo</th><th>Ganho s/ testemunha</th></tr></thead><tbody>` +
+      A.grupos.map(g => `<tr><td>${trtNome(g.code)}${g.ctrl ? " <span class='pill'>controle</span>" : ""}</td><td>${fmt(g.media, 1)}</td><td class="l">${sigP ? g.letras || "" : ""}</td><td class="${g.ganho > 0 ? "pos" : g.ganho < 0 ? "neg" : ""}">${g.ctrl || g.ganho_pct == null ? "–" : (g.ganho_pct > 0 ? "+" : "") + fmt(g.ganho_pct, 1) + "%"}</td></tr>`).join("") +
+      `</tbody></table></div><p class="hint" style="font-size:12px">Scott-Knott a ${fmt(alpha * 100, 0)}% sobre os valores previstos (F ${sigP ? "significativo" : "não significativo"}, P = ${pFmt(A.P)}). É uma estimativa: o erro típico por parcela é ±${fmt(best.RMSE, 1)} ${esc(u)}.</p>`;
+  }
+  $("prevOut").innerHTML = h;
+}
+/* herdabilidade (repetibilidade) e índice de seleção (Natarajan et al., 2019, Remote Sensing) */
+const SEL = { aval: "", vars: {}, pesos: {}, metodo: "smith", n: 3, alvo: "" }, selCache = {};
+async function renderSel(fid, cmp, KS, avs) {
+  const box = $("selBox"); if (!box) return;
+  const tipo = cmp ? "c" : "v";
+  if (SEL.aval && !avs.some(a => String(a.id) === String(SEL.aval))) SEL.aval = "";
+  const av = cmp ? null : avs.find(a => String(a.id) === String(SEL.aval)), fv = av ? avVars(av) : [];
+  const todas = KS.concat(fv.filter(k => !KS.includes(k)));
+  let vs = (SEL.vars[tipo + (av ? "c" : "")] || (cmp ? KS : ["CC", "ALT", "FALHA", "NDVI"].filter(k => KS.includes(k)).concat(fv.includes("TCH") ? ["TCH"] : []))).filter(k => todas.includes(k));
+  if (!vs.length) vs = KS.slice(0, 2);
+  SEL.vars[tipo + (av ? "c" : "")] = vs;
+  const alvos = cmp ? KS : fv; if (!alvos.includes(SEL.alvo)) SEL.alvo = alvos.includes("TCH") ? "TCH" : "";
+  const nT = S.trial.tratamentos.length; SEL.n = Math.min(Math.max(1, SEL.n), nT - 1);
+  const peso = k => SEL.pesos[k] ?? (k === "FALHA" ? -1 : 1);
+  box.innerHTML = `<p class="hint" style="margin-top:0">Mostra quais medidas separam bem os tratamentos (herdabilidade alta = a diferença entre as médias é do tratamento, não do acaso) e junta as escolhidas num índice para ranquear. Em clones, H² é a herdabilidade; em produtos, é a repetibilidade das diferenças. Método de Natarajan et al. (2019).</p>
+    <div class="ctrls">
+      ${cmp ? "" : `<div class="field"><label for="saval">Incluir avaliação de campo</label><select id="saval">${optsH([["", "não"], ...avs.map(a => [a.id, a.rotulo || "Avaliação"])], SEL.aval)}</select></div>`}
+      <div class="field"><label for="smet">Índice</label><select id="smet">${optsH([["smith", "Smith-Hazel (pesos genéticos)"], ["mulamba", "Mulamba & Mock (soma de posições)"]], SEL.metodo)}</select></div>
+      <div class="field"><label for="sn">Selecionar os</label><select id="sn">${optsH(Array.from({ length: nT - 1 }, (_, i) => [i + 1, `${i + 1} melhores`]), SEL.n)}</select></div>
+      ${alvos.length ? `<div class="field"><label for="salvo">Seleção indireta para</label><select id="salvo">${optsH([["", "—"], ...alvos.map(k => [k, k])], SEL.alvo)}</select></div>` : ""}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 10px">${todas.map(k => `<label class="chk"><input type="checkbox" value="${k}" ${vs.includes(k) ? "checked" : ""}> ${esc(k)}${vs.includes(k) ? ` <input type="number" step="0.5" data-p="${k}" value="${peso(k)}" title="Peso no índice (negativo = menos é melhor)" aria-label="Peso de ${esc(k)}" style="width:56px;padding:2px 4px">` : ""}</label>`).join("")}</div>
+    <p class="hint" style="font-size:12px;margin-top:-4px">O número ao lado de cada medida é o peso no índice: 1 = importância normal, 2 = o dobro, negativo = menos é melhor (como falhas).</p>
+    <div id="selOut"><p class="hint">Calculando…</p></div>`;
+  const re = () => renderSel(fid, cmp, KS, avs);
+  [["saval", "aval"], ["smet", "metodo"], ["sn", "n"], ["salvo", "alvo"]].forEach(([id, k]) => { if ($(id)) $(id).onchange = e => { SEL[k] = k === "n" ? +e.target.value : e.target.value; re(); }; });
+  box.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { SEL.vars[tipo + (av ? "c" : "")] = [...box.querySelectorAll("input[type=checkbox]:checked")].map(x => x.value); re(); });
+  box.querySelectorAll("input[data-p]").forEach(i => i.onchange = () => { SEL.pesos[i.dataset.p] = +i.value || 0; re(); });
+  const fl = cmp ? null : S.flights.find(f => f.id === fid);
+  const url = `/api/ensaios/${S.trial.id}/selecao?${cmp ? "aval=" + encodeURIComponent(fid.slice(2)) : "voo=" + fid + (av ? "&aval=" + encodeURIComponent(av.id) : "")}&metodo=${SEL.metodo}&n_sel=${SEL.n}${SEL.alvo ? "&alvo=" + SEL.alvo : ""}&pesos=${encodeURIComponent(vs.map(k => k + ":" + peso(k)).join(","))}${vs.map(k => "&vars=" + k).join("")}`;
+  const key = url + ":" + (fl || {}).processado_em + ":" + campoRev;
+  let R; try { R = await (selCache[key] = selCache[key] || API.get(url)); } catch (e) { delete selCache[key]; $("selOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (!$("selOut")) return;
+  if (R.erro) { $("selOut").innerHTML = `<p class="hint">${esc(R.erro)}</p>`; return; }
+  const dd = k => IDX[k] ? IDX[k].d : 2, cls = x => x >= .7 ? "pos" : x < .3 ? "neg" : "";
+  const temAlvo = R.alvo && R.parametros.some(p => p.rg_alvo != null);
+  let h = `<h4 style="margin:4px 0 6px">Quanto cada medida separa os tratamentos</h4><div class="tw"><table class="res"><thead><tr><th>Medida</th><th>Média</th><th>H²</th><th>CVg %</th><th>CVe %</th><th>CVg/CVe</th><th>P (F)</th>${temAlvo ? `<th>rg com ${esc(R.alvo)}</th><th>Eficiência indireta</th>` : ""}</tr></thead><tbody>` +
+    R.parametros.map(p => `<tr><td>${esc(IDX[p.var] ? IDX[p.var].l : p.var)}</td><td>${fmt(p.media, dd(p.var))}</td><td class="${cls(p.H2)}">${fmt(p.H2, 2)}</td><td>${fmt(p.CVg, 1)}</td><td>${fmt(p.CVe, 1)}</td><td>${fmt(p.razao, 2)}</td><td>${pFmt(p.P)}</td>${temAlvo ? `<td>${p.rg_alvo == null ? "–" : fmt(p.rg_alvo, 2)}</td><td>${p.ef_indireta == null ? "–" : fmt(Math.abs(p.ef_indireta) * 100, 0) + "%" + (p.ef_indireta < 0 ? " (pelo menor)" : "")}</td>` : ""}</tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">H² = 1 − QMres/QMtrat (${R.delineamento}, ${fmt(R.repeticoes, 0)} repetições): perto de 1 a medida separa bem os tratamentos; perto de 0, a diferença é do acaso. CVg e CVe = variação entre tratamentos e entre repetições; CVg/CVe acima de 1 favorece a seleção.${temAlvo ? ` rg = correlação genética (entre tratamentos, sem o erro) com ${esc(R.alvo)}. Eficiência indireta = quanto de ganho em ${esc(R.alvo)} se teria selecionando só por aquela medida, em relação a selecionar pelo próprio ${esc(R.alvo)} (rg·hx/hy).` : ""}</p>`;
+  if (R.avisos.length) h += R.avisos.map(a => `<p class="hint" style="font-size:12.5px;margin:4px 0">⚠ ${esc(a)}</p>`).join("");
+  const vv = R.variaveis;
+  h += `<h4 style="margin:14px 0 6px">Ranking pelo índice ${R.metodo === "mulamba" ? "de Mulamba & Mock" : "de Smith-Hazel"}</h4><div class="tw"><table class="res"><thead><tr><th>#</th><th style="text-align:left">Tratamento</th><th>Índice</th>${vv.map(k => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>` +
+    R.ranking.map(r => `<tr style="${r.selecionado ? "background:rgba(29,138,58,.10);font-weight:600" : ""}"><td>${r.pos}</td><td style="text-align:left">${trtNome(r.code)}${r.ctrl ? " <span class='pill'>controle</span>" : ""}${r.selecionado ? " ✓" : ""}</td><td>${fmt(r.indice, R.metodo === "mulamba" ? 1 : 2)}</td>${vv.map(k => `<td>${fmt(r.medias[k], dd(k))}</td>`).join("")}</tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">${R.metodo === "mulamba" ? "Soma das posições de cada tratamento em cada medida (vezes o peso): quanto menor, melhor." : `Índice = soma dos desvios de cada média em relação à média geral, com os pesos b = P⁻¹·G·a (Smith-Hazel), que já descontam o acaso e a correlação entre as medidas. Quanto maior, melhor.${R.acuracia != null ? ` Acurácia do índice: ${fmt(R.acuracia, 2)}.` : ""}`} Os ${R.n_sel} primeiros (✓) são os selecionados.</p>`;
+  h += `<h4 style="margin:14px 0 6px">Ganho esperado selecionando os ${R.n_sel} melhores</h4><div class="tw"><table class="res"><thead><tr><th>Medida</th><th>Média geral</th><th>Média dos selecionados</th><th>Ganho esperado</th><th>Ganho %</th></tr></thead><tbody>` +
+    R.ganho.map(g => { const bom = g.gs * ((R.pesos || {})[g.var] ?? 1); return `<tr><td>${esc(g.var)}</td><td>${fmt(g.media, dd(g.var))}</td><td>${fmt(g.media_sel, dd(g.var))}</td><td class="${bom > 0 ? "pos" : bom < 0 ? "neg" : ""}">${(g.gs > 0 ? "+" : "") + fmt(g.gs, dd(g.var))}</td><td>${g.gs_pct == null ? "–" : (g.gs_pct > 0 ? "+" : "") + fmt(g.gs_pct, 1) + "%"}</td></tr>`; }).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">Ganho esperado = (média dos selecionados − média geral) × H²: a parte da vantagem que se repete, descontado o acaso.</p>`;
+  $("selOut").innerHTML = h;
 }
 /* comparação multivariada: D² de Mahalanobis + Hotelling (Peternelli & Andrade, 2023, PLOS ONE) */
 const MV = { drone: null, campo: null }, MV_PADRAO = ["CC", "ExG", "ExGveg", "ALT", "FALHA", "NDVI", "NDRE"];

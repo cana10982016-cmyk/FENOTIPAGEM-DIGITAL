@@ -130,7 +130,7 @@ def vars_disponiveis(t) -> list[str]:
 
 
 def vars_padrao(disp: list[str]) -> list[str]:
-    pref = ["CC", "ALT", "FALHA", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
+    pref = ["CC", "ALT", "VOL", "FALHA", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
             "PUREZA", "BAGACO", "PALHA", "ENERGIA", "AR", "SEV", "NOTA", "INC"]
     return [k for k in pref if k in disp] or disp[:6]
 

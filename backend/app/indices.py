@@ -18,6 +18,7 @@ INDICES = {
     # por parcela (não entram na grade)
     "FALHA": {"nome": "Falhas de plantio", "unidade": "%", "casas": 1, "parcela": True},
     "ALT": {"nome": "Altura de plantas", "unidade": "m", "casas": 2, "parcela": True},
+    "VOL": {"nome": "Volume do dossel (cobertura × altura)", "unidade": "m³/m²", "casas": 3, "parcela": True},
     # textura do dossel (matriz de coocorrência, GLCM), por parcela
     "TEX_CON": {"nome": "Textura: contraste", "unidade": "", "casas": 2, "parcela": True},
     "TEX_HOM": {"nome": "Textura: homogeneidade", "unidade": "", "casas": 3, "parcela": True},
