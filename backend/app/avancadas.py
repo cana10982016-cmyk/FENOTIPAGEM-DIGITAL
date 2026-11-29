@@ -22,6 +22,7 @@ from .indices import INDICES
 PREF_DRONE = ["CC", "ALT", "VOL", "ExGveg", "NDVI", "NDRE", "GNDVI", "FALHA"]
 PREF_CAMPO = ["TCH", "ATR", "TAH"]
 NOMES = {
+    "falhas": "Falhas de plantio e estande",
     "previsao": "Previsão de produtividade (TCH) pelo drone",
     "selecao": "Ranking dos tratamentos (índice de seleção)",
     "multivariada": "Todos os índices juntos (Mahalanobis)",
@@ -54,6 +55,18 @@ def calcular(t, alpha: float = 0.05) -> dict:
         return {}
     out: dict = {}
     ult = voos[-1]
+    # falhas: voo mais antigo com falhas medidas (antes de o dossel fechar, as linhas aparecem melhor)
+    vf = next((s for s in voos if _tem(s, "FALHA")), None)
+    if vf:
+        try:
+            from .stats import analyze
+            an = {k: analyze(plots, vf["vals"], trts, k, alpha, "scottknott") for k in ("FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE")
+                  if _tem(vf, k)}
+            if an.get("FALHA", {}).get("grupos"):
+                out["falhas"] = {"res": an, "fontes": f"{vf['rotulo']} ({vf['col']})", "gsd": getattr(vf.get("voo"), "gsd_m", None),
+                                 "vals": vf["vals"], "falha_min": float(((t.ajustes or {}).get("falha_min_m")) or 0.5)}
+        except Exception:  # noqa: BLE001
+            pass
     dv = [k for k in PREF_DRONE if _tem(ult, k)] or [k for k in INDICES if _tem(ult, k)][:6]
     av_tch = next((a for a in reversed(campos) if _tem(a, "TCH")), None)
 
@@ -117,7 +130,7 @@ def disponiveis(t) -> list[dict]:
         r = calcular(t)
     except Exception:  # noqa: BLE001
         return []
-    return [{"k": k, "nome": NOMES[k]} for k in ("previsao", "selecao", "multivariada", "calibracao") if k in r]
+    return [{"k": k, "nome": NOMES[k]} for k in ("falhas", "previsao", "selecao", "multivariada", "calibracao") if k in r]
 
 
 # ---------------------------------------------------------------- HTML (estilo do laudo)
@@ -183,6 +196,10 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
     def unid(k):
         n, u, c, _ = var_info(k)
         return n, u, c
+
+    if "falhas" in calc:
+        out.append(_pag_falhas(t, calc["falhas"], by, n_tab))
+        n_tab += 1
 
     if "previsao" in calc:
         r, fx = calc["previsao"]["res"], calc["previsao"]["fontes"]
@@ -316,3 +333,58 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
             n_tab += 1
         out.append(corpo)
     return out
+
+
+def aviso_gsd_falhas(gsd: float | None) -> str:
+    """Texto do aviso de resolução grossa para falhas ('' quando a resolução é boa)."""
+    from .raster import GSD_FALHA
+    from .relatorio import num
+    if not gsd or gsd <= GSD_FALHA:
+        return ""
+    return (f"Voo com {num(gsd * 100, 1)} cm/pixel: nesta resolução (comum em voos a 60 m ou mais com câmera RGB), falhas curtas, "
+            "abaixo de cerca de 1,5 m, podem não ser detectadas, e a % de falhas tende a sair menor que a real. "
+            "Para avaliar falhas, voe mais baixo, a 2 cm/pixel ou menos.")
+
+
+def _pag_falhas(t, d: dict, by: dict, n_tab: int) -> str:
+    from .raster import CLASSES_FALHA, STOLF
+    from .relatorio import e, num
+    an, vals = d["res"], d["vals"]
+    g0 = {g["code"]: g for g in an["FALHA"]["grupos"] if g.get("media") is not None}
+    col = lambda k: {g["code"]: g for g in (an.get(k) or {}).get("grupos") or []}  # noqa: E731
+    mha, nf, est = col("FALHA_MHA"), col("FALHA_N"), col("ESTANDE")
+    plots = plots_of(t.croqui or {}, t.tratamentos or [])
+    cls: dict = {}
+    for p in plots:
+        v = vals.get(p.id) or {}
+        if not p.trt or not v.get("falha_classes") or not v.get("linha_m"):
+            continue
+        ha = v["linha_m"] * float(((t.ajustes or {}).get("espac_m")) or 1.5) / 10000
+        acc = cls.setdefault(str(p.trt.get("code")), [])
+        acc.append({k: x / ha for k, x in v["falha_classes"].items()})
+    rows = ""
+    for c, g in sorted(g0.items(), key=lambda kv: kv[1]["media"]):
+        pct = g["media"]
+        stolf = next(r for lim, r in STOLF if pct <= lim)
+        cl = cls.get(str(c)) or []
+        dist = " · ".join(f"{num(sum(x.get(rot, 0) for x in cl) / len(cl), 0)}" for rot, _, _ in CLASSES_FALHA) if cl else "–"
+        gm, gn, ge = mha.get(c), nf.get(c), est.get(c)
+        rows += (f"<tr><td>{_trt(by, c)}</td><td>{num(pct, 1)} {e(g.get('letras') or '')}</td>"
+                 f"<td>{num(gm['media'], 0) if gm else '–'}</td><td>{num(gn['media'], 1) if gn else '–'}</td>"
+                 f"<td>{num(ge['media'], 0) if ge else '–'}</td><td>{e(stolf)}</td><td>{dist}</td></tr>")
+    cv = an["FALHA"].get("CV")
+    sig = an["FALHA"].get("P") is not None and an["FALHA"]["P"] < 0.05
+    aviso = aviso_gsd_falhas(d.get("gsd"))
+    txt = (f"As falhas foram medidas pelo drone ao longo de cada linha de plantio ({e(d['fontes'])}), contando os trechos sem cana de "
+           f"{num(d['falha_min'], 1)} m ou mais (critério de Stolf, 1986). O mato não conta como cana. "
+           f"{'Houve' if sig else 'Não houve'} diferença significativa entre os tratamentos na % de falhas"
+           f"{' (CV = ' + num(cv, 1) + '%)' if cv is not None else ''}.")
+    rot = " · ".join(r for r, _, _ in CLASSES_FALHA)
+    return (f"<h2>Falhas de plantio e estande</h2><p>{txt}</p>"
+            f'<p class="cap"><b>Tabela {n_tab}.</b> Falhas e estande por tratamento, da menor para a maior % de falhas.</p>'
+            f'<table class="modelos"><thead><tr><th style="width:18%">Tratamento</th><th>Falhas (%)</th><th>Falhas (m/ha)</th>'
+            f'<th>Nº de falhas / 100 m</th><th>Estande (m/ha)</th><th>Plantio (Stolf)</th><th>Falhas por tamanho (m/ha)<small>{e(rot)}</small></th></tr></thead>'
+            f"<tbody>{rows}</tbody></table>"
+            '<p class="nota">Médias de falhas (%) seguidas da mesma letra não diferem pelo teste de Scott-Knott a 5%. Estande: metros de linha com '
+            'cana por hectare. Classes de Stolf pela % de falhas: até 10% excelente; 10–20% normal; 20–35% subnormal; 35–50% ruim; acima de 50% péssimo.</p>'
+            + (f'<p class="nota" style="color:#a15c00"><b>Atenção:</b> {e(aviso)}</p>' if aviso else ""))

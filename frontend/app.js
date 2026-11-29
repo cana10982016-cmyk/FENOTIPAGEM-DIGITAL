@@ -142,6 +142,9 @@ const IDX = {
   TEX_ENT: { l: "Textura: entropia", u: "bits", d: 2, desc: "Entropia da GLCM do dossel: quanto mais variada a textura da folhagem, maior. Haralick et al. (1973)." },
   MATO: { l: "Mato (plantas daninhas)", u: "%", d: 1, inv: true, desc: "Porcentagem da área da parcela com mato, como grama-seda. A cana é reconhecida pela posição na linha de plantio e pela cor e textura do centro da linha; o que foge disso e forma mancha é mato. O mato não conta na cobertura (CC) e não tapa falhas. Use em grade para ver as reboleiras. Precisa de linhas visíveis (antes de o dossel fechar). Baseado em Di Girolamo-Neto et al. (2019)." },
   FALHA: { l: "Falhas de plantio", u: "%", d: 1, inv: true, desc: "Porcentagem do comprimento das linhas sem planta em trechos de 0,5 m ou mais (critério de Stolf). Quanto menor, melhor." },
+  FALHA_MHA: { l: "Falhas por hectare", u: "m/ha", d: 0, inv: true, desc: "Metros de falha (trechos sem cana de 0,5 m ou mais) por hectare de linha medida: falhas em m ÷ (comprimento das linhas × espaçamento)." },
+  FALHA_N: { l: "Nº de falhas por 100 m de linha", u: "", d: 1, inv: true, desc: "Quantos trechos de falha há a cada 100 m de linha. Junto com as falhas em m/ha, separa muitas falhas curtas de poucas falhas longas." },
+  ESTANDE: { l: "Estande (linha com cana)", u: "m/ha", d: 0, desc: "Metros de linha com cana por hectare (linha medida menos as falhas). Com 1,5 m de espaçamento, o máximo é 6.667 m/ha." },
   ALT: { l: "Altura de plantas", u: "m", d: 2, desc: "Altura do dossel pelo modelo 3D (DSM) menos o terreno: o DSM do voo de solo exposto, quando marcado (Martello et al., 2025), ou o solo estimado nos carreadores e entrelinhas do próprio voo. Percentil 95 dentro da parcela." },
   VOL: { l: "Volume do dossel", u: "m³/m²", d: 3, desc: "Cobertura × altura: metros cúbicos de dossel por m² de parcela. Junta as duas medidas que mais explicam o TCH (Sumesh et al., 2021)." },
   NDVI: { l: "NDVI", u: "", d: 3, desc: "(NIR − R) / (NIR + R). Precisa de câmera multiespectral com banda infravermelha. Rouse et al. (1974)." },
@@ -152,7 +155,7 @@ const IDXK = Object.keys(IDX);
 // só mostra os índices que existem nos resultados do ensaio (ex.: NDVI só com imagem multiespectral)
 function idxAvail() {
   const have = new Set(); for (const f of (S && S.flights) || []) for (const r of Object.values(f.resultados || {})) { for (const k in r) if (r[k] != null) have.add(k); break; }
-  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "MATO", "ALT", "VOL", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
+  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE", "MATO", "ALT", "VOL", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
 }
 function fillIdxSel(id) { const el = $(id), v = el.value, ks = idxAvail(), h = ks.map(k => `<option value="${k}">${IDX[k].l}</option>`).join(""); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; el.value = ks.includes(v) ? v : "CC"; } }
 const FAMILIA_INV = k => IDX[k] && IDX[k].inv;
@@ -641,7 +644,7 @@ function tipHtml(at, f, pin) {
   if (pin) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
   const c = cellAt(at, R);
   if (c && c.cl[k] != null) h += `<div class="tipcell">Célula ${c.n} da grade: <b>${fmt(c.cl[k], IDX[k].d)}${IDX[k].u ? " " + IDX[k].u : ""}</b> de ${esc(IDX[k].l)}</div>`;
-  if (R) h += "<table>" + ["CC", "MATO", "FALHA", "ALT", "ExG", "VARI", "GLI", "SINT", "GRVI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m</td></tr>` : "") + (R.mato_m2 ? `<tr><td>Mato</td><td>${fmt(R.mato_m2, 1)} m²</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
+  if (R) h += "<table>" + ["CC", "MATO", "FALHA", "ALT", "ExG", "VARI", "GLI", "SINT", "GRVI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m${R.n_falhas != null ? " · " + R.n_falhas + " trechos" : ""}</td></tr>` : "") + (R.FALHA_MHA != null ? `<tr><td>Falhas/ha</td><td>${fmt(R.FALHA_MHA, 0)} m/ha${R.stolf ? " · " + esc(R.stolf) : ""}</td></tr>` : "") + (R.mato_m2 ? `<tr><td>Mato</td><td>${fmt(R.mato_m2, 1)} m²</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
   if (pin) h += '<div id="tipExtra"></div>';
   return h;
 }
@@ -956,6 +959,10 @@ async function renderResults() {
   let h = `<div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><b style="font-family:var(--f-display);font-size:15px">${ix.l}${ix.u ? " (" + ix.u + ")" : ""}</b>` +
     (A.F != null ? `<span class="pill ${sig ? "sig" : ""}">${sig ? "Diferença significativa" : "Não significativo"} a ${alpha * 100}%</span><span style="color:var(--muted);font-size:12.5px">${A.delineamento} · F = ${fmt(A.F, 2)} · P = ${A.P < 1e-4 ? "<0,0001" : fmt(A.P, 4)} · CV = ${fmt(A.CV, 2)}% ${te[1] && A.dif_minima != null ? ` · ${te[1]} = ${fmt(A.dif_minima, d + 1)}` : ""}</span>` : `<span style="color:var(--muted)">Repetições insuficientes para a análise de variância.</span>`) + `</div>`;
   h += barChart(A, ix, sig || A.teste === "dunnett") + assumptions(A) + `</div>`;
+  if (!cmp && ["FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE"].includes(k)) {
+    const fv = S.flights.find(f => f.id === fid), g = fv && fv.gsd_m ? fv.gsd_m * 100 : null;
+    if (g && g > 2) h += `<div class="assume" style="margin:-4px 0 12px"><span class="pill warn">Voo com ${fmt(g, 1)} cm/px</span><span class="hint">Nesta resolução (comum a 60 m ou mais com câmera RGB), falhas curtas, abaixo de cerca de 1,5 m, podem não ser detectadas e a % de falhas tende a sair menor que a real. Para falhas, voe a 2 cm/px ou menos.</span></div>`;
+  }
   const dif = diffChart(A, ix);
   if (dif) h += `<h3>Diferença em relação à testemunha</h3><div class="card"><p class="hint" style="margin-top:0">Quanto cada tratamento ficou acima ou abaixo da testemunha (${esc(A.grupos.find(g => g.ctrl).sigla || "controle")}), em ${ix.u === "%" ? "pontos percentuais (p.p.)" : ix.u || "valor do índice"} e em % da testemunha.${ix.inv ? " Neste índice, menos é melhor." : ""}</p>${dif}</div>`;
   const gcl = g => !g.ganho ? "" : (g.ganho > 0) !== !!ix.inv ? "pos" : "neg";  // em falhas e doença, menos é ganho
@@ -1387,7 +1394,7 @@ async function abrirPublico() {
   const av = (t.publico && t.publico.analises) || [];
   $("pubAv").href = `/p/${encodeURIComponent(PUB)}/analises`; $("pubAv").hidden = !av.length;
   if (av.length) {
-    const curto = { previsao: "TCH previsto", selecao: "ranking", multivariada: "índices juntos", calibracao: "doença estimada" };
+    const curto = { falhas: "falhas", previsao: "TCH previsto", selecao: "ranking", multivariada: "índices juntos", calibracao: "doença estimada" };
     $("pubAv").textContent = "Análises: " + av.map(a => curto[a.k] || a.nome).join(", ");
   }
   if (t.publico && t.publico.teste) $("rTest").value = t.publico.teste;

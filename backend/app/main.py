@@ -1284,7 +1284,7 @@ def trial_geojson(tid: int, _: User = Depends(current_user), s: Session = Depend
 def _plot_rows(t: Trial):
     plots = plots_of(t.croqui or {}, t.tratamentos or [])
     keys = list(INDICES)
-    extra = ["falha_m", "linha_m", "n_linhas", "alt_max"]
+    extra = ["falha_m", "linha_m", "n_linhas", "n_falhas", "stolf", "mato_m2", "alt_max"]
     head = ["voo", "data", "parcela", "tratamento", "sigla", "produto", "bloco", "linha", "coluna", "pixels", "area_m2", *keys, *extra]
     rows = []
     for f in t.voos:

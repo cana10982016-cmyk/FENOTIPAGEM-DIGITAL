@@ -309,6 +309,12 @@ def _local_uv(quad_src, X, Y):
     return inv[0, 0] * dx + inv[0, 1] * dy, inv[1, 0] * dx + inv[1, 1] * dy, float(np.hypot(*e1)), float(np.hypot(*e2))
 
 
+# Stolf (1986): qualidade do plantio pela % de falhas (trechos sem cana de 0,5 m ou mais)
+STOLF = [(10, "excelente"), (20, "normal"), (35, "subnormal"), (50, "ruim"), (math.inf, "péssimo")]
+CLASSES_FALHA = [("0,5–1 m", 0, 1.0), ("1–2 m", 1.0, 2.0), ("2–4 m", 2.0, 4.0), ("> 4 m", 4.0, math.inf)]
+GSD_FALHA = 0.02  # acima disso (≈ 60 m de altura com RGB comum) falhas curtas, abaixo de ~1,5 m, podem sumir
+
+
 def gaps(veg: np.ndarray, inside: np.ndarray, u: np.ndarray, v: np.ndarray, width_m: float, length_m: float,
          espac_m: float = 1.5, falha_min_m: float = 0.5, passo_m: float = 0.1) -> dict | None:
     """Falhas na linha de plantio (critério de Stolf: trecho sem planta maior que falha_min_m).
@@ -365,7 +371,8 @@ def gaps(veg: np.ndarray, inside: np.ndarray, u: np.ndarray, v: np.ndarray, widt
     if occ_idx.size == 0:
         return None
     k0, k1 = int(occ_idx[0]), int(occ_idx[-1]) + 1
-    falha, linha = 0.0, 0.0
+    linha = 0.0
+    trechos: list[float] = []
     for _, has, occ in rows:
         has, occ = has[k0:k1], occ[k0:k1]
         linha += has.sum() * passo_m
@@ -375,14 +382,19 @@ def gaps(veg: np.ndarray, inside: np.ndarray, u: np.ndarray, v: np.ndarray, widt
                 run += 1
             else:
                 if run * passo_m >= falha_min_m:
-                    falha += run * passo_m
+                    trechos.append(run * passo_m)
                 run = 0
         if run * passo_m >= falha_min_m:
-            falha += run * passo_m
-    centers = rows
+            trechos.append(run * passo_m)
     if linha <= 0:
         return None
-    return {"FALHA": falha / linha * 100, "falha_m": round(falha, 2), "linha_m": round(linha, 2), "n_linhas": int(len(centers))}
+    falha = float(sum(trechos))
+    ha = linha * espac_m / 10000  # área útil das linhas medidas (comprimento × espaçamento)
+    pct = falha / linha * 100
+    classes = {rot: round(sum(t for t in trechos if a <= t < b), 2) for rot, a, b in CLASSES_FALHA}
+    return {"FALHA": pct, "FALHA_MHA": falha / ha, "ESTANDE": (linha - falha) / ha, "FALHA_N": len(trechos) / linha * 100,
+            "falha_m": round(falha, 2), "linha_m": round(linha, 2), "n_linhas": int(len(rows)), "n_falhas": len(trechos),
+            "falha_classes": classes, "stolf": next(r for lim, r in STOLF if pct <= lim)}
 
 
 # ---------------------------------------------------------------- altura (modelo digital de superfície)
