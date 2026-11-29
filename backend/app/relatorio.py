@@ -536,7 +536,7 @@ CSS = """
 *{box-sizing:border-box}
 html,body{background:#eef1f4;margin:0;color:var(--tinta);font:11pt/1.45 "IBM Plex Sans","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
 .barra{position:sticky;top:0;z-index:5;background:#1c2430;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.barra button{background:var(--verde);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.barra button,.barra a.bt{text-decoration:none;background:var(--verde);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
 .barra span{opacity:.8;font-size:10pt}
 .pag{background:var(--fundo);width:210mm;min-height:297mm;margin:16px auto;padding:22mm 18mm 20mm;box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative}
 .cab{position:absolute;top:8mm;left:18mm;right:18mm;text-align:center;font-size:8pt;font-weight:700;color:var(--cinza);letter-spacing:.02em;border-bottom:1px solid var(--linha);padding-bottom:3px}
@@ -997,7 +997,8 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         from zoneinfo import ZoneInfo
         agora = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
         barra = (f'<div class="barra"><b>{e(t.nome)}</b><span>Resultados atualizados automaticamente · consultado em {agora}</span>'
-                 f'<button onclick="window.print()">Salvar em PDF</button></div>')
+                 + ('<a class="bt" href="relatorio.pdf" download>Baixar laudo em PDF</a>' if not so else
+                    '<button onclick="window.print()">Salvar em PDF</button>') + '</div>')
     else:
         barra = ('<div class="barra"><button onclick="window.print()">Imprimir / salvar em PDF</button>'
                  '<span>Clique em qualquer texto para editar. No PDF, escolha "Salvar como PDF" e desmarque cabeçalhos e rodapés do navegador.</span></div>')
@@ -1007,3 +1008,26 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
            + f'<title>Relatório · {e(t.nome)}</title><style>{CSS}{page_css}</style></head><body class="{cls}">{barra}'
            + "".join(pages) + "</body></html>")
     return out.replace(" contenteditable", "") if publico else out
+
+
+class PDFIndisponivel(RuntimeError):
+    pass
+
+
+def pdf(html_: str) -> bytes:
+    """Laudo em PDF a partir do HTML (WeasyPrint). Usa a versão de impressão da página (sem a barra de cima)."""
+    try:
+        import weasyprint
+    except Exception as ex:  # noqa: BLE001 — sem as bibliotecas do sistema (pango), o navegador ainda imprime
+        raise PDFIndisponivel("Gerar PDF no servidor não está disponível nesta instalação. Abra o relatório e use Imprimir > Salvar como PDF.") from ex
+    # fonte instalada no servidor; a folha do Google Fonts só atrasaria
+    html_ = html_.replace('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">', "")
+    return weasyprint.HTML(string=html_, base_url=str(config.FRONTEND_DIR)).write_pdf()
+
+
+def nome_pdf(t) -> str:
+    import re
+    import unicodedata
+    n = unicodedata.normalize("NFKD", t.nome or "ensaio").encode("ascii", "ignore").decode()
+    n = re.sub(r"[^A-Za-z0-9 ._-]+", "", n).strip()[:60] or "ensaio"
+    return f"Laudo - {n}.pdf"

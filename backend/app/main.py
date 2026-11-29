@@ -1200,6 +1200,19 @@ def public_report(token: str, s: Session = Depends(get_session)):
     return Response(html_, media_type="text/html; charset=utf-8", headers=_PUB_HDR)
 
 
+@app.get("/p/{token}/relatorio.pdf")
+def public_report_pdf(token: str, s: Session = Depends(get_session)):
+    """O relatório do link do cliente em PDF."""
+    from . import relatorio
+    try:
+        t, p = _pub_trial(s, token)
+    except HTTPException:
+        return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
+                           correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto", imagens=p.get("imagens") or "todas")
+    return _pdf_resp(t, html_, _PUB_HDR)
+
+
 @app.get("/p/{token}/correlacoes")
 def public_correl(token: str, s: Session = Depends(get_session)):
     """Só as correlações drone × campo (dispersões e matriz), para a aba do link do cliente."""
@@ -1281,6 +1294,30 @@ def report_html(tid: int, vars: list[str] | None = Query(None), teste: str = "sc
     from . import relatorio
     t = get_trial(s, tid)
     return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo, imagens=imagens), media_type="text/html; charset=utf-8")
+
+
+def _pdf_resp(t: Trial, html_: str, headers: dict | None = None) -> Response:
+    from urllib.parse import quote
+
+    from . import relatorio
+    try:
+        dados = relatorio.pdf(html_)
+    except relatorio.PDFIndisponivel as ex:
+        raise HTTPException(503, str(ex))
+    nome = relatorio.nome_pdf(t)
+    return Response(dados, media_type="application/pdf",
+                    headers={**(headers or {}), "Content-Disposition": f"attachment; filename=\"{nome}\"; filename*=UTF-8''{quote(nome)}"})
+
+
+@app.get("/api/ensaios/{tid}/relatorio.pdf")
+def report_pdf(tid: int, vars: list[str] | None = Query(None), teste: str = "scottknott", alpha: float = Query(0.05, gt=0, lt=1),
+               formato: str = "laudo", mapa: str | None = None, correl: str = "pearson", modelo: str = "auto", imagens: str = "todas",
+               _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """O mesmo laudo do HTML, já em PDF, pronto para enviar ao cliente."""
+    from . import relatorio
+    t = get_trial(s, tid)
+    html_ = relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo, imagens=imagens)
+    return _pdf_resp(t, html_.replace(" contenteditable", ""))
 
 
 @app.get("/api/ensaios/{tid}/parcelas.geojson")

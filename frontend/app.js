@@ -1348,6 +1348,18 @@ $("expRel").onclick = async () => {
   } catch (e) { $("relErr").textContent = e.message; }
 };
 $("relCancel").onclick = () => $("relDlg").close();
+$("relPdf").onclick = async () => {
+  const ks = [...$("relVars").querySelectorAll("input:checked")].map(x => x.value);
+  if (!ks.length) { $("relErr").textContent = "Escolha pelo menos uma variável."; return; }
+  const q = new URLSearchParams({ teste: $("relTest").value, alpha: $("relAlpha").value, formato: $("relFmt").value, correl: $("relCorrel").value, modelo: $("relModelo").value, imagens: $("relImgs").value });
+  if ($("relMapa").value) q.set("mapa", $("relMapa").value);
+  ks.forEach(k => q.append("vars", k));
+  const b = $("relPdf"); b.disabled = true; b.textContent = "Gerando PDF…"; $("relErr").textContent = "";
+  await flushSave();
+  const nome = "Laudo - " + (S.trial.nome || "ensaio").normalize("NFKD").replace(/[^A-Za-z0-9 ._-]+/g, "").trim().slice(0, 60) + ".pdf";
+  await download(`/api/ensaios/${S.trial.id}/relatorio.pdf?${q}`, nome);
+  b.disabled = false; b.textContent = "Baixar PDF";
+};
 function relOpts() {
   return { vars: [...$("relVars").querySelectorAll("input:checked")].map(x => x.value), teste: $("relTest").value, alpha: +$("relAlpha").value, mapa: $("relMapa").value || null, correl: $("relCorrel").value, modelo: $("relModelo").value, imagens: $("relImgs").value };
 }
@@ -1397,7 +1409,7 @@ async function abrirPublico() {
   const t = S.trial;
   $("pubTitle").textContent = t.nome || "Ensaio";
   $("pubSub").textContent = [t.cultura, t.variedade, t.local, t.cliente].filter(Boolean).join(" · ");
-  $("pubRel").href = `/p/${encodeURIComponent(PUB)}/relatorio`;
+  $("pubRel").href = `/p/${encodeURIComponent(PUB)}/relatorio`; $("pubPdf").href = `/p/${encodeURIComponent(PUB)}/relatorio.pdf`;
   $("pubCor").href = `/p/${encodeURIComponent(PUB)}/correlacoes`; $("pubCor").hidden = !(t.campo || []).length;
   const av = (t.publico && t.publico.analises) || [];
   $("pubAv").href = `/p/${encodeURIComponent(PUB)}/analises`; $("pubAv").hidden = !av.length;

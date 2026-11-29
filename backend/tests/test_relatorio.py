@@ -126,3 +126,30 @@ def test_analises_avancadas_no_relatorio_e_no_link():
         lv = c.post(f"/api/ensaios/{vazio}/publico", json={"vars": ["CC"]}).json()["link"]
         assert anon.get(f"/api/p/{lv['token']}/ensaio").json()["publico"]["analises"] == []
         assert "Ainda não há dados suficientes" in anon.get(f"{lv['caminho']}/analises").text
+
+
+def test_laudo_em_pdf():
+    from app import main as M
+
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        trts = [{"code": str(i), "sigla": f"T{i}", "nome": f"Produto {i}", "ctrl": i == 1} for i in range(1, 4)]
+        cells = [[f"{t}{b}" for t in (1, 2, 3)] for b in "ABC"]
+        tid = c.post("/api/ensaios", json={"nome": "Laudo PDF ção", "tratamentos": trts,
+                                           "croqui": {"kind": "frac", "rows": 3, "cols": 3, "cells": cells,
+                                                      "corners": [[0, 0], [1, 0], [1, 1], [0, 1]]}}).json()["id"]
+        with M.SessionLocal() as s:
+            s.add(M.Flight(ensaio_id=tid, rotulo="v", data_voo="2026-10-01", status="processado",
+                           resultados={p: {"CC": 30 + 5 * int(p[0]) + (ord(p[1]) % 3)} for row in cells for p in row}))
+            s.commit()
+        r = c.get(f"/api/ensaios/{tid}/relatorio.pdf", params=[("vars", "CC")])
+        assert r.status_code == 200 and r.headers["content-type"] == "application/pdf" and r.content[:5] == b"%PDF-"
+        assert "Laudo - Laudo PDF cao.pdf" in r.headers["content-disposition"]
+        link = c.post(f"/api/ensaios/{tid}/publico", json={"vars": ["CC"]}).json()["link"]
+        anon = TestClient(app)
+        assert 'href="relatorio.pdf"' in anon.get(f"{link['caminho']}/relatorio").text
+        rp = anon.get(f"{link['caminho']}/relatorio.pdf")
+        assert rp.status_code == 200 and rp.content[:5] == b"%PDF-"
+        c.delete(f"/api/ensaios/{tid}/publico")
+        assert anon.get(f"{link['caminho']}/relatorio.pdf").status_code == 404
