@@ -24,7 +24,7 @@ EOS
 cat > /opt/fenotipagem/atualizar.sh <<EOS
 #!/bin/bash
 set -e
-cd /opt/fenotipagem/app && git pull --ff-only && exec $D/subir.sh
+cd /opt/fenotipagem/app && git pull --ff-only origin main && exec $D/subir.sh
 EOS
 chmod +x /opt/fenotipagem/atualizar.sh
 systemctl daemon-reload
