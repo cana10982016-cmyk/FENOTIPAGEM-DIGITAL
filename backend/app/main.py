@@ -906,6 +906,23 @@ def trial_stats(tid: int, voo: int | None = None, indice: str = "CC", alpha: flo
     return stats.analyze(plots_of(t.croqui, t.tratamentos or []), f.resultados or {}, t.tratamentos or [], indice, alpha, teste)
 
 
+@app.get("/api/ensaios/{tid}/multivariada")
+def trial_multivariate(tid: int, voo: int | None = None, aval: str | None = None, vars: list[str] | None = Query(None),
+                       alpha: float = Query(0.05, gt=0, lt=1), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Todos os índices juntos: D² de Mahalanobis e teste de Hotelling entre tratamentos (voo e/ou avaliação de campo)."""
+    from . import multivariada
+    t = get_trial(s, tid)
+    if voo is None and not aval:
+        raise HTTPException(400, "Informe o voo ou a avaliação.")
+    vals: dict = {}
+    for src in ([f"v{voo}"] if voo is not None else []) + ([f"c{aval}"] if aval else []):
+        for pid, v in _source_values(s, t, src)[1].items():
+            vals.setdefault(pid, {}).update(v)
+    if not vars:
+        vars = sorted({k for v in vals.values() for k, x in v.items() if isinstance(x, (int, float))})
+    return multivariada.analisar(plots_of(t.croqui or {}, t.tratamentos or []), vals, t.tratamentos or [], vars, alpha)
+
+
 def _source_values(s: Session, t: Trial, src: str) -> tuple[str, dict]:
     """'v<id>' = voo de drone, 'c<id>' = avaliação de campo. Devolve (rótulo, {parcela: {var: valor}})."""
     from . import campo
