@@ -1,0 +1,45 @@
+{
+  "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
+  "itens": [
+    {
+      "id": "2026-11-29-ranking",
+      "data": "2026-11-29",
+      "tipo": "correção",
+      "titulo": "Ranking do índice de seleção corrigido",
+      "texto": "Com poucos tratamentos, o índice de Smith-Hazel podia inverter o sentido das medidas (por exemplo, premiar o menor TCH). Agora o ranking respeita sempre o sentido escolhido para cada medida.",
+      "onde": "Resultados › Índice de seleção"
+    },
+    {
+      "id": "2026-11-29-link-cliente",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Novas análises no link do cliente e no laudo",
+      "texto": "O link do cliente e o relatório agora mostram a previsão de TCH, o ranking do índice de seleção, todos os índices juntos e a severidade estimada pelo drone.",
+      "onde": "Resultados › Relatório do cliente e link público"
+    },
+    {
+      "id": "2026-11-29-severidade",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Severidade de doença (estria vermelha)",
+      "texto": "Lance a nota ou a severidade de campo, veja os índices de sintoma avermelhado e de textura do dossel feitos pelo drone e calibre o drone com o campo para estimar a severidade em todas as parcelas.",
+      "onde": "Campo e Resultados › Calibração"
+    },
+    {
+      "id": "2026-11-29-altura-tch",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Altura pelo voo de solo, previsão de TCH e índice de seleção",
+      "texto": "A altura da cana passa a ser a superfície (DSM) menos o voo de solo, com volume do dossel. Também chegaram a previsão de TCH a partir do drone (regressão e Random Forest, validada por bloco) e a herdabilidade com índice de seleção.",
+      "onde": "Voos e Resultados"
+    },
+    {
+      "id": "2026-11-29-mahalanobis",
+      "data": "2026-11-29",
+      "tipo": "novidade",
+      "titulo": "Todos os índices juntos",
+      "texto": "Compare os tratamentos usando todos os índices ao mesmo tempo: distância de Mahalanobis, teste de Hotelling contra a testemunha, Wilks e um mapa de semelhança entre tratamentos.",
+      "onde": "Resultados › Todos os índices juntos"
+    }
+  ]
+}

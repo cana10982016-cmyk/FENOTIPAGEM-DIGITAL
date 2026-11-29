@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="app.css?v=30">
 <link rel="stylesheet" href="tema.css?v=29">
+<link rel="stylesheet" href="novidades.css?v=1">
 </head>
 <body>
 
@@ -65,6 +66,8 @@
   <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="crumb"><span id="crumbGrp">Fenotipagem</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><h1 id="crumbTitle">Ensaios</h1></div>
   <span class="saved" id="saved"></span>
+  <div class="nov"><button class="icon-btn nov-btn" id="novBtn" aria-label="Novidades" aria-haspopup="true" aria-expanded="false" title="Novidades do sistema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="nov-badge" id="novBadge" hidden></span></button>
+    <div class="nov-pop" id="novPop" hidden role="dialog" aria-label="Novidades do sistema"><div class="nov-head"><b>Novidades do sistema</b><button class="icon-btn" id="novFechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ul id="novLista"></ul></div></div>
 </header>
 
 <!-- lista de ensaios -->
@@ -283,5 +286,6 @@
 </dialog>
 <div class="toast" id="toast" hidden></div>
 <script src="app.js?v=38"></script>
+<script src="novidades.js?v=1"></script>
 </body>
 </html>
