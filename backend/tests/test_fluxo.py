@@ -263,3 +263,31 @@ def test_copia_do_banco(client):
     d = json.load(gzip.open(out, "rt", encoding="utf-8"))
     assert {"usuarios", "ensaios", "voos"} <= set(d["tabelas"])
     assert any(u["email"] == "admin@teste.com" for u in d["tabelas"]["usuarios"])
+
+
+def test_recalcula_voos_antigos_sozinho(client):
+    """Voo calculado antes dos índices novos (sem TGI): ao iniciar, o servidor recalcula sem reenviar nada, uma vez só."""
+    from app import main as M
+    tif = TMP / "voo_antigo.tif"
+    make_tif(tif)
+    trts = [{"code": "1", "sigla": "C", "nome": "Controle", "ctrl": True}, {"code": "2", "sigla": "S", "nome": "S"},
+            {"code": "3", "sigla": "M", "nome": "M"}]
+    tid = client.post("/api/ensaios", json={"nome": "Antigo", "tratamentos": trts}).json()["id"]
+    with tif.open("rb") as fh:
+        fid = client.post(f"/api/ensaios/{tid}/voos", files={"arquivo": ("voo_antigo.tif", fh, "image/tiff")}).json()["id"]
+    croqui = {"kind": "lonlat", "corners": corners_lonlat(), "rows": ROWS, "cols": COLS, "margin": 0, "gx": 2, "gy": 2,
+              "cells": [["1A", "2A", "3A"], ["1B", "2B", "3B"]]}
+    client.put(f"/api/ensaios/{tid}", json={"croqui": croqui})
+    client.post(f"/api/ensaios/{tid}/processar")
+    with M.SessionLocal() as s:  # simula um voo da versão anterior: só CC e ExG
+        f = s.get(M.Flight, fid)
+        f.resultados = {p: {"CC": v["CC"], "ExG": v["ExG"], "area": v["area"]} for p, v in f.resultados.items()}
+        s.commit()
+        assert M._desatualizado(f)
+    reg = M.config.DATA_DIR / "recalculo.json"
+    reg.unlink(missing_ok=True)
+    M._recalcular_antigos()
+    res = client.get(f"/api/voos/{fid}").json()["resultados"]
+    assert all("TGI" in v and "LAB_L" in v and "cells" in v for v in res.values())
+    assert fid in __import__("json").loads(reg.read_text())[M.MARCA_CALC]
+    assert "recalculando" not in " ".join(M._ocupado())

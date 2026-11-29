@@ -109,6 +109,9 @@ async def lifespan(app: FastAPI):
         if config.COPIA_DIARIA:
             from . import copia
             copia.iniciar()
+        if config.RECALCULAR_ANTIGOS:
+            import threading
+            threading.Thread(target=_recalcular_antigos, name="recalcular-antigos", daemon=True).start()
     yield
 
 
@@ -279,6 +282,8 @@ def _ocupado() -> list[str]:
                     motivos.append(f"fotos chegando no voo {fid}")
     except Exception as e:  # noqa: BLE001
         motivos.append(f"não consegui conferir: {e}")
+    if _RECALC["voo"]:
+        motivos.append(f"recalculando o voo {_RECALC['voo']} com os índices novos")
     return motivos
 
 
@@ -506,6 +511,48 @@ def _croqui_ok(t: Trial) -> bool:
         return False
     plots = plots_of(t.croqui, t.tratamentos or [])
     return bool(plots) and all(p.trt for p in plots)
+
+
+# Índice que só existe nos voos calculados pela versão atual. Quando entrarem índices novos, troque por um deles:
+# ao reiniciar, o servidor recalcula sozinho os voos antigos (sem reenviar nada).
+MARCA_CALC = "TGI"
+_RECALC: dict = {"voo": None}
+
+
+def _desatualizado(f: Flight) -> bool:
+    r = f.resultados or {}
+    if f.status != "processado" or not r or not f.caminho or not Path(f.caminho).exists():
+        return False
+    return not any(MARCA_CALC in (v or {}) for v in r.values())
+
+
+def _recalcular_antigos() -> None:
+    """Recalcula, um por vez, os voos processados antes dos índices novos (TGI, CIELab, mato, falhas/ha, uniformidade...).
+    Os resultados antigos continuam à vista até o novo cálculo terminar."""
+    try:
+        with SessionLocal() as s:
+            fila = [(f.ensaio_id, f.id) for f in s.scalars(select(Flight).order_by(Flight.id)) if _desatualizado(f)]
+            fila = [(tid, fid) for tid, fid in fila if (t := s.get(Trial, tid)) and _croqui_ok(t)]
+        # cada voo é tentado uma vez por marca: se o servidor cair no meio (falta de memória), não entra em laço
+        reg = config.DATA_DIR / "recalculo.json"
+        try:
+            feitos = json.loads(reg.read_text()) if reg.exists() else {}
+        except Exception:  # noqa: BLE001
+            feitos = {}
+        tentados = set(feitos.get(MARCA_CALC, []))
+        fila = [(tid, fid) for tid, fid in fila if fid not in tentados]
+        if fila:
+            log.info("recalculando %d voo(s) antigos com os índices novos", len(fila))
+        for tid, fid in fila:
+            tentados.add(fid)
+            reg.write_text(json.dumps({MARCA_CALC: sorted(tentados)}))
+            _RECALC["voo"] = fid
+            try:
+                _process(tid, [fid], recalculo=True)
+            except Exception:  # noqa: BLE001
+                log.exception("falha ao recalcular o voo %s", fid)
+    finally:
+        _RECALC["voo"] = None
 
 
 def _auto_process(tid: int, fid: int) -> None:
@@ -853,7 +900,7 @@ def _dtm_path(s: Session, t: Trial) -> str | None:
     return f.dsm_caminho
 
 
-def _process(tid: int, fids: list[int]) -> None:
+def _process(tid: int, fids: list[int], recalculo: bool = False) -> None:
     from . import raster
     with SessionLocal() as s:
         t = s.get(Trial, tid)
@@ -873,14 +920,22 @@ def _process(tid: int, fids: list[int]) -> None:
                 f.altura_info = info or None
                 f.limiar_usado = thr
                 f.processado_em = datetime.now(timezone.utc)
+                if recalculo and not f.resultados:
+                    s.rollback()
+                    continue
                 f.status, f.erro = "processado", ""
                 if not f.resultados:
                     f.erro = "Nenhuma parcela caiu dentro desta imagem. Confira os cantos do croqui."
-            except RasterError as e:
-                f.status, f.erro = "erro", str(e)
             except Exception as e:
-                log.exception("falha ao processar voo %s", fid)
-                f.status, f.erro = "erro", f"Falha no cálculo: {e}"
+                if recalculo:  # recálculo automático: se der errado, fica o resultado antigo
+                    log.exception("recálculo do voo %s falhou; mantendo o resultado anterior", fid)
+                    s.rollback()
+                    continue
+                if isinstance(e, RasterError):
+                    f.status, f.erro = "erro", str(e)
+                else:
+                    log.exception("falha ao processar voo %s", fid)
+                    f.status, f.erro = "erro", f"Falha no cálculo: {e}"
             s.commit()
 
 
