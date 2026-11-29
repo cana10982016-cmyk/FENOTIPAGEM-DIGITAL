@@ -181,7 +181,7 @@
       </section>
 
       <section data-p="mapa" hidden>
-        <div class="pubhead"><img src="img/logo.png" alt="INOVAAGRO" class="pubLogo"><h2 id="pubTitle"></h2><p class="hint" id="pubSub"></p><div class="pubbtns"><a class="btn primary" id="pubRel" href="#" target="_blank" rel="noopener">Ver relatório completo</a><a class="btn" id="pubCor" href="#" target="_blank" rel="noopener" hidden>Correlações campo × drone</a><a class="btn" id="pubAv" href="#" target="_blank" rel="noopener" hidden>Previsão, ranking e doença</a></div></div>
+        <div class="pubhead"><img src="img/logo.png" alt="INOVAAGRO" class="pubLogo"><h2 id="pubTitle"></h2><p class="hint" id="pubSub"></p><div class="pubbtns"><a class="btn primary" id="pubRel" href="#" target="_blank" rel="noopener">Ver relatório completo</a><a class="btn" id="pubPdf" href="#" download>Baixar laudo (PDF)</a><a class="btn" id="pubCor" href="#" target="_blank" rel="noopener" hidden>Correlações campo × drone</a><a class="btn" id="pubAv" href="#" target="_blank" rel="noopener" hidden>Previsão, ranking e doença</a></div></div>
         <h2 class="nopub">Processar e ver no mapa</h2>
         <details class="proc" id="procBox" open><summary>Processamento</summary>
         <p class="hint">O servidor calcula os índices de cada parcela e de cada célula da grade, em todos os voos.</p>
@@ -279,7 +279,7 @@
     <label style="display:block;margin:12px 0 6px;font-weight:600">Variáveis</label>
     <div class="chips" id="relVars"></div>
     <div class="err" id="relErr"></div>
-    <div class="btns"><button class="btn primary" id="relOk" type="submit">Gerar relatório</button><button class="btn" id="relCancel" type="button">Cancelar</button></div>
+    <div class="btns"><button class="btn primary" id="relOk" type="submit">Gerar relatório</button><button class="btn" id="relPdf" type="button">Baixar PDF</button><button class="btn" id="relCancel" type="button">Cancelar</button></div>
     <div class="pubbox">
       <b>Link para o cliente</b>
       <p class="hint" style="margin:2px 0 8px">Um endereço só de leitura, sem login, com este relatório (as variáveis e o teste escolhidos acima). Ele se atualiza sozinho quando entram voos ou avaliações novas. Quem tiver o link consegue ver, então envie só para o cliente. Você pode desligar quando quiser.</p>
