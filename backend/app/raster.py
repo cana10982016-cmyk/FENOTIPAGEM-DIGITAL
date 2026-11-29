@@ -17,6 +17,7 @@ from rasterio.transform import Affine
 from rasterio.warp import calculate_default_transform, reproject, transform_geom
 from rasterio.windows import Window
 
+from . import mato as mato_mod
 from .geometry import plot_quad
 
 WGS84 = "EPSG:4326"
@@ -197,10 +198,11 @@ def glcm_textura(gray: np.ndarray, mask: np.ndarray, niveis: int = 32) -> dict |
     return {"TEX_CON": float((P * d2).sum()), "TEX_HOM": float((P / (1 + d2)).sum()), "TEX_ENT": float(-(nz * np.log2(nz)).sum())}
 
 
-def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None, can=None, les=None) -> dict:
+def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None, can=None, les=None, mato=None) -> dict:
     """Índices médios para um conjunto de pixels válidos (arrays float, escala 0-255).
 
-    can/les: máscaras do dossel e do sintoma (symptom_masks) para os índices de doença."""
+    can/les: máscaras do dossel e do sintoma (symptom_masks) para os índices de doença.
+    mato: pixels de planta daninha (mato.py); saem da cobertura e viram o índice MATO."""
     n = int(R.size)
     if n == 0:
         return {"n": 0}
@@ -226,6 +228,9 @@ def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None
         mgrvi = np.nan_to_num((G * G - R * R) / (G * G + R * R))
         rgbvi = np.nan_to_num((G * G - B * R) / (G * G + B * R))
     veg = exg > thr
+    if mato is not None:
+        veg &= ~mato
+        ms["MATO"] = float(mato.sum()) / n * 100
     nveg = int(veg.sum())
     vv = vari[np.isfinite(vari)]
     if can is not None:
@@ -480,6 +485,23 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
                 if B is not None:
                     can, les = symptom_masks(R, G, B, thr, win_px)
                     can &= valid
+                # linhas de plantio e mato (só com coordenadas métricas e RGB): o mato sai da cobertura e das falhas
+                geo = None
+                mato_m = None
+                if metric:
+                    inside = geometry_mask([pgeom], out_shape=valid.shape, transform=wtr, invert=True) & valid
+                    rr, cc = np.mgrid[0:valid.shape[0], 0:valid.shape[1]]
+                    X = wtr.a * (cc + .5) + wtr.b * (rr + .5) + wtr.c
+                    Y = wtr.d * (cc + .5) + wtr.e * (rr + .5) + wtr.f
+                    u, v, wl, ll = _local_uv(pgeom["coordinates"][0], X, Y)
+                    veg_all = veg_mask(R, G, B, thr, NIR) & valid
+                    geo = (inside, u, v, wl, ll, veg_all)
+                    if B is not None and gsd and aj.get("mato", True) is not False:
+                        try:
+                            dist = mato_mod.distancia_linhas(veg_all, inside, u, v, wl * uf, ll * uf, espac)
+                            mato_m, _ = mato_mod.detectar(R, G, B, veg_all, inside, dist, espac, gsd)
+                        except Exception:  # noqa: BLE001 — sem detecção de mato, segue como antes
+                            mato_m = None
                 cells = []
                 for j in range(gy):
                     for i in range(gx):
@@ -488,7 +510,7 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
                         inside = geometry_mask([cg], out_shape=valid.shape, transform=wtr, invert=True, all_touched=False)
                         sel = inside & valid
                         cells.append(pixel_indices(R[sel], G[sel], pick(B, sel), thr, pick(RE, sel), pick(NIR, sel),
-                                                   pick(can, sel), pick(les, sel)))
+                                                   pick(can, sel), pick(les, sel), pick(mato_m, sel)))
                 tot = _merge(cells)
                 if not tot.get("n"):
                     continue
@@ -499,13 +521,12 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
                     tx = glcm_textura(G, can & dentro)  # canal verde: o que mais muda com lesão e amarelecimento
                     if tx:
                         tot.update(tx)
-                if metric:
-                    inside = geometry_mask([pgeom], out_shape=valid.shape, transform=wtr, invert=True) & valid
-                    rr, cc = np.mgrid[0:valid.shape[0], 0:valid.shape[1]]
-                    X = wtr.a * (cc + .5) + wtr.b * (rr + .5) + wtr.c
-                    Y = wtr.d * (cc + .5) + wtr.e * (rr + .5) + wtr.f
-                    u, v, wl, ll = _local_uv(pgeom["coordinates"][0], X, Y)
-                    gres = gaps(veg_mask(R, G, B, thr, NIR), inside, u, v, wl * uf, ll * uf, espac, fmin)
+                if geo is not None:
+                    inside, u, v, wl, ll, veg_all = geo
+                    if mato_m is not None:
+                        veg_all = veg_all & ~mato_m
+                        tot["mato_m2"] = round(float(mato_m.sum()) * (px_area or 0), 2)
+                    gres = gaps(veg_all, inside, u, v, wl * uf, ll * uf, espac, fmin)
                     if gres:
                         tot.update(gres)
                 if dsm is not None:

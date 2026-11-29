@@ -137,7 +137,7 @@ def analisar(plots, results: dict, trts: list, variaveis: list[str], pesos: dict
         out["alvo"] = alvo
 
     # pesos: padrão 1 (falhas: −1, menos é melhor)
-    w = np.array([float((pesos or {}).get(v, -1.0 if v == "FALHA" else 1.0)) for v in vs])
+    w = np.array([float((pesos or {}).get(v, -1.0 if v in ("FALHA", "MATO") else 1.0)) for v in vs])
     out["pesos"] = {v: float(w[j]) for j, v in enumerate(vs)}
     if not np.any(w):
         out["erro"] = "Dê peso diferente de zero a ao menos uma variável."
