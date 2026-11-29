@@ -129,10 +129,17 @@ const IDX = {
   ExGR: { l: "ExG − ExR", u: "", d: 3, desc: "ExG − (1,4r − g). Acima de zero indica vegetação. Meyer & Neto (2008)." },
   VARI: { l: "VARI", u: "", d: 3, desc: "(G − R) / (G + R − B). Gitelson et al. (2002)." },
   GLI: { l: "GLI", u: "", d: 3, desc: "(2G − R − B) / (2G + R + B). Louhaichi et al. (2001)." },
-  NGRDI: { l: "NGRDI", u: "", d: 3, desc: "(G − R) / (G + R). Tucker (1979)." },
+  NGRDI: { l: "NGRDI", u: "", d: 3, desc: "(G − R) / (G + R), também chamado GRVI. Tucker (1979)." },
   MGRVI: { l: "MGRVI", u: "", d: 3, desc: "(G² − R²) / (G² + R²). Bendig et al. (2015)." },
   RGBVI: { l: "RGBVI", u: "", d: 3, desc: "(G² − B·R) / (G² + B·R). Bendig et al. (2015)." },
   ExGveg: { l: "ExG da planta", u: "", d: 3, desc: "ExG médio só dos pixels de planta: vigor do verde sem a influência do solo exposto." },
+  SINT: { l: "Sintoma avermelhado no dossel", u: "%", d: 2, inv: true, desc: "Porcentagem do dossel com pixels avermelhados dentro da folhagem (estria vermelha, ferrugem, queima). Inclui um pouco de solo visto por buracos do dossel: é um índice relativo, compare tratamentos e calibre com a nota de campo. Melhor com voo baixo (1–2 cm/px)." },
+  ExR: { l: "Excesso de vermelho do dossel (ExR)", u: "", d: 3, inv: true, desc: "1,4r − g só nos pixels do dossel (sem o solo entre as linhas). Sobe quando as folhas avermelham. Meyer & Neto (2008)." },
+  RCC: { l: "Fração do vermelho do dossel (RCC)", u: "", d: 4, inv: true, desc: "R / (R + G + B) só nos pixels do dossel. Sobe com lesões avermelhadas e folhas secando." },
+  GRVI: { l: "GRVI do dossel", u: "", d: 3, desc: "(G − R) / (G + R) só nos pixels do dossel. Cai quando a folha perde verde e ganha vermelho; usado para ferrugem da cana com RGB (Simões & Amaral, 2022). Tucker (1979)." },
+  TEX_CON: { l: "Textura: contraste", u: "", d: 2, desc: "Contraste da matriz de coocorrência (GLCM) do canal verde no dossel: diferenças entre pixels vizinhos. Lesões e estrias aumentam. Haralick et al. (1973)." },
+  TEX_HOM: { l: "Textura: homogeneidade", u: "", d: 3, desc: "Homogeneidade da GLCM do dossel: folha lisa e uniforme dá valor alto; manchas e estrias baixam. Haralick et al. (1973)." },
+  TEX_ENT: { l: "Textura: entropia", u: "bits", d: 2, desc: "Entropia da GLCM do dossel: quanto mais variada a textura da folhagem, maior. Haralick et al. (1973)." },
   FALHA: { l: "Falhas de plantio", u: "%", d: 1, inv: true, desc: "Porcentagem do comprimento das linhas sem planta em trechos de 0,5 m ou mais (critério de Stolf). Quanto menor, melhor." },
   ALT: { l: "Altura de plantas", u: "m", d: 2, desc: "Altura do dossel pelo modelo 3D (DSM): percentil 95 menos percentil 5 da altitude dentro da parcela. Envie o DSM junto com o voo." },
   NDVI: { l: "NDVI", u: "", d: 3, desc: "(NIR − R) / (NIR + R). Precisa de câmera multiespectral com banda infravermelha. Rouse et al. (1974)." },
@@ -143,7 +150,7 @@ const IDXK = Object.keys(IDX);
 // só mostra os índices que existem nos resultados do ensaio (ex.: NDVI só com imagem multiespectral)
 function idxAvail() {
   const have = new Set(); for (const f of (S && S.flights) || []) for (const r of Object.values(f.resultados || {})) { for (const k in r) if (r[k] != null) have.add(k); break; }
-  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "ALT", "NDVI", "NDRE", "GNDVI"].includes(k));
+  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "ALT", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
 }
 function fillIdxSel(id) { const el = $(id), v = el.value, ks = idxAvail(), h = ks.map(k => `<option value="${k}">${IDX[k].l}</option>`).join(""); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; el.value = ks.includes(v) ? v : "CC"; } }
 const FAMILIA_INV = k => IDX[k] && IDX[k].inv;
@@ -623,7 +630,7 @@ function tipHtml(at, f, pin) {
   if (pin) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
   const c = cellAt(at, R);
   if (c && c.cl[k] != null) h += `<div class="tipcell">Célula ${c.n} da grade: <b>${fmt(c.cl[k], IDX[k].d)}${IDX[k].u ? " " + IDX[k].u : ""}</b> de ${esc(IDX[k].l)}</div>`;
-  if (R) h += "<table>" + ["CC", "FALHA", "ALT", "ExG", "VARI", "GLI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
+  if (R) h += "<table>" + ["CC", "FALHA", "ALT", "ExG", "VARI", "GLI", "SINT", "GRVI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
   if (pin) h += '<div id="tipExtra"></div>';
   return h;
 }
@@ -826,11 +833,15 @@ const CV = {
   POL: ["Pol da cana", "%", 2], BRIX: ["Brix", "%", 2], FIBRA: ["Fibra", "%", 2], AR: ["Açúcares redutores", "%", 2], PUREZA: ["Pureza", "%", 1],
   BAGACO: ["Bagaço", "t/ha", 1], PALHA: ["Palha", "t/ha", 1], ENERGIA: ["Energia (cogeração)", "MWh/ha", 1],
   COMPR: ["Comprimento do colmo", "cm", 1], DIAM: ["Diâmetro do colmo", "cm", 2], PERF: ["Número de perfilhos", "nº", 1], ALT_CAMPO: ["Altura medida no campo", "cm", 1],
+  SEV: ["Severidade de doença", "%", 1], NOTA: ["Nota de severidade", "nota", 1], INC: ["Incidência de doença", "%", 1],
 };
-const CVN = { BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
+// doenças: menor é melhor; a doença avaliada e a escala ficam guardadas na avaliação
+const DOENCA = ["SEV", "NOTA", "INC"], DOENCAS = ["Estria vermelha", "Ferrugem marrom", "Ferrugem alaranjada", "Mancha parda", "Mancha anelar", "Carvão", "Escaldadura", "Podridão vermelha"];
+const ESCALAS = { SEV: "% de área foliar com lesão (0 a 100)", NOTA: "nota 1 a 9 (1 = sem sintoma, 9 = máxima)", INC: "% de plantas ou folhas com sintoma" };
+const CVN = { SEV: "Severidade", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
 const cvName = k => CVN[k] || k;
 // os índices de campo entram no mesmo catálogo usado pelos gráficos e tabelas
-for (const [k, [l, u, d]] of Object.entries(CV)) IDX[k] = { l: ["TCH", "ATR", "TAH", "AR"].includes(k) ? `${l} (${k})` : l, u, d, campo: true, desc: k === "TAH" ? "TCH × ATR / 1000." : "Medido no campo." };
+for (const [k, [l, u, d]] of Object.entries(CV)) IDX[k] = { l: ["TCH", "ATR", "TAH", "AR"].includes(k) ? `${l} (${k})` : l, u, d, campo: true, inv: DOENCA.includes(k), desc: k === "TAH" ? "TCH × ATR / 1000." : DOENCA.includes(k) ? "Avaliado no campo. Quanto menor, melhor." : "Medido no campo." };
 const avVars = a => { const v = [...(a.vars || [])]; if (v.includes("TCH") && v.includes("ATR") && !v.includes("TAH")) v.push("TAH"); return v; };
 const num = v => { if (v == null || String(v).trim() === "") return null; const x = +String(v).replace(",", "."); return isFinite(x) ? x : null; };
 function avVal(a, pid, k) { const r = (a.valores || {})[pid] || {}; if (k === "TAH" && num(r.TAH) == null) { const t = num(r.TCH), at = num(r.ATR); return t != null && at != null ? t * at / 1000 : null; } return num(r[k]); }
@@ -851,6 +862,9 @@ function renderCampo() {
       <div class="field"><label for="avData">Data</label><input type="date" id="avData" value="${esc(a.data || "")}"></div>
       <div class="btns" style="margin:0"><button class="btn" id="avPaste">Colar do Excel</button><button class="btn" id="avDel" style="color:var(--neg)">Excluir avaliação</button></div></div>
     <div class="field"><label>Variáveis medidas</label><div class="chips">${Object.keys(CV).filter(k => k !== "TAH").map(k => `<label class="chk chip"><input type="checkbox" data-v="${k}" ${a.vars.includes(k) ? "checked" : ""}> ${cvName(k)}</label>`).join("")}</div></div>
+    ${a.vars.some(k => DOENCA.includes(k)) ? `<div class="row3" style="align-items:end"><div class="field"><label for="avDoenca">Doença avaliada</label><input type="text" id="avDoenca" list="avDoencaL" placeholder="Ex.: Estria vermelha" value="${esc(a.doenca || "")}"><datalist id="avDoencaL">${DOENCAS.map(d => `<option value="${d}">`).join("")}</datalist></div>
+      <div class="field" style="grid-column:span 2"><label for="avEscala">Escala usada</label><input type="text" id="avEscala" placeholder="${esc(a.vars.filter(k => DOENCA.includes(k)).map(k => ESCALAS[k]).join("; "))}" value="${esc(a.escala || "")}"></div></div>
+      <p class="hint" style="font-size:12px;margin-top:0">Para calibrar o drone, avalie parcelas inteiras (a mesma área que o drone vê) e inclua das sadias às mais doentes. Use sempre a mesma escala e o mesmo avaliador. A análise em Resultados trata severidade, nota e incidência como “quanto menor, melhor”.</p>` : ""}
     <div id="avPasteBox" hidden><p class="hint">Cole a planilha com a 1ª linha de títulos: a coluna da parcela (ex.: 1A ou como está no croqui) e as colunas das variáveis (TCH, ATR, Pol…).</p><textarea id="avPasteTxt" placeholder="Parcela&#9;TCH&#9;ATR&#10;1A&#9;98,5&#9;132,1"></textarea><div class="btns"><button class="btn primary" id="avPasteOk">Aplicar</button></div><div class="status" id="avPasteMsg" hidden></div></div>
   </div>
   <div class="tw"><table class="res ed-grid"><thead><tr><th>Parcela</th><th>Tratamento</th><th>Bloco</th>${vs.map(k => `<th>${cvName(k)}${CV[k] ? ` (${CV[k][1]})` : ""}</th>`).join("")}</tr></thead><tbody>
@@ -858,6 +872,7 @@ function renderCampo() {
   </tbody></table></div><p class="hint" style="font-size:12px">Use vírgula ou ponto. Tudo é salvo automaticamente.</p>`;
   $("avRot").oninput = e => { a.rotulo = e.target.value; save(); $("avTabs").querySelector(`[data-av="${a.id}"]`).textContent = a.rotulo || "Avaliação"; };
   $("avData").onchange = e => { a.data = e.target.value; save(); };
+  if ($("avDoenca")) { $("avDoenca").oninput = e => { a.doenca = e.target.value; save(); }; $("avEscala").oninput = e => { a.escala = e.target.value; save(); }; }
   body.querySelectorAll("[data-v]").forEach(c => c.onchange = () => { a.vars = Object.keys(CV).filter(k => k !== "TAH" && body.querySelector(`[data-v="${k}"]`).checked); save(); renderCampo(); });
   body.querySelectorAll("input[data-p]").forEach(inp => {
     inp.oninput = () => { const r = a.valores[inp.dataset.p] = a.valores[inp.dataset.p] || {}; r[inp.dataset.k] = inp.value.trim(); save(); markDone();
@@ -872,7 +887,7 @@ function pasteCampo(a, txt, pp) {
   const lines = txt.split(/\r?\n/).filter(l => l.trim()); if (lines.length < 2) return "Cole a linha de títulos e pelo menos uma linha de valores.";
   const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
   const head = lines[0].split(sep).map(h => h.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
-  const alias = { BAGACO: "BAGACO", COMPRIMENTO: "COMPR", DIAMETRO: "DIAM", ALTURA: "ALT_CAMPO", PERFILHOS: "PERF", ENERGIA: "ENERGIA", "POL%": "POL", "FIBRA%": "FIBRA" };
+  const alias = { SEVERIDADE: "SEV", "SEVERIDADE%": "SEV", INCIDENCIA: "INC", "INCIDENCIA%": "INC", NOTADEDOENCA: "NOTA", NOTADESEVERIDADE: "NOTA", BAGACO: "BAGACO", COMPRIMENTO: "COMPR", DIAMETRO: "DIAM", ALTURA: "ALT_CAMPO", PERFILHOS: "PERF", ENERGIA: "ENERGIA", "POL%": "POL", "FIBRA%": "FIBRA" };
   const keys = head.map(h => { const x = h.replace(/\s*\(.*\)$/, "").replace(/\s+/g, ""); return CV[x] ? x : alias[x] || null; });
   const pc = head.findIndex(h => /PARCELA|PLOT|^ID$/.test(h)); const idc = pc >= 0 ? pc : 0;
   const byId = {}; pp.forEach(p => { byId[p.id.toUpperCase()] = p.id; });
@@ -932,9 +947,10 @@ async function renderResults() {
   h += barChart(A, ix, sig || A.teste === "dunnett") + assumptions(A) + `</div>`;
   const dif = diffChart(A, ix);
   if (dif) h += `<h3>Diferença em relação à testemunha</h3><div class="card"><p class="hint" style="margin-top:0">Quanto cada tratamento ficou acima ou abaixo da testemunha (${esc(A.grupos.find(g => g.ctrl).sigla || "controle")}), em ${ix.u === "%" ? "pontos percentuais (p.p.)" : ix.u || "valor do índice"} e em % da testemunha.${ix.inv ? " Neste índice, menos é melhor." : ""}</p>${dif}</div>`;
+  const gcl = g => !g.ganho ? "" : (g.ganho > 0) !== !!ix.inv ? "pos" : "neg";  // em falhas e doença, menos é ganho
   h += `<h3>Médias por tratamento</h3><div class="tw"><table class="res" id="trtTable"><thead><tr><th>Tratamento</th><th>n</th><th>Média</th><th>Grupo</th><th>Desvio</th><th>Ganho s/ controle</th><th>Ganho %</th></tr></thead><tbody>` +
     A.grupos.map(g => `<tr><td>${esc((g.sigla || g.code) + " · " + (g.nome || ""))}${g.ctrl ? " <span class='pill'>controle</span>" : ""}</td><td>${g.n}</td><td>${fmt(g.media, d)}</td><td class="l">${g.letras || ""}</td><td>${fmt(g.desvio, d)}</td>
-      <td class="${g.ganho > 0 ? "pos" : g.ganho < 0 ? "neg" : ""}">${g.ctrl || g.ganho == null ? "–" : (g.ganho > 0 ? "+" : "") + fmt(g.ganho, d)}</td><td class="${g.ganho > 0 ? "pos" : g.ganho < 0 ? "neg" : ""}">${g.ctrl || g.ganho_pct == null ? "–" : (g.ganho_pct > 0 ? "+" : "") + fmt(g.ganho_pct, 1) + "%"}</td></tr>`).join("") +
+      <td class="${gcl(g)}">${g.ctrl || g.ganho == null ? "–" : (g.ganho > 0 ? "+" : "") + fmt(g.ganho, d)}</td><td class="${gcl(g)}">${g.ctrl || g.ganho_pct == null ? "–" : (g.ganho_pct > 0 ? "+" : "") + fmt(g.ganho_pct, 1) + "%"}</td></tr>`).join("") +
     `</tbody></table></div><p class="hint" style="font-size:12px">${testeNota(A, te, alpha, ix.inv)}</p>`;
   const serie = cmp ? avs.filter(a => avVars(a).includes(k)).map(a => ({ id: "c:" + a.id, rotulo: a.rotulo || "Avaliação" })) : done;
   const evo = serie.length > 1 ? await lineChart(serie, k, alpha) : "";
@@ -949,9 +965,11 @@ async function renderResults() {
     `<tr class="stat"><td>P (F)</td>${all.map(a => `<td>${a && a.P != null ? (a.P < 1e-4 ? "<0,0001" : fmt(a.P, 4)) : "–"}</td>`).join("")}</tr><tr class="stat"><td>CV %</td>${all.map(a => `<td>${a && a.CV != null ? fmt(a.CV, 2) : "–"}</td>`).join("")}</tr></tbody></table></div>`;
   if (KS.length >= 2) h += `<h3>Todos os índices juntos</h3><div class="card" id="mvBox"></div>`;
   if (done.length && avs.length) h += `<h3>Correlação drone × campo</h3><div class="card" id="corrBox"></div>`;
+  if (done.length && avs.length) h += `<h3>Calibração: estimar a nota de campo pelo drone</h3><div class="card" id="calBox"></div>`;
   body.innerHTML = h;
   if (KS.length >= 2) renderMV(fid, cmp, KS, alpha);
   if (done.length && avs.length) renderCorr(done, avs);
+  if (done.length && avs.length) renderCal(done, avs);
 }
 /* comparação multivariada: D² de Mahalanobis + Hotelling (Peternelli & Andrade, 2023, PLOS ONE) */
 const MV = { drone: null, campo: null }, MV_PADRAO = ["CC", "ExG", "ExGveg", "ALT", "FALHA", "NDVI", "NDRE"];
@@ -1031,6 +1049,50 @@ async function renderCorr(done, avs) {
     $("corrOut").innerHTML = h;
   } catch (e) { $("corrOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
+/* calibração: estima a nota de campo (ex.: severidade de estria vermelha) pelos índices do drone */
+const CAL = { fx: null, fy: null, alvo: null };
+async function renderCal(done, avs) {
+  const box = $("calBox"); if (!box) return;
+  if (!done.some(f => "v" + f.id === CAL.fx)) CAL.fx = "v" + done[done.length - 1].id;
+  const doentes = avs.filter(a => avVars(a).some(k => DOENCA.includes(k)));
+  if (!avs.some(a => "c" + a.id === CAL.fy)) CAL.fy = "c" + (doentes.length ? doentes[doentes.length - 1] : avs[avs.length - 1]).id;
+  const av = avs.find(a => "c" + a.id === CAL.fy), yv = avVars(av).filter(k => k !== "TAH");
+  if (!yv.includes(CAL.alvo)) CAL.alvo = yv.find(k => DOENCA.includes(k)) || yv[0];
+  const fl = done.find(f => "v" + f.id === CAL.fx), ix = IDX[CAL.alvo] || { l: CAL.alvo, u: "", d: 1 };
+  const opt = (arr, v) => arr.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(lab)}</option>`).join("");
+  box.innerHTML = `<p class="hint" style="margin-top:0">Avalie no campo uma parte das parcelas (de preferência das sadias às mais doentes) e o sistema monta uma equação que estima a nota pelo drone. A qualidade é medida por validação cruzada: cada parcela é estimada por um modelo feito sem ela, como se fosse uma parcela nova.</p>
+    <div class="ctrls">
+      <div class="field"><label for="kfx">Voo</label><select id="kfx">${opt(done.map(f => ["v" + f.id, f.rotulo]), CAL.fx)}</select></div>
+      <div class="field"><label for="kfy">Avaliação de campo</label><select id="kfy">${opt(avs.map(a => ["c" + a.id, (a.rotulo || "Avaliação") + (a.doenca ? " · " + a.doenca : "")]), CAL.fy)}</select></div>
+      <div class="field"><label for="kal">Nota a estimar</label><select id="kal">${opt(yv.map(k => [k, IDX[k] ? IDX[k].l : k]), CAL.alvo)}</select></div>
+    </div><div id="calOut"><p class="hint">Calculando…</p></div>`;
+  [["kfx", "fx"], ["kfy", "fy"], ["kal", "alvo"]].forEach(([id, k]) => $(id).onchange = e => { CAL[k] = e.target.value; renderCal(done, avs); });
+  let D; try { D = await API.get(`/api/ensaios/${S.trial.id}/calibracao?fx=${CAL.fx}&fy=${encodeURIComponent(CAL.fy)}&alvo=${encodeURIComponent(CAL.alvo)}`); }
+  catch (e) { $("calOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (!$("calOut")) return;
+  const gsd = D.gsd_m ? D.gsd_m * 100 : null;
+  let h = gsd == null ? "" : gsd > 2.05
+    ? `<div class="assume" style="margin-top:4px"><span class="pill warn">Voo com ${fmt(gsd, 1)} cm/px</span><span class="hint">As estrias da estria vermelha têm poucos milímetros de largura. Com mais de 2 cm/px elas somem no pixel e o drone só vê o avermelhado geral da folha. Para avaliar doença, voe mais baixo, a 1–2 cm/px (cerca de 35 a 70 m com câmera de 20 MP, como Phantom 4 Pro ou Mavic 3), com sol alto e céu uniforme.</span></div>`
+    : `<div class="assume" style="margin-top:4px"><span class="pill">Voo com ${fmt(gsd, 1)} cm/px: resolução boa para doença</span></div>`;
+  if (D.erro || !D.modelo) { $("calOut").innerHTML = h + `<p class="hint">${esc(D.erro || "Não foi possível montar o modelo com estes dados.")}</p>`; return; }
+  const M = D.modelo, q = M.R2cv >= .7 ? ["sig", "boa: dá para usar a estimativa no lugar da nota"] : M.R2cv >= .5 ? ["", "razoável: serve para comparar tratamentos, confira no campo"] : ["warn", "fraca: use só para ordenar as parcelas e avalie mais parcelas no campo"];
+  const sg = v => v < 0 ? " − " : " + ", eq = `${esc(CAL.alvo)} = ${fmt(M.coef[0], 3)}` + M.vars.map((k, i) => `${sg(M.coef[i + 1])}${fmt(Math.abs(M.coef[i + 1]), 4)} × ${esc(k)}`).join("");
+  h += `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0"><span class="pill ${q[0]}">Estimativa ${q[1]}</span><span style="color:var(--muted);font-size:12.5px">R² = ${fmt(M.R2, 3)} · R² na validação cruzada = ${fmt(M.R2cv, 3)} · erro médio = ${fmt(M.RMSEcv, ix.d + 1)}${ix.u ? " " + ix.u : ""} · n = ${M.n} parcelas</span></div>
+    <p style="font-family:var(--f-mono,monospace);font-size:13px;margin:4px 0 8px">${eq}</p>`;
+  const pts = D.estimativas.filter(e => e.obs != null).map(e => ({ id: e.id, trt: e.trt, x: e.est, y: e.obs }));
+  h += scatter({ pontos: pts, um: true }, `${CAL.alvo} estimada pelo drone`, `${CAL.alvo} avaliada no campo`);
+  h += `<h4 style="margin:14px 0 6px">Índices do drone que mais acompanham ${esc(ix.l.toLowerCase())}</h4><div class="tw"><table class="res"><thead><tr><th style="text-align:left">Índice</th><th>r</th><th>R²</th><th>R² validação cruzada</th><th>Erro (val. cruzada)</th><th>n</th></tr></thead><tbody>` +
+    D.ranking.slice(0, 10).map(r => `<tr style="${M.vars.includes(r.var) ? "font-weight:700;background:var(--surface-2)" : ""}"><td style="text-align:left">${esc(IDX[r.var] ? IDX[r.var].l : r.var)}</td><td>${fmt(r.r, 3)}</td><td>${fmt(r.R2, 3)}</td><td>${fmt(r.R2cv, 3)}</td><td>${fmt(r.RMSEcv, ix.d + 1)}</td><td>${r.n}</td></tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">Em negrito, os índices que entraram na equação (até 3; um índice só entra se reduzir o erro da validação cruzada em pelo menos 3%, e índices quase iguais entre si não entram juntos).</p>`;
+  const nAv = pts.length, nTot = D.estimativas.length;
+  h += `<div class="btns"><button class="btn primary" id="calSave">Salvar estimativa das ${nTot} parcelas como avaliação</button></div><p class="hint" style="font-size:12px">${nTot > nAv ? `${nTot - nAv} parcela(s) não foram avaliadas no campo e recebem só a estimativa. ` : ""}A avaliação salva aparece em Campo e em Resultados, com análise de variância e teste de médias como qualquer outra.</p>`;
+  $("calOut").innerHTML = h;
+  $("calSave").onclick = () => {
+    const T = S.trial, valores = {}; D.estimativas.forEach(e => valores[e.id] = { [CAL.alvo]: String(+Math.max(0, e.est).toFixed(ix.d + 1)) });
+    T.campo.push({ id: "a" + Date.now().toString(36), rotulo: `${cvName(CAL.alvo)} pelo drone (${fl.rotulo})`.slice(0, 60), data: fl.data_voo || "", vars: [CAL.alvo], valores, doenca: av.doenca || "", escala: av.escala || "", origem: { voo: fl.id, modelo: M.vars, R2cv: M.R2cv } });
+    campoRev++; save(); markDone(); toast("Estimativa salva como avaliação de campo"); renderResults();
+  };
+}
 function modTable(d) {
   if (!d.modelos || !d.modelos.length) return "";
   const best = d.ajuste && d.ajuste.modelo;
@@ -1051,6 +1113,7 @@ function scatter(d, kx, ky) {
   if (d.ajuste && d.banda) { const a = d.ajuste;
     s += `<polyline fill="none" stroke="var(--green)" stroke-width="2.2" points="${d.banda.map(q => `${x(q[0])},${y((q[1] + q[2]) / 2)}`).join(" ")}"/>`;
     s += `<text x="${L + 10}" y="${T + 16}" font-style="italic">${esc(a.equacao)} (${esc(a.nome.toLowerCase())})</text><text x="${L + 10}" y="${T + 34}" font-style="italic">R² = ${fmt(a.R2, 3)} · R²aj = ${fmt(a.R2a, 3)} · ${a.P < .001 ? "P < 0,001" : "P = " + fmt(a.P, 3)} · n = ${a.n}</text>`; }
+  if (d.um) { const a = Math.max(tx[0], ty[0]), b = Math.min(tx[tx.length - 1], ty[ty.length - 1]); if (b > a) s += `<line x1="${x(a)}" y1="${y(a)}" x2="${x(b)}" y2="${y(b)}" stroke="var(--muted)" stroke-dasharray="5 4"/><text class="ax" x="${x(b) - 4}" y="${y(b) + 14}" text-anchor="end">1:1</text>`; }
   P.forEach(p => { const c = (tc[p.trt] || ["#777"])[0]; s += `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="5" fill="${c}" opacity=".85"><title>${esc(p.id)}: ${fmt(p.x, 3)} × ${fmt(p.y, 2)}</title></circle>`; });
   Object.values(tc).forEach(([c, n], j) => s += `<rect x="${R + 16}" y="${T + j * 20}" width="10" height="10" rx="5" fill="${c}"/><text x="${R + 32}" y="${T + j * 20 + 9}">${esc(n)}</text>`);
   return s + "</svg>";
@@ -1100,13 +1163,14 @@ const PAL = ["#1d8a3a", "#155fa6", "#d4563a", "#8a5cc2", "#e0a11b", "#1e9fa8", "
 function diffChart(A, ix) {
   const G = A.grupos.filter(g => !g.ctrl && g.ganho != null);
   if (!A.grupos.some(g => g.ctrl) || !G.length) return "";
-  const W = 900, rowH = 34, T = 10, H = T * 2 + rowH * G.length + 20, L = 120, R = W - 150;
-  const lo = Math.min(0, ...G.map(g => g.ganho)), hi = Math.max(0, ...G.map(g => g.ganho)), sp = (hi - lo) || 1, x = v => L + (v - lo) / sp * (R - L), u = ix.u === "%" ? "p.p." : ix.u;
+  const lo = Math.min(0, ...G.map(g => g.ganho)), hi = Math.max(0, ...G.map(g => g.ganho)), sp = (hi - lo) || 1, u = ix.u === "%" ? "p.p." : ix.u;
+  // espaço para o rótulo do lado em que a barra cresce, sem cobrir o nome do tratamento
+  const W = 900, rowH = 34, T = 10, H = T * 2 + rowH * G.length + 20, L = 80 + (lo < 0 ? 220 : 0), R = W - (hi > 0 ? 220 : 30), x = v => L + (v - lo) / sp * (R - L);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diferença em relação à testemunha">`;
   s += `<line x1="${x(0)}" x2="${x(0)}" y1="${T - 4}" y2="${H - 22}" stroke="var(--fg)" stroke-width="1.2"/><text class="ax" x="${x(0)}" y="${H - 6}" text-anchor="middle">testemunha</text>`;
   G.forEach((g, i) => {
     const y = T + i * rowH, good = ix.inv ? g.ganho < 0 : g.ganho > 0, c = g.ganho === 0 ? "var(--muted)" : good ? "var(--green)" : "#c0392b";
-    s += `<text x="${L - 10}" y="${y + rowH / 2 + 4}" text-anchor="end" font-weight="600">${esc(g.sigla || g.code)}</text>`;
+    s += `<text x="70" y="${y + rowH / 2 + 4}" text-anchor="end" font-weight="600">${esc(g.sigla || g.code)}</text>`;
     s += `<rect x="${Math.min(x(0), x(g.ganho))}" y="${y + 6}" width="${Math.max(1, Math.abs(x(g.ganho) - x(0)))}" height="${rowH - 12}" rx="3" fill="${c}" opacity=".9"><title>${esc(g.nome)}</title></rect>`;
     const lab = `${g.ganho > 0 ? "+" : ""}${fmt(g.ganho, ix.d)}${u ? " " + u : ""}${g.ganho_pct != null ? ` (${g.ganho_pct > 0 ? "+" : ""}${fmt(g.ganho_pct, 1)}%)` : ""}${g.letras && A.P < A.alpha ? " " + g.letras : ""}`;
     s += `<text x="${g.ganho >= 0 ? x(g.ganho) + 8 : x(g.ganho) - 8}" y="${y + rowH / 2 + 4}" text-anchor="${g.ganho >= 0 ? "start" : "end"}">${lab}</text>`;

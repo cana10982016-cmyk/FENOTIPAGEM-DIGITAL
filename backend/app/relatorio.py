@@ -57,6 +57,10 @@ def _dias(d0: str | None, d1: str | None) -> int | None:
         return None
 
 
+# variáveis em que o menor valor é o melhor resultado (falhas, doença)
+MENOR_MELHOR = {"FALHA", "SINT", *campo_mod.DOENCA}
+
+
 def var_info(k: str) -> tuple[str, str, int, str]:
     """(nome, unidade, casas, origem)"""
     if k in INDICES:
@@ -127,7 +131,7 @@ def vars_disponiveis(t) -> list[str]:
 
 def vars_padrao(disp: list[str]) -> list[str]:
     pref = ["CC", "ALT", "FALHA", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
-            "PUREZA", "BAGACO", "PALHA", "ENERGIA", "AR"]
+            "PUREZA", "BAGACO", "PALHA", "ENERGIA", "AR", "SEV", "NOTA", "INC"]
     return [k for k in pref if k in disp] or disp[:6]
 
 
@@ -920,10 +924,11 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
         if len(gs) < 2:
             continue
         nome, un, casas, _ = var_info(k)
-        best = max(gs, key=lambda g: g["media"]) if k != "FALHA" else min(gs, key=lambda g: g["media"])
+        menor = k in MENOR_MELHOR
+        best = min(gs, key=lambda g: g["media"]) if menor else max(gs, key=lambda g: g["media"])
         sig = an.get("P") is not None and an["P"] < alpha
         txt = (f"Para {nome_min(k)} ({s['col']}), o tratamento {best.get('sigla') or 'T' + str(best['code'])} "
-               f"apresentou {'a menor' if k == 'FALHA' else 'a maior'} média ({num(best['media'], casas)}{(' ' + un) if un else ''})")
+               f"apresentou {'a menor' if menor else 'a maior'} média ({num(best['media'], casas)}{(' ' + un) if un else ''})")
         if ctrl and not best.get("ctrl") and best.get("ganho") is not None:
             txt += f", {num(abs(best['ganho']), casas)}{(' ' + un) if un else ''} ({num(best.get('ganho_pct'), 1)}%) {'acima' if best['ganho'] >= 0 else 'abaixo'} da testemunha"
         txt += (f"; houve diferença significativa entre os tratamentos ({'P < 0,0001' if an['P'] < 0.0001 else 'P = ' + num(an['P'], 4)})." if sig

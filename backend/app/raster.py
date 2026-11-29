@@ -23,7 +23,7 @@ WGS84 = "EPSG:4326"
 DARK = 60  # soma R+G+B (escala 8 bits) abaixo disso é sombra: não conta como planta
 OTSU_MIN, OTSU_MAX = 0.02, 0.20
 
-from .indices import BANDAS_PADRAO, INDICES, PIXEL_INDICES, RasterError  # noqa: E402,F401
+from .indices import BANDAS_PADRAO, DOSSEL, INDICES, PIXEL_INDICES, RasterError  # noqa: E402,F401
 
 NDVI_VEG = 0.4  # sem banda azul: planta = NDVI acima disso
 
@@ -157,8 +157,50 @@ def veg_mask(R, G, B, thr: float, NIR=None) -> np.ndarray:
     return (s >= DARK) & (exg > thr)
 
 
-def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None) -> dict:
-    """Índices médios para um conjunto de pixels válidos (arrays float, escala 0-255)."""
+def symptom_masks(R, G, B, thr: float, win_px: int) -> tuple[np.ndarray, np.ndarray]:
+    """Dossel e sintoma avermelhado (estria vermelha, ferrugem, queima) numa janela 2D.
+
+    Sintoma = pixel não verde e avermelhado (R > G) dentro do contorno da folhagem: o fechamento morfológico da
+    máscara de planta preenche buracos de até ~10 cm (as lesões), mas não o solo entre as linhas, que também é
+    avermelhado e forma faixas largas sem planta. Dossel = planta verde + sintoma."""
+    from scipy.ndimage import binary_closing
+    s = R + G + B
+    with np.errstate(divide="ignore", invalid="ignore"):
+        exg = np.nan_to_num((2 * G - R - B) / s)
+    ok = s >= DARK
+    veg = ok & (exg > thr)
+    k = max(3, win_px | 1)
+    env = binary_closing(veg, structure=np.ones((k, k), bool), border_value=0)
+    les = ok & ~veg & env & (R > G * 1.02)
+    return veg | les, les
+
+
+def glcm_textura(gray: np.ndarray, mask: np.ndarray, niveis: int = 32) -> dict | None:
+    """Contraste, homogeneidade e entropia da matriz de coocorrência (GLCM, Haralick et al., 1973).
+
+    Canal verde (ou cinza). Pares de pixels vizinhos (horizontal e vertical, simétrica) com os dois pixels no dossel; cinza em 32 níveis
+    na escala fixa 0-255, para que parcelas diferentes sejam comparáveis."""
+    q = np.clip((gray / 256.0 * niveis).astype(int), 0, niveis - 1)
+    pares = []
+    for a, b, ma, mb in ((q[:, :-1], q[:, 1:], mask[:, :-1], mask[:, 1:]), (q[:-1, :], q[1:, :], mask[:-1, :], mask[1:, :])):
+        m = ma & mb
+        pares.append((a[m], b[m]))
+    i = np.concatenate([p[0] for p in pares] + [p[1] for p in pares])
+    j = np.concatenate([p[1] for p in pares] + [p[0] for p in pares])
+    if i.size < 200:
+        return None
+    P = np.bincount(i * niveis + j, minlength=niveis * niveis).reshape(niveis, niveis).astype("float64")
+    P /= P.sum()
+    ii, jj = np.indices(P.shape)
+    d2 = (ii - jj) ** 2
+    nz = P[P > 0]
+    return {"TEX_CON": float((P * d2).sum()), "TEX_HOM": float((P / (1 + d2)).sum()), "TEX_ENT": float(-(nz * np.log2(nz)).sum())}
+
+
+def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None, can=None, les=None) -> dict:
+    """Índices médios para um conjunto de pixels válidos (arrays float, escala 0-255).
+
+    can/les: máscaras do dossel e do sintoma (symptom_masks) para os índices de doença."""
     n = int(R.size)
     if n == 0:
         return {"n": 0}
@@ -186,6 +228,14 @@ def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None
     veg = exg > thr
     nveg = int(veg.sum())
     vv = vari[np.isfinite(vari)]
+    if can is not None:
+        nc = int(can.sum())
+        ms["ncan"] = nc
+        if nc:
+            ms["SINT"] = float(les.sum()) / nc * 100
+            ms["ExR"] = float(exr[can].mean())
+            ms["RCC"] = float(np.nan_to_num(r[can]).mean())
+            ms["GRVI"] = float(ngrdi[can].mean())
     return {
         "n": n,
         "CC": nveg / n * 100,
@@ -208,7 +258,16 @@ def _merge(parts: list[dict]) -> dict:
         return {"n": 0}
     n = sum(p["n"] for p in parts)
     out = {"n": n}
+    nc = sum(p.get("ncan") or 0 for p in parts)
+    if any("ncan" in p for p in parts):
+        out["ncan"] = nc
     for k in PIXEL_INDICES:
+        if k in DOSSEL:
+            w = [(p[k], p["ncan"]) for p in parts if p.get(k) is not None and p.get("ncan")]
+            tw = sum(x[1] for x in w)
+            if tw:
+                out[k] = sum(v * wt for v, wt in w) / tw
+            continue
         if k == "ExGveg":
             w = [(p[k], p["n"] * p["CC"] / 100) for p in parts if p.get(k) is not None]
             tw = sum(x[1] for x in w)
@@ -368,6 +427,13 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
             metric = src.crs is not None and not src.crs.is_geographic
             uf = (src.crs.linear_units_factor[1] if src.crs and src.crs.linear_units_factor else 1.0) if metric else 1.0
             px_area = abs(src.transform.a * src.transform.e) * uf * uf if metric else None
+            if metric:
+                gsd = abs(src.transform.a) * uf
+            elif src.crs is not None and src.crs.is_geographic:
+                gsd = abs(src.transform.a) * 111320 * math.cos(math.radians((src.bounds.top + src.bounds.bottom) / 2))
+            else:
+                gsd = None
+            win_px = int(np.clip(round(0.10 / gsd), 3, 15)) if gsd else 5  # vizinhança de ~10 cm para o sintoma
             for p in plots:
                 pgeom = _to_src_geom(plot_quad(croqui, p.r, p.c), kind, src)
                 inv = ~src.transform
@@ -386,6 +452,10 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
                 valid &= data.sum(axis=0) > 0
                 wtr = src.window_transform(win)
                 pick = lambda a, m: None if a is None else a[m]  # noqa: E731
+                can = les = None
+                if B is not None:
+                    can, les = symptom_masks(R, G, B, thr, win_px)
+                    can &= valid
                 cells = []
                 for j in range(gy):
                     for i in range(gx):
@@ -393,12 +463,18 @@ def compute_flight(path: str | Path, croqui: dict, plots: list, thr: float, band
                         cg = _to_src_geom(cq, kind, src)
                         inside = geometry_mask([cg], out_shape=valid.shape, transform=wtr, invert=True, all_touched=False)
                         sel = inside & valid
-                        cells.append(pixel_indices(R[sel], G[sel], pick(B, sel), thr, pick(RE, sel), pick(NIR, sel)))
+                        cells.append(pixel_indices(R[sel], G[sel], pick(B, sel), thr, pick(RE, sel), pick(NIR, sel),
+                                                   pick(can, sel), pick(les, sel)))
                 tot = _merge(cells)
                 if not tot.get("n"):
                     continue
                 if px_area:
                     tot["area"] = tot["n"] * px_area
+                if can is not None:
+                    dentro = geometry_mask([pgeom], out_shape=valid.shape, transform=wtr, invert=True)
+                    tx = glcm_textura(G, can & dentro)  # canal verde: o que mais muda com lesão e amarelecimento
+                    if tx:
+                        tot.update(tx)
                 if metric:
                     inside = geometry_mask([pgeom], out_shape=valid.shape, transform=wtr, invert=True) & valid
                     rr, cc = np.mgrid[0:valid.shape[0], 0:valid.shape[1]]

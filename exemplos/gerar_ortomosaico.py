@@ -4,7 +4,10 @@ Simula um ensaio de cana em DBC: 6 tratamentos x 4 blocos (24 parcelas), linhas 
 a 1,5 m, solo exposto, cobertura, falhas na linha e altura diferentes por tratamento.
 Também grava o croqui em texto.
 
-Uso:  python gerar_ortomosaico.py  [pasta de saída]
+Com --doenca, risca estrias avermelhadas nas folhas (simula estria vermelha), com severidade diferente
+por tratamento (a testemunha é a mais doente), e grava a severidade real no gabarito.
+
+Uso:  python gerar_ortomosaico.py  [pasta de saída]  [--doenca]
 """
 import json
 import sys
@@ -24,10 +27,12 @@ COVER = {1: 0.45, 2: 0.52, 3: 0.60, 4: 0.68, 5: 0.56, 6: 0.74}   # cobertura mé
 FALHA = {1: 14.0, 2: 10.0, 3: 6.0, 4: 8.0, 5: 4.0, 6: 3.0}       # % de falhas na linha
 ALTURA = {1: 1.10, 2: 1.25, 3: 1.45, 4: 1.60, 5: 1.35, 6: 1.80}  # altura das plantas (m)
 SOLO_Z = 612.0                  # altitude do solo (m)
+SEVER = {1: 18.0, 2: 12.0, 3: 6.0, 4: 9.0, 5: 3.0, 6: 1.5}     # % da área de folha com estria (opção --doenca)
 
 
-def gerar(out_dir: Path, seed: int = 42) -> dict:
+def gerar(out_dir: Path, seed: int = 42, doenca: bool = False) -> dict:
     rng = np.random.default_rng(seed)
+    rdo = np.random.default_rng(seed + 1)  # sorteios da doença à parte: não mudam o resto do exemplo
     layout = []
     for letra in "ABCD":
         trts = rng.permutation(6) + 1
@@ -69,6 +74,20 @@ def gerar(out_dir: Path, seed: int = 42) -> dict:
             for b, (base, amp) in enumerate(((55, 10), (125, 18), (45, 8))):
                 band = img[b, y0:y1, x0:x1]
                 band[planta] = base + amp * g[planta]
+            if doenca:
+                # estrias de 1 a 2 pixels de largura e 15 a 40 cm de comprimento, ao longo da folha (sentido da linha)
+                alvo_sev = float(np.clip(SEVER[trt] * (1 + 0.15 * rdo.normal()), 0, 60)) / 100
+                hh, ww = planta.shape
+                seg = 8
+                grosso = rdo.random((hh // seg + 2, ww))
+                campo = np.repeat(grosso, seg, axis=0)[:hh]
+                campo = np.minimum(campo, np.roll(campo, 1, axis=1))
+                lim = np.quantile(campo[planta], alvo_sev) if planta.any() and alvo_sev > 0 else -1
+                estria = planta & (campo <= lim)
+                n = int(estria.sum())
+                for b, (base, amp) in enumerate(((128, 14), (72, 10), (48, 8))):
+                    img[b, y0:y1, x0:x1][estria] = base + amp * rdo.normal(0, 1, n)
+                sev_real = n / max(1, int(planta.sum())) * 100
             alt = ALTURA[trt] + rng.normal(0, 0.05)
             zs = dsm[y0:y1, x0:x1]
             zs[planta] += (alt * (0.85 + 0.15 * rng.random(planta.sum()))).astype("float32")
@@ -87,6 +106,8 @@ def gerar(out_dir: Path, seed: int = 42) -> dict:
                         run = 0
             falha_real = vazio_m / (PLOT_H * int(PLOT_W / ESPAC)) * 100
             verdade[code] = {"tratamento": trt, "falha_pct": round(falha_real, 1), "altura_m": round(alt, 2)}
+            if doenca:
+                verdade[code]["severidade_pct"] = round(sev_real, 2)
 
     img = np.clip(img, 0, 255).astype("uint8")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -110,6 +131,7 @@ def gerar(out_dir: Path, seed: int = 42) -> dict:
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
-    gerar(out)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    out = Path(args[0]) if args else Path.cwd()
+    gerar(out, doenca="--doenca" in sys.argv)
     print("Gerado em", out)
