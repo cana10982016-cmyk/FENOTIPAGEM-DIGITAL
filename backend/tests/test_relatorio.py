@@ -75,3 +75,53 @@ def test_link_publico():
         assert anon.get(link["caminho"]).status_code == 404
         # o link exige login para ser criado
         assert anon.post(f"/api/ensaios/{tid}/publico", json={}).status_code == 401
+
+
+def test_analises_avancadas_no_relatorio_e_no_link():
+    """Previsão de TCH, ranking, todos os índices juntos e severidade estimada aparecem no laudo e no link do cliente."""
+    import random
+
+    from app import main as M
+
+    rnd = random.Random(3)
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        trts = [{"code": str(i), "sigla": f"T{i}", "nome": f"Produto {i}", "ctrl": i == 1} for i in range(1, 7)]
+        cells = [[f"{t}{b}" for t in range(1, 7)] for b in "ABCD"]
+        tid = c.post("/api/ensaios", json={"nome": "Avançadas", "tratamentos": trts,
+                                           "croqui": {"kind": "frac", "rows": 4, "cols": 6, "cells": cells,
+                                                      "corners": [[0, 0], [1, 0], [1, 1], [0, 1]]}}).json()["id"]
+        res, tch, sev = {}, {}, {}
+        for t in range(1, 7):
+            for b in "ABCD":
+                g = t + rnd.gauss(0, 0.4)
+                res[f"{t}{b}"] = {"CC": 50 + 5 * g, "ALT": 1.5 + 0.1 * g + rnd.gauss(0, 0.03), "NDVI": 0.6 + 0.02 * g + rnd.gauss(0, 0.005),
+                                  "SINT": 0.2 - 0.02 * g + rnd.gauss(0, 0.003), "cells": []}
+                tch[f"{t}{b}"] = {"TCH": 70 + 6 * g + rnd.gauss(0, 1.5), "ATR": 130 + rnd.gauss(0, 2)}
+                sev[f"{t}{b}"] = {"SEV": max(0.0, 30 - 4 * g + rnd.gauss(0, 1))}
+        with M.SessionLocal() as s:
+            s.add(M.Flight(ensaio_id=tid, rotulo="Voo 1", data_voo="2026-10-01", status="processado", resultados=res))
+            s.commit()
+        campo = [{"id": "d", "rotulo": "Estria vermelha", "data": "2026-10-03", "vars": ["SEV"], "valores": sev},
+                 {"id": "h", "rotulo": "Colheita", "data": "2026-12-01", "vars": ["TCH", "ATR"], "valores": tch}]
+        c.put(f"/api/ensaios/{tid}", json={"campo": campo})
+        h = c.get(f"/api/ensaios/{tid}/relatorio.html", params=[("vars", "CC")]).text
+        for txt in ("Previsão de produtividade pelo drone", "Ranking dos tratamentos", "Todos os índices juntos",
+                    "Severidade de doença estimada pelo drone", "Conclusões"):
+            assert txt in h, txt
+        link = c.post(f"/api/ensaios/{tid}/publico", json={"vars": ["CC"]}).json()["link"]
+        anon = TestClient(app)
+        d = anon.get(f"/api/p/{link['token']}/ensaio").json()
+        assert {a["k"] for a in d["publico"]["analises"]} == {"previsao", "selecao", "multivariada", "calibracao"}
+        a = anon.get(f"{link['caminho']}/analises")
+        assert a.status_code == 200 and "Severidade de doença estimada" in a.text and "Tabela 1." in a.text
+        assert "Conclusões" not in a.text and "Ficha do ensaio" not in a.text
+        # o relatório do link mostra a severidade de campo mesmo com o link criado só com CC
+        r = anon.get(f"{link['caminho']}/relatorio").text
+        assert "everidade" in r and "Severidade de doença estimada pelo drone" in r
+        # ensaio sem dados: nenhuma análise, e a página explica
+        vazio = c.post("/api/ensaios", json={"nome": "Vazio"}).json()["id"]
+        lv = c.post(f"/api/ensaios/{vazio}/publico", json={"vars": ["CC"]}).json()["link"]
+        assert anon.get(f"/api/p/{lv['token']}/ensaio").json()["publico"]["analises"] == []
+        assert "Ainda não há dados suficientes" in anon.get(f"{lv['caminho']}/analises").text
