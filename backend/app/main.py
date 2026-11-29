@@ -205,7 +205,15 @@ def trial_out(t: Trial, with_results: bool = False) -> dict:
             "campo": t.campo or [], "ficha": t.ficha or {},
             "criado_em": t.criado_em.isoformat() if t.criado_em else None,
             "atualizado_em": t.atualizado_em.isoformat() if t.atualizado_em else None,
-            "voos": [flight_out(f, with_results) for f in t.voos]}
+            "voos": [flight_out(f, with_results) for f in t.voos], "graus_dia": _graus_dia(t)}
+
+
+def _graus_dia(t: Trial) -> dict | None:
+    from . import clima
+    try:
+        return clima.graus_dia_ensaio(t)
+    except Exception:  # noqa: BLE001 — clima incompleto não pode derrubar a tela do ensaio
+        return None
 
 
 def get_trial(s: Session, tid: int) -> Trial:

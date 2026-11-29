@@ -258,7 +258,7 @@ const FICHA = [["titulo", "Título do relatório", 2], ["responsavel", "Respons�
   ["fazenda", "Fazenda"], ["municipio", "Município / UF"], ["latitude", "Latitude (ex.: -19,30 ou 19°18'S)"], ["longitude", "Longitude (ex.: -48,40)"],
   ["altitude", "Altitude (m)"], ["solo", "Solo"], ["koppen", "Clima (Köppen)"], ["chuva_anual", "Chuva média anual (mm)"], ["corte", "Corte"],
   ["espacamento", "Espaçamento (m)"], ["area_parcela", "Área da parcela (m²)"], ["data_instalacao", "Instalação / 1ª aplicação", 0, "date"],
-  ["data_colheita", "Colheita", 0, "date"], ["sigla_dias", "Sigla dos dias (ex.: DA1A, DAP)"], ["producao_anterior", "Produção do corte anterior"],
+  ["data_colheita", "Colheita", 0, "date"], ["sigla_dias", "Sigla dos dias (ex.: DA1A, DAP)"], ["tbase", "Temperatura base para graus-dia (°C, padrão 12)"], ["producao_anterior", "Produção do corte anterior"],
   ["aplicacao", "Aplicação (equipamento, condições)", 2]];
 function renderFicha() {
   const F = S.trial.ficha || (S.trial.ficha = {});
@@ -289,17 +289,19 @@ function renderClima() {
   if (ts.length) [["tx", "#dc2626"], ["tn", "#d97706"]].forEach(([k, c]) => s += `<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${pts.map((p, i) => p[k] == null ? "" : `${L + (i + .5) * bw},${yt(p[k])}`).join(" ")}"/>`);
   s += `</svg><p class="resumo"><span style="color:#5b9bd5">■</span> chuva ${daily ? "diária" : "mensal"} (mm) · <span style="color:#dc2626">━</span> temp. máxima · <span style="color:#d97706">━</span> temp. mínima (°C)</p>`;
   const tm = tx.length && tn.length ? (tx.reduce((a, x) => a + x.tmax, 0) / tx.length + tn.reduce((a, x) => a + x.tmin, 0) / tn.length) / 2 : null;
-  v.innerHTML = `<p class="resumo">${esc(cl.fonte || "")} · ${br(D[0].d)} a ${br(D[D.length - 1].d)} · chuva ${fmt(ch, 0)} mm${tm != null ? ` · temperatura média ${fmt(tm, 1)} °C` : ""}</p>${s}`;
+  const G = S.trial.graus_dia, gv = G ? S.flights.filter(f => G.voos[String(f.id)] != null) : [];
+  const gtxt = G && gv.length ? `<p class="resumo">Graus-dia acumulados desde ${br(G.inicio)} (Tb ${fmt(G.tb, 0)} °C): ${gv.map(f => `${esc(f.rotulo)} ${fmt(G.voos[String(f.id)], 0)} GD`).join(" · ")}. Usados como eixo de tempo nos gráficos de evolução, para comparar voos de safras diferentes.</p>` : "";
+  v.innerHTML = `<p class="resumo">${esc(cl.fonte || "")} · ${br(D[0].d)} a ${br(D[D.length - 1].d)} · chuva ${fmt(ch, 0)} mm${tm != null ? ` · temperatura média ${fmt(tm, 1)} °C` : ""}</p>${s}${gtxt}`;
 }
 async function climaReq(body) {
   await flushSave();
-  try { const t = await API.post(`/api/ensaios/${S.trial.id}/clima`, body); S.trial.ficha = t.ficha; renderClima(); toast("Clima atualizado"); return true; }
+  try { const t = await API.post(`/api/ensaios/${S.trial.id}/clima`, body); S.trial.ficha = t.ficha; S.trial.graus_dia = t.graus_dia; renderClima(); toast("Clima atualizado"); return true; }
   catch (e) { toast(e.message); return false; }
 }
 $("climaBuscar").onclick = async () => { $("climaBuscar").disabled = true; $("climaBuscar").textContent = "Buscando…"; await climaReq({ modo: "buscar" }); $("climaBuscar").disabled = false; $("climaBuscar").textContent = "Buscar pelas coordenadas"; };
 $("climaColarBtn").onclick = () => { $("climaColarBox").hidden = !$("climaColarBox").hidden; if (!$("climaColarBox").hidden) $("climaTxt").focus(); };
 $("climaColarOk").onclick = async () => { if (await climaReq({ modo: "colar", texto: $("climaTxt").value })) { $("climaColarBox").hidden = true; $("climaTxt").value = ""; } };
-$("climaDel").onclick = async () => { try { const t = await API.del(`/api/ensaios/${S.trial.id}/clima`); S.trial.ficha = t.ficha; renderClima(); } catch (e) { toast(e.message); } };
+$("climaDel").onclick = async () => { try { const t = await API.del(`/api/ensaios/${S.trial.id}/clima`); S.trial.ficha = t.ficha; S.trial.graus_dia = t.graus_dia; renderClima(); } catch (e) { toast(e.message); } };
 for (const [k, f] of Object.entries(TF)) $(k).addEventListener("input", e => { S.trial[f] = e.target.value; markDone(); save(); });
 function renderTrts() {
   $("trtBody").innerHTML = S.trial.tratamentos.map((t, i) => `<tr>
@@ -677,6 +679,8 @@ async function clickAt(p) {
 }
 /* ---------------------------------------------------------------- visual do mapa */
 // rótulo do voo: "01/10/26 · 60 DAP" (dias contados da instalação, com a sigla da ficha) ou a data + o nome dado ao voo
+// graus-dia acumulados desde a instalação (ficha de clima), quando há clima para a data do voo
+const gdVoo = f => { const g = S.trial && S.trial.graus_dia; return g && f && g.voos[String(f.id)] != null ? g.voos[String(f.id)] : null; };
 function vooLabel(f) {
   if (!f) return "";
   const dt = f.data_voo ? f.data_voo.split("-").reverse().map((x, i) => i === 2 ? x.slice(2) : x).join("/") : "", F = (S.trial && S.trial.ficha) || {};
@@ -684,6 +688,7 @@ function vooLabel(f) {
   if (f.data_voo && F.data_instalacao) { const n = Math.round((Date.parse(f.data_voo + "T12:00:00") - Date.parse(F.data_instalacao + "T12:00:00")) / 864e5); if (isFinite(n) && n >= 0) extra = `${n} ${F.sigla_dias || "DAP"}`; }
   const rot = (f.rotulo || "").trim(), rotOk = rot && rot.length <= 24 && !/\.(tiff?|jpe?g|png)$/i.test(rot) && rot !== dt && rot !== f.data_voo.split("-").reverse().join("/");
   if (!extra && rotOk) extra = rot;
+  const gd = gdVoo(f); if (gd != null) extra = [extra, fmt(gd, 0) + " GD"].filter(Boolean).join(" · ");
   return [dt, extra].filter(Boolean).join(" · ") || rot || "Voo";
 }
 // 5 classes de mesma amplitude entre o mínimo e o máximo (paleta ColorBrewer RdYlGn)
@@ -1249,13 +1254,14 @@ async function closureSection(fl, alpha) {
       if (ok) { const taxa = (v[n] - v[n - 1]) / (dias[n] - dias[n - 1]), dd = dias[n] + (META_CC - v[n]) / taxa; txt += `; no ritmo atual, por volta de ${new Date(dd * 864e5).toLocaleDateString("pt-BR")}`; }
     }
     else if (antes) txt = `já no 1º voo (${esc(fl[0].rotulo)})`;
-    else if (temData) { const i0 = Math.floor(quando), fr = quando - i0, dd = dias[i0] + fr * ((dias[i0 + 1] ?? dias[i0]) - dias[i0]); const dt = new Date(dd * 864e5); txt = dt.toLocaleDateString("pt-BR") + ` (${Math.round(dd - dias[0])} dias após o 1º voo)`; }
+    else if (temData) { const i0 = Math.floor(quando), fr = quando - i0, dd = dias[i0] + fr * ((dias[i0 + 1] ?? dias[i0]) - dias[i0]); const dt = new Date(dd * 864e5); txt = dt.toLocaleDateString("pt-BR") + ` (${Math.round(dd - dias[0])} dias após o 1º voo)`;
+      const ga = gdVoo(fl[i0]), gb = gdVoo(fl[Math.min(fl.length - 1, i0 + 1)]); if (ga != null && gb != null) txt += `, com ${fmt(ga + fr * (gb - ga), 0)} graus-dia`; }
     else { const i0 = Math.floor(quando); txt = fr2(quando) ? `entre ${esc(fl[i0].rotulo)} e ${esc(fl[Math.min(fl.length - 1, i0 + 1)].rotulo)}` : esc(fl[i0].rotulo); }
     const ganho = v.filter(x => x != null); return { t, v, txt, dif: ganho.length > 1 ? ganho[ganho.length - 1] - ganho[0] : null };
   });
   const ch = await lineChart(fl, "CC", alpha, META_CC);
   return `<h3>Fechamento do dossel</h3><div class="card"><p class="hint" style="margin-top:0">Cobertura vegetal (CC) de cada tratamento em cada voo. A linha tracejada marca ${META_CC}% de cobertura, quando o dossel é considerado fechado.${temData ? "" : " Preencha a data dos voos para ver a data estimada."}</p>${ch}
-    <div class="tw"><table class="res"><thead><tr><th>Tratamento</th>${fl.map(f => `<th>${esc(f.rotulo)}</th>`).join("")}<th>Ganho no período</th><th style="text-align:left">Chega a ${META_CC}%</th></tr></thead><tbody>` +
+    <div class="tw"><table class="res"><thead><tr><th>Tratamento</th>${fl.map(f => `<th>${esc(f.rotulo)}${gdVoo(f) != null ? `<small style="display:block;font-weight:400">${fmt(gdVoo(f), 0)} GD</small>` : ""}</th>`).join("")}<th>Ganho no período</th><th style="text-align:left">Chega a ${META_CC}%</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td>${esc((r.t.sigla || r.t.code) + " · " + (r.t.nome || ""))}</td>${r.v.map(x => `<td>${x == null ? "–" : fmt(x, 1)}</td>`).join("")}<td>${r.dif == null ? "–" : (r.dif > 0 ? "+" : "") + fmt(r.dif, 1) + " p.p."}</td><td style="text-align:left">${r.txt}</td></tr>`).join("") + `</tbody></table></div></div>`;
 }
 const fr2 = q => q - Math.floor(q) > 0.001;
@@ -1299,10 +1305,12 @@ async function lineChart(fl, k, alpha, ref, dif) {
   const all = series.flatMap(s => s.pts.filter(v => v != null)); if (!all.length) return "";
   if (ref != null) all.push(ref);
   const tk = niceTicks(Math.min(...all), Math.max(...all)), lo = tk[0], hi = tk[tk.length - 1];
-  const y = v => B - (v - lo) / (hi - lo) * (B - T), x = i => L + 20 + (R - L - 40) * i / (fl.length - 1);
+  const gds = fl.map(gdVoo), porGd = gds.every(g => g != null) && Math.max(...gds) > Math.min(...gds), g0 = Math.min(...gds), g1 = Math.max(...gds);
+  const y = v => B - (v - lo) / (hi - lo) * (B - T), x = i => L + 20 + (R - L - 40) * (porGd ? (gds[i] - g0) / (g1 - g0) : i / (fl.length - 1));
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução do índice entre os voos">`;
   tk.forEach(t => s += `<line class="gl" x1="${L}" x2="${R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t, Math.abs(t) < 10 ? 2 : 0)}</text>`);
-  fl.forEach((f, i) => s += `<text class="ax" x="${x(i)}" y="${B + 20}" text-anchor="middle">${esc(f.rotulo)}</text>`);
+  fl.forEach((f, i) => s += `<text class="ax" x="${x(i)}" y="${B + 20}" text-anchor="middle">${esc(f.rotulo)}${porGd ? " · " + fmt(gds[i], 0) + " GD" : ""}</text>`);
+  if (porGd) s += `<text class="ax" x="${(L + R) / 2}" y="${H - 2}" text-anchor="middle">eixo em graus-dia acumulados (Tb ${fmt(S.trial.graus_dia.tb, 0)} °C)</text>`;
   if (ref != null) s += `<line x1="${L}" x2="${R}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--fg)" stroke-dasharray="5 4" opacity=".6"/><text class="ax" x="${R - 4}" y="${y(ref) - 6}" text-anchor="end">${dif ? "testemunha" : ref + "%"}</text>`;
   series.forEach((se, j) => {
     const pts = se.pts.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
