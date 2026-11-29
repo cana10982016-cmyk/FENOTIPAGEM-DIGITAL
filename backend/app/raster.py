@@ -24,7 +24,7 @@ WGS84 = "EPSG:4326"
 DARK = 60  # soma R+G+B (escala 8 bits) abaixo disso é sombra: não conta como planta
 OTSU_MIN, OTSU_MAX = 0.02, 0.20
 
-from .indices import BANDAS_PADRAO, DOSSEL, INDICES, PIXEL_INDICES, RasterError  # noqa: E402,F401
+from .indices import BANDAS_PADRAO, DOSSEL, INDICES, PIXEL_INDICES, PLANTA, RasterError  # noqa: E402,F401
 
 NDVI_VEG = 0.4  # sem banda azul: planta = NDVI acima disso
 
@@ -227,6 +227,8 @@ def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None
         ngrdi = np.nan_to_num((G - R) / (G + R))
         mgrvi = np.nan_to_num((G * G - R * R) / (G * G + R * R))
         rgbvi = np.nan_to_num((G * G - B * R) / (G * G + B * R))
+        ngbdi = np.nan_to_num((G - B) / (G + B))
+        tgi = (G - 0.39 * R - 0.61 * B) / 255.0
     veg = exg > thr
     ms["SOLO"] = float(((s >= DARK) & ~veg).sum()) / n * 100
     if mato is not None:
@@ -252,9 +254,26 @@ def pixel_indices(R: np.ndarray, G: np.ndarray, B, thr: float, RE=None, NIR=None
         "NGRDI": float(ngrdi.mean()),
         "MGRVI": float(mgrvi.mean()),
         "RGBVI": float(rgbvi.mean()),
+        "NGBDI": float(ngbdi.mean()),
+        "TGI": float(tgi.mean()),
+        **(_lab_medias(R[veg], G[veg], B[veg]) if nveg else {}),
         "ExGveg": float(exg[veg].mean()) if nveg else None,
         **ms,
     }
+
+
+def _lab_medias(R, G, B) -> dict:
+    """Cor da planta no espaço CIELab (D65): L* (claridade), a* (verde − / vermelho +), b* (azul − / amarelo +).
+    Médias só dos pixels de planta: o amarelecimento (b* sobe, a* menos negativo) aparece sem a influência do solo."""
+    rgb = np.stack([R, G, B], axis=-1) / 255.0
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    xyz = lin @ M.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
+    L = 116 * f[:, 1] - 16
+    a = 500 * (f[:, 0] - f[:, 1])
+    b = 200 * (f[:, 1] - f[:, 2])
+    return {"LAB_L": float(L.mean()), "LAB_A": float(a.mean()), "LAB_B": float(b.mean())}
 
 
 def _merge(parts: list[dict]) -> dict:
@@ -274,7 +293,7 @@ def _merge(parts: list[dict]) -> dict:
             if tw:
                 out[k] = sum(v * wt for v, wt in w) / tw
             continue
-        if k == "ExGveg":
+        if k in PLANTA:
             w = [(p[k], p["n"] * p["CC"] / 100) for p in parts if p.get(k) is not None]
             tw = sum(x[1] for x in w)
             out[k] = sum(v * wt for v, wt in w) / tw if tw else None
