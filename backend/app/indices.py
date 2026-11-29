@@ -19,6 +19,9 @@ INDICES = {
     "MATO": {"nome": "Mato (plantas daninhas)", "unidade": "%", "casas": 1, "inv": True},
     # por parcela (não entram na grade)
     "FALHA": {"nome": "Falhas de plantio", "unidade": "%", "casas": 1, "parcela": True},
+    "FALHA_MHA": {"nome": "Falhas por hectare", "unidade": "m/ha", "casas": 0, "parcela": True, "inv": True},
+    "FALHA_N": {"nome": "Número de falhas por 100 m de linha", "unidade": "", "casas": 1, "parcela": True, "inv": True},
+    "ESTANDE": {"nome": "Estande (linha com cana por hectare)", "unidade": "m/ha", "casas": 0, "parcela": True},
     "ALT": {"nome": "Altura de plantas", "unidade": "m", "casas": 2, "parcela": True},
     "VOL": {"nome": "Volume do dossel (cobertura × altura)", "unidade": "m³/m²", "casas": 3, "parcela": True},
     # textura do dossel (matriz de coocorrência, GLCM), por parcela
