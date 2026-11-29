@@ -9,8 +9,9 @@ main() {
   cd /opt/fenotipagem/app
   git fetch -q origin main
   [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && exit 0
-  DOMINIO=$(grep '^DOMINIO=' deploy/servidor/.env | cut -d= -f2)
-  SAUDE=$(curl -fsS -m 20 "https://$DOMINIO/api/saude" || echo '{}')
+  DOMINIO=$(grep '^DOMINIO=' deploy/servidor/.env | cut -d= -f2 | cut -d, -f1 | tr -d ' ')
+  SSLIP=$(grep -o '[0-9-]*\.sslip\.io' deploy/servidor/.env | head -1)
+  SAUDE=$(curl -fsS -m 20 "https://$DOMINIO/api/saude" || curl -fsS -m 20 "https://$SSLIP/api/saude" || echo '{}')
   if echo "$SAUDE" | grep -q '"ocupado":true'; then
     echo "$(date -Is) versão nova $(git rev-parse --short origin/main) esperando: sistema ocupado: $SAUDE"
     exit 0

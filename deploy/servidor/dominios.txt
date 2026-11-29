@@ -1,0 +1,3 @@
+# Endereços do sistema, um por linha. O primeiro é o principal (usado nos links do cliente).
+# Todos recebem HTTPS automático. Mantenha o sslip.io para os links antigos continuarem abrindo.
+5-222-12-243.sslip.io
