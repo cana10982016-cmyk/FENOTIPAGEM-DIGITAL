@@ -9,6 +9,7 @@ services:
       FRONTEND_DIR: /app/frontend
       PERMITIR_ENVIO: "true"
       COPIA_DIARIA: "true"
+      VERSAO: ${VERSAO:-}
     volumes: ["/opt/fenotipagem/dados:/dados"]
     restart: unless-stopped
   caddy:

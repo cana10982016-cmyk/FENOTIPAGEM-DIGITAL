@@ -237,12 +237,51 @@ def _odm_info():
     return _ODM_CACHE["v"]
 
 
+_EM_ENVIO = {"n": 0}
+
+
+@app.middleware("http")
+async def _conta_envios(request, call_next):
+    """Conta os envios de arquivos em andamento: a atualização automática do servidor espera eles terminarem."""
+    envio = request.method in ("POST", "PUT") and "multipart" in request.headers.get("content-type", "")
+    if envio:
+        _EM_ENVIO["n"] += 1
+    try:
+        return await call_next(request)
+    finally:
+        if envio:
+            _EM_ENVIO["n"] -= 1
+
+
+def _ocupado() -> list[str]:
+    """O que impede reiniciar o servidor agora: envios, montagens e processamentos em andamento."""
+    motivos = []
+    if _EM_ENVIO["n"] > 0:
+        motivos.append(f"{_EM_ENVIO['n']} envio(s) de arquivo")
+    try:
+        with SessionLocal() as s:
+            for st, n in s.execute(select(Flight.status, func.count()).where(
+                    Flight.status.in_(["montando", "preparando", "calculando"])).group_by(Flight.status)):
+                motivos.append(f"{n} voo(s) {st}")
+            from . import odm
+            agora = time.time()
+            for fid in s.scalars(select(Flight.id).where(Flight.status == "fotos")):
+                d = odm.fotos_dir(fid)
+                if d.exists() and agora - d.stat().st_mtime < 1800:  # fotos chegando nos últimos 30 min
+                    motivos.append(f"fotos chegando no voo {fid}")
+    except Exception as e:  # noqa: BLE001
+        motivos.append(f"não consegui conferir: {e}")
+    return motivos
+
+
 @app.get("/api/saude")
 def health():
     if DB_ERRO:
-        return {"ok": False, "erro_banco": DB_ERRO}
+        return {"ok": False, "erro_banco": DB_ERRO, "ocupado": False}
     i = _odm_info()
-    return {"ok": True, "envio": config.PERMITIR_ENVIO, "odm": bool(i),
+    motivos = _ocupado()
+    return {"ok": True, "envio": config.PERMITIR_ENVIO, "odm": bool(i), "ocupado": bool(motivos), "motivos": motivos,
+            "versao": config.VERSAO,
             "odm_info": {k: i.get(k) for k in ("version", "engineVersion", "taskQueueCount", "maxImages")} if i else None}
 
 

@@ -56,6 +56,7 @@ def ensure_dirs() -> None:
 
 # cópia diária do banco em DATA_DIR/backup (ligada no servidor online)
 COPIA_DIARIA = _env("COPIA_DIARIA", "false").lower() in ("1", "true", "sim")
+VERSAO = _env("VERSAO", "")  # commit em produção (o atualizar.sh preenche)
 
 # fundo de satélite mais recente (opcional): token público do Mapbox (pk...), criado pelo dono do sistema
 MAPBOX_TOKEN = _env("MAPBOX_TOKEN", "")

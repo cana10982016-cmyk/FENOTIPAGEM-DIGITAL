@@ -110,6 +110,8 @@ def test_montagem_pelas_fotos(client):
     tid = client.post("/api/ensaios", json={"nome": "ODM"}).json()["id"]
     f = client.post(f"/api/ensaios/{tid}/fotos", json={"rotulo": "60 DAP", "data_voo": "2026-10-01", "qualidade": "completo"}).json()
     assert f["status"] == "fotos"
+    sd = client.get("/api/saude").json()  # fotos chegando: a atualização automática espera
+    assert sd["ocupado"] is True and any("fotos chegando" in m for m in sd["motivos"])
     assert client.post(f"/api/voos/{f['id']}/montar").status_code == 409  # sem fotos ainda
     fotos = [("fotos", (f"DJI_{i:04d}.JPG", b"\xff\xd8 foto falsa", "image/jpeg")) for i in range(26)]
     fotos.append(("fotos", ("leia-me.txt", b"x", "text/plain")))  # ignorado

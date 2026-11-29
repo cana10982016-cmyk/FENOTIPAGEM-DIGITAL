@@ -17,12 +17,6 @@ DOMINIO=${DOMINIO:-$(echo "$IP" | tr . -).sslip.io}
 echo "DOMINIO=$DOMINIO" > $B/app/deploy/servidor/.env
 grep -q '^LINK_BASE=' $B/.env && sed -i "s|^LINK_BASE=.*|LINK_BASE=https://$DOMINIO|" $B/.env || echo "LINK_BASE=https://$DOMINIO" >> $B/.env
 chmod 600 $B/.env
-cat > $B/atualizar.sh <<'EOS'
-#!/bin/bash
-# Atualiza para a última versão do GitHub e reinicia
-set -e
-cd /opt/fenotipagem/app && git pull --ff-only && cd deploy/servidor && docker compose up -d --build
-EOS
-chmod +x $B/atualizar.sh
-cd $B/app/deploy/servidor && docker compose up -d --build
+bash $B/app/deploy/servidor/ativar-auto.sh
+$B/app/deploy/servidor/subir.sh
 echo "PRONTO https://$DOMINIO"
