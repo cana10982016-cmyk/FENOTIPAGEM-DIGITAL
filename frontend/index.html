@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fenotipagem">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=32">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -144,10 +144,16 @@
         <div id="upProg" hidden><div class="status" id="upTxt"></div><div class="bar"><span id="upBar"></span></div></div>
         <h3>Montar a partir das fotos do drone</h3>
         <div id="odmBox" hidden>
-          <p class="hint">O OpenDroneMap monta o ortomosaico (e o modelo 3D para a altura) a partir das fotos do voo. Use o rótulo e a data acima.</p>
+          <p class="hint">O OpenDroneMap monta o ortomosaico (e o modelo 3D para a altura) a partir das fotos do voo. Escolha a pasta com as fotos de todas as baterias: antes de enviar, o sistema confere pelo GPS das fotos se são deste ensaio, preenche a data do voo e mostra no mapa se ficou algum buraco sem foto.</p>
           <div class="field"><label for="odmQual">Resultado</label><select id="odmQual"><option value="completo">Ortomosaico + altura (DSM)</option><option value="maxima">Máxima qualidade (resolução das fotos), bem mais demorado</option><option value="rapido">Só ortomosaico, mais rápido</option></select></div>
           <div class="btns"><button class="btn primary" id="odmDir">Escolher a pasta das fotos</button><button class="btn" id="odmFiles">Escolher fotos</button></div>
           <input type="file" id="odmDirIn" webkitdirectory multiple hidden><input type="file" id="odmFilesIn" accept=".jpg,.jpeg,.tif,.tiff,.png,.dng" multiple hidden>
+          <div id="fdBox" class="fd" hidden>
+            <h4 style="margin:10px 0 4px">Conferência das fotos</h4>
+            <div id="fdRes"></div>
+            <div id="fdMapW" hidden><div id="fdMap" class="fd-map"></div><p class="hint fd-leg"><i style="background:#1a8cff"></i>foto <i style="background:#e11d48"></i>sem foto <i style="background:#f5b700"></i>poucas fotos <i style="background:#87b44b"></i>área do plano de voo</p></div>
+            <div class="btns" id="fdBtns"></div>
+          </div>
           <div id="odmProg" hidden><div class="status" id="odmTxt"></div><div class="bar"><span id="odmBar"></span></div></div>
         </div>
         <p class="hint" id="odmOff">Para montar o ortomosaico direto das fotos, o OpenDroneMap precisa estar ligado ao sistema. Enquanto isso, envie o ortomosaico pronto acima.</p>
@@ -271,14 +277,22 @@
       <div id="pvAvisos"></div>
       <div class="btns pv-dl" id="pvBaixar" hidden></div>
       <div id="pvGuia" hidden>
-        <details class="pv-g" open><summary>Como voar com o Litchi</summary><ol>
-          <li>Instale o <b>Litchi for DJI Drones</b> no celular (pago, Android ou iPhone) e crie sua conta. Ele funciona com o controle que veio com o Air 2S.</li>
-          <li>No computador ou no celular, abra o <a href="https://flylitchi.com/hub" target="_blank" rel="noopener">Litchi Mission Hub</a>, entre com a mesma conta e vá em <b>Missions › Import</b>. Escolha o arquivo CSV baixado aqui e salve.</li>
-          <li>No campo, abra o Litchi, entre em <b>Waypoint</b> e abra a missão salva. Confira a rota sobre o ensaio.</li>
-          <li>Decole do mesmo nível do terreno da área: a altura é contada a partir do ponto de decolagem.</li>
-          <li>Inicie a missão. O drone vai até o início, voa as linhas e tira uma foto a cada poucos metros sozinho. Com mais de uma bateria, troque a bateria e rode a missão seguinte.</li>
+        <details class="pv-g" open><summary>Passo a passo: do app para o Litchi</summary><ol>
+          <li>Baixe a missão do Litchi nos botões acima (com mais de uma bateria, use <b>Baixar as missões</b>). Vem um arquivo CSV por bateria, já com o nome do ensaio, a bateria e a altura.</li>
+          <li>Abra o <a href="https://flylitchi.com/hub" target="_blank" rel="noopener">Litchi Mission Hub</a> no computador ou no celular e entre com a mesma conta do app Litchi.</li>
+          <li>No Hub, use <b>Importar</b> e escolha o CSV da bateria 1. A rota aparece no mapa: confira se está sobre o ensaio.</li>
+          <li>Use <b>Salvar</b> e dê à missão o nome abaixo (o botão copia o nome). Repita para cada bateria.
+            <div id="pvMissoes" style="margin:6px 0 2px"></div></li>
+          <li>No celular, abra o Litchi com internet, toque em <b>Waypoints</b> e abra a pasta de missões: as missões salvas no Hub aparecem ali pelo nome. Abra a missão antes de ir a campo, assim ela fica no celular mesmo sem sinal.</li>
+          <li>Decole do mesmo nível do terreno da área (a altura é contada a partir da decolagem) e inicie a missão. O drone voa as linhas e tira as fotos sozinho. Com mais de uma bateria, troque a bateria e abra a missão seguinte.</li>
           <li><b>Mantenha o controle ligado e com sinal o tempo todo.</b> No Air 2S a missão roda pelo celular; se o sinal cair, o drone pausa e volta para casa. Ajuste a volta para casa acima de árvores e torres.</li>
+          <li>Se mudar a área, a altura ou a sobreposição aqui, baixe e importe de novo e apague a missão antiga no Hub. O app avisa quando a missão baixada ficou desatualizada.</li>
         </ol></details>
+        <details class="pv-g" open><summary>Depois do voo: enviar as fotos</summary><ol>
+          <li>Copie as fotos do cartão do drone (pasta <b>DCIM</b>) para o computador. Pode juntar as fotos de todas as baterias numa pasta só.</li>
+          <li>Em <b>Voos de drone › Montar a partir das fotos do drone</b>, escolha a pasta. Antes de enviar, o sistema lê o GPS e a data gravados nas fotos: confere se são deste ensaio, preenche a data do voo, tira fotos de decolagem e pouso e mostra no mapa se ficou algum buraco sem foto.</li>
+          <li>Se faltar um trecho, dá para voar de novo só aquela parte no mesmo dia e enviar todas as fotos juntas.</li>
+        </ol><div class="btns" style="margin:6px 0 2px"><button class="btn" type="button" id="pvIrVoos">Ir para Voos de drone</button></div></details>
         <details class="pv-g"><summary>Ajustes da câmera</summary><ul>
           <li>Foto em <b>JPEG</b> (RAW deixa a câmera lenta entre fotos), proporção <b>3:2</b>, câmera a −90°.</li>
           <li>Velocidade do obturador <b>1/1000 s ou mais rápida</b> em dia de sol (ISO automático). Isso evita foto borrada, porque o Air 2S tem obturador eletrônico.</li>
@@ -338,8 +352,9 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=39"></script>
-<script src="plano-voo.js?v=1"></script>
+<script src="app.js?v=40"></script>
+<script src="plano-voo.js?v=2"></script>
+<script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
 <script src="glossario.js?v=1"></script>
 </body>

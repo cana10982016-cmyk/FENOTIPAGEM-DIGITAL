@@ -225,9 +225,13 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     if (p.fo < 70 || p.so < 65) w.push("Sobreposição baixa: o OpenDroneMap pode não conseguir montar o mosaico em cana. Use pelo menos 75% / 70%.");
     if (p.vel < p.dfoto / p.intervalo_s - 0.05 && p.vel === c.vmax) w.push(`Velocidade limitada a ${c.vmax} m/s para a foto não sair borrada.`);
     if (p.partes.some(q => q.pontos.length > 99)) w.push("Uma bateria passou de 99 pontos. Aumente a altura ou divida a área.");
+    if (c.baixado && c.baixado.sig !== assinatura()) w.push(`Você mudou o plano depois de baixar a missão (${c.baixado.em.split("-").reverse().join("/")}). Baixe de novo, importe no Litchi Hub e apague a missão antiga, senão o drone voa o plano velho.`);
     $("pvAvisos").innerHTML = w.map(x => `<div class="status warn">${esc(x)}</div>`).join("");
-    $("pvBaixar").innerHTML = p.partes.map((q, i) => `<button class="btn primary" data-parte="${i}">Missão Litchi${p.partes.length > 1 ? ` · bateria ${i + 1}` : ""} (CSV)<small>${q.linhas.length} linhas · ${hm(q.s)}</small></button>`).join("")
+    const n = p.partes.length;
+    $("pvBaixar").innerHTML = (n > 1 ? `<button class="btn primary" data-todas="1">Baixar as ${n} missões do Litchi (CSV)<small>uma por bateria, já com o nome do ensaio</small></button>` : "")
+      + p.partes.map((q, i) => `<button class="btn${n > 1 ? "" : " primary"}" data-parte="${i}">Missão Litchi${n > 1 ? ` · bateria ${i + 1} de ${n}` : ""} (CSV)<small>${q.linhas.length} linhas · ${q.fotos} fotos · ${hm(q.s)}</small></button>`).join("")
       + `<button class="btn" data-kml="1">Área e rota (KML)<small>Google Earth e outros apps</small></button>`;
+    $("pvMissoes").innerHTML = p.partes.map((q, i) => `<div class="pv-nome"><code>${esc(nomeMissao(i))}</code><button class="btn small" type="button" data-copiar="${i}">Copiar nome</button></div>`).join("");
     const intervalo = [2, 3, 5].find(s => p.dfoto / s <= 5) || 5, vman = Math.min(5, Math.floor(p.dfoto / intervalo * 10) / 10);
     $("pvManual").innerHTML = `<ol>
       <li>No DJI Fly, coloque a câmera em <b>Foto › Intervalo (Timed shot) de ${intervalo} s</b>, em JPEG, com a câmera apontada para baixo (−90°).</li>
@@ -242,11 +246,25 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
   }
   const nomeBase = () => (S.trial.nome || "ensaio").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "ensaio";
-  $("pvBaixar").addEventListener("click", e => {
+  // nome da missão no Litchi: ensaio + bateria + altura, para achar fácil no celular
+  const nomeMissao = i => `${S.trial.nome || "Ensaio"} - ${plano.partes.length > 1 ? `bateria ${i + 1} de ${plano.partes.length}` : "mapeamento"} - ${plano.alt}m`;
+  const arquivoMissao = i => `${nomeBase()}_${plano.partes.length > 1 ? `bateria-${i + 1}-de-${plano.partes.length}` : "mapeamento"}_${plano.alt}m.csv`;
+  // o que muda a rota: se mudar depois de baixar, a missão no Litchi fica velha
+  const assinatura = () => { const c = cfg(); return JSON.stringify([c.alt, c.fo, c.so, c.margem, c.ang, c.vmax, (c.area || []).map(p => p.map(x => +x.toFixed(6)))]); };
+  const marcarBaixado = () => { const d = new Date(); cfg().baixado = { sig: assinatura(), em: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` }; save(); calc(); };
+  $("pvBaixar").addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b || !plano) return;
-    if (b.dataset.kml) baixar(`plano-voo-${nomeBase()}.kml`, pvKml(plano, cfg().area, `Plano de voo · ${S.trial.nome || "ensaio"}`), "application/vnd.google-earth.kml+xml");
-    else { const i = +b.dataset.parte; baixar(`litchi-${nomeBase()}-${plano.alt}m${plano.partes.length > 1 ? "-bateria" + (i + 1) : ""}.csv`, pvLitchiCsv(plano, plano.partes[i]), "text/csv"); }
+    if (b.dataset.kml) { baixar(`plano-voo-${nomeBase()}.kml`, pvKml(plano, cfg().area, `Plano de voo · ${S.trial.nome || "ensaio"}`), "application/vnd.google-earth.kml+xml"); return; }
+    const idx = b.dataset.todas ? plano.partes.map((_, i) => i) : [+b.dataset.parte], p = plano;
+    for (const i of idx) { baixar(arquivoMissao(i), pvLitchiCsv(p, p.partes[i]), "text/csv"); if (idx.length > 1) await sleep(700); }
+    marcarBaixado();
   });
+  $("pvMissoes").addEventListener("click", async e => {
+    const b = e.target.closest("[data-copiar]"); if (!b || !plano) return;
+    const t = nomeMissao(+b.dataset.copiar);
+    try { await navigator.clipboard.writeText(t); toast("Nome copiado. Cole no Litchi Hub ao salvar a missão."); } catch { toast(t); }
+  });
+  $("pvIrVoos").onclick = () => go("imagens");
 
   for (const [id, k] of Object.entries(F)) $(id).addEventListener("input", () => { const v = parseFloat($(id).value); if (isFinite(v)) { cfg()[k] = v; calc(); save(); } });
   $("pvAng").addEventListener("input", () => { const v = parseFloat($("pvAng").value); cfg().ang = isFinite(v) ? ((v % 180) + 180) % 180 : null; calc(); save(); });

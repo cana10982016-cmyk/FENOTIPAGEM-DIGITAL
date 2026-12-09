@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-09-litchi-fotos",
+      "data": "2026-12-09",
+      "tipo": "novidade",
+      "titulo": "Litchi e fotos do drone mais integrados",
+      "texto": "As missões do Litchi saem com o nome do ensaio e da bateria, com um botão para baixar todas e um passo a passo do Litchi Hub. Ao enviar as fotos, o sistema reconhece pelo GPS de qual ensaio elas são, preenche a data do voo, tira as fotos de decolagem e pouso e mostra no mapa se ficou algum buraco sem foto antes de montar.",
+      "onde": "Plano de voo e Voos de drone › Montar a partir das fotos"
+    },
+    {
       "id": "2026-11-29-plano-de-voo",
       "data": "2026-11-29",
       "tipo": "novidade",

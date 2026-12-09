@@ -427,9 +427,34 @@ def list_indices():
 @app.get("/api/ensaios")
 def list_trials(_: User = Depends(current_user), s: Session = Depends(get_session)):
     rows = s.execute(select(Trial, func.count(Flight.id)).outerjoin(Flight).group_by(Trial.id).order_by(Trial.atualizado_em.desc())).all()
+    lims: dict[int, list] = {}
+    for tid, lim in s.execute(select(Flight.ensaio_id, Flight.limites).where(Flight.limites.is_not(None))).all():
+        lims.setdefault(tid, []).append(lim)
     return [{"id": t.id, "nome": t.nome, "cliente": t.cliente, "local": t.local, "cultura": t.cultura,
-             "tratamentos": len(t.tratamentos or []), "voos": n,
+             "tratamentos": len(t.tratamentos or []), "voos": n, "regiao": _regiao(t, lims.get(t.id, [])),
              "atualizado_em": t.atualizado_em.isoformat() if t.atualizado_em else None} for t, n in rows]
+
+
+def _regiao(t: Trial, limites: list) -> list | None:
+    """Retângulo [oeste, sul, leste, norte] do ensaio (plano de voo, croqui e voos), para reconhecer
+    de qual ensaio são as fotos do drone pelo GPS."""
+    pts: list = []
+    try:
+        pv = ((t.ajustes or {}).get("plano_voo") or {}).get("area") or []
+        if len(pv) >= 3:
+            pts += [(float(lo), float(la)) for la, lo in pv]
+        c = t.croqui or {}
+        if c.get("kind") == "lonlat" and c.get("corners"):
+            pts += [(float(lo), float(la)) for lo, la in c["corners"]]
+        for lim in limites:
+            if lim and len(lim) == 4:
+                pts += [(float(lim[0]), float(lim[1])), (float(lim[2]), float(lim[3]))]
+    except (TypeError, ValueError):
+        pass
+    pts = [p for p in pts if -180 <= p[0] <= 180 and -90 <= p[1] <= 90]
+    if not pts:
+        return None
+    return [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
 
 
 @app.post("/api/ensaios", status_code=201)

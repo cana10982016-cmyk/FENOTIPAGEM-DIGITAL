@@ -415,14 +415,14 @@ function renderFlights() {
 /* ---------------------------------------------------------------- montagem pelas fotos (OpenDroneMap) */
 $("odmDir").onclick = () => $("odmDirIn").click();
 $("odmFiles").onclick = () => $("odmFilesIn").click();
-["odmDirIn", "odmFilesIn"].forEach(id => $(id).onchange = e => { const fs = [...e.target.files]; e.target.value = ""; sendPhotos(fs); });
-async function sendPhotos(all) {
+["odmDirIn", "odmFilesIn"].forEach(id => $(id).onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if (window.conferirFotos) window.conferirFotos(fs); else sendPhotos(fs); });
+async function sendPhotos(all, dataFotos) {
   const fotos = all.filter(f => /\.(jpe?g|tiff?|png|dng)$/i.test(f.name));
   if (fotos.length < 5) { toast(fotos.length ? "São necessárias pelo menos 5 fotos." : "Nenhuma foto encontrada nessa pasta."); return; }
   const txt = $("odmTxt"), bar = $("odmBar"); $("odmProg").hidden = false; $("odmDir").disabled = $("odmFiles").disabled = true;
   const total = fotos.reduce((a, f) => a + f.size, 0); let sent = 0;
   try {
-    const date = $("upDate").value || guessDate(fotos[0].name);
+    const date = $("upDate").value || dataFotos || guessDate(fotos[0].name);
     const f = await API.post(`/api/ensaios/${S.trial.id}/fotos`, { rotulo: $("upLabel").value || (date ? date.split("-").reverse().join("/") : "Fotos do drone"), data_voo: date || "", qualidade: $("odmQual").value });
     for (let i = 0; i < fotos.length; i += 8) {
       const fd = new FormData(); fotos.slice(i, i + 8).forEach(x => fd.append("fotos", x, x.name));

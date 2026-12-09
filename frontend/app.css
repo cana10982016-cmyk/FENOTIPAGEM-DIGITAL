@@ -328,3 +328,12 @@ body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}
 .pv-g summary{font-weight:600;cursor:pointer}
 .pv-g ol,.pv-g ul{margin:8px 0 2px;padding-left:20px}
 .pv-g li{margin:4px 0}
+.fd{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:2px 14px 6px;margin:10px 0;max-width:900px}
+.fd .status.err{border-color:var(--neg);color:var(--neg)}
+.fd .status.ok{border-color:var(--green);color:var(--green)}
+.fd-map{height:340px;border-radius:8px;border:1px solid var(--line);background:var(--viewer)}
+.fd-grade{image-rendering:pixelated}
+.fd-leg{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:6px 0}
+.fd-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.pv-nome{display:flex;gap:6px;align-items:center;margin:2px 0}
+.pv-nome code{font-family:var(--f-data);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
