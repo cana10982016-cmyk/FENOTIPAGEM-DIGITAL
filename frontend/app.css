@@ -234,7 +234,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:color-mix(in s
 .ed-grid input{width:84px;padding:4px 6px;text-align:right;font-family:var(--f-data);font-size:13px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 .ed-grid td.calc{color:var(--muted);font-family:var(--f-data)}
 #campoView .row3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-dialog#relDlg{color:var(--fg);max-width:640px;width:calc(100% - 32px);box-sizing:border-box}
+dialog#relDlg{color:var(--fg);max-width:640px;width:calc(100% - 32px);box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#relForm{position:relative}
+.dlg-x{position:absolute;top:-6px;right:-6px;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:var(--surface-2);color:var(--fg);font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px}
+.dlg-x:hover,.dlg-x:focus-visible{background:var(--line)}
+@media (max-width:600px){dialog#relDlg{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:16px}dialog#relDlg .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px}dialog#relDlg .ctrls .field{min-width:0}dialog#relDlg select{width:100%}dialog#relDlg .btns .btn{flex:1 1 auto}}
 dialog#relDlg::backdrop{background:rgba(0,0,0,.45)}
 #relVars .chip small{color:var(--muted);margin-left:4px}
 details.ficha{margin:14px 0 4px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface-2)}
