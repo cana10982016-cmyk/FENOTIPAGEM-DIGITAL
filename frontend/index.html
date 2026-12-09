@@ -13,11 +13,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fenotipagem">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="app.css?v=31">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
+<link rel="stylesheet" href="celular.css?v=1">
 </head>
 <body>
 
@@ -98,6 +101,7 @@
 
 <!-- área de trabalho do ensaio -->
 <div class="app" id="vWork" hidden>
+  <nav class="msteps" id="mSteps" aria-label="Etapas do ensaio"></nav>
 
   <div class="work" id="work">
     <aside class="side" id="side">
@@ -338,7 +342,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=39"></script>
+<script src="app.js?v=40"></script>
 <script src="plano-voo.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
 <script src="glossario.js?v=1"></script>
