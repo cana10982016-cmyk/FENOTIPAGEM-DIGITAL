@@ -1400,20 +1400,44 @@ $("copyTsv").onclick = () => {
 })();
 
 /* ---------------------------------------------------------------- relatório do cliente */
-$("expRel").onclick = async () => {
-  $("relErr").textContent = ""; $("relVars").innerHTML = "Carregando…"; $("pubView").innerHTML = ""; $("relDlg").showModal();
-  $("relAlpha").value = "0.05";
+let relSeq = 0;
+async function relCarregar() {
+  const seq = ++relSeq;
+  $("relErr").textContent = ""; $("relVars").innerHTML = '<span class="hint">Carregando as variáveis…</span>'; $("pubView").innerHTML = "";
+  const lento = setTimeout(() => { if (seq === relSeq && !$("relVars").querySelector("input")) $("relVars").innerHTML = '<span class="hint">Carregando as variáveis… o servidor está demorando um pouco.</span>'; }, 6000);
   try {
     const o = await API.get(`/api/ensaios/${S.trial.id}/relatorio/opcoes`);
+    if (seq !== relSeq) return;
     if (!o.disponiveis.length) { $("relVars").innerHTML = '<span class="hint">Ainda não há voos processados nem avaliações de campo.</span>'; return; }
     $("relVars").innerHTML = o.disponiveis.map(v => `<label class="chip"><input type="checkbox" value="${esc(v.k)}"${o.padrao.includes(v.k) ? " checked" : ""}> ${esc(v.nome)}<small>${v.origem === "drone" ? "drone" : "campo"}</small></label>`).join("");
     const dr = o.disponiveis.filter(v => v.origem === "drone");
     $("relMapa").innerHTML = '<option value="">Automático</option>' + dr.map(v => `<option value="${esc(v.k)}">${esc(v.nome)}</option>`).join("");
-    const pl = (await API.get(`/api/ensaios/${S.trial.id}/publico`)).link; renderPub(pl);
+    const pl = (await API.get(`/api/ensaios/${S.trial.id}/publico`)).link;
+    if (seq !== relSeq) return;
+    renderPub(pl);
     if (pl) { if (pl.vars) $("relVars").querySelectorAll("input").forEach(x => x.checked = pl.vars.includes(x.value)); if (pl.teste) $("relTest").value = pl.teste; if (pl.alpha) $("relAlpha").value = String(pl.alpha); if (pl.mapa) $("relMapa").value = pl.mapa; if (pl.correl) $("relCorrel").value = pl.correl; if (pl.modelo) $("relModelo").value = pl.modelo; if (pl.imagens) $("relImgs").value = pl.imagens; }
-  } catch (e) { $("relErr").textContent = e.message; }
+  } catch (e) {
+    if (seq !== relSeq) return;
+    if (!$("relVars").querySelector("input")) {
+      $("relVars").innerHTML = `<span class="hint">Não foi possível carregar as variáveis (${esc(e.message || "sem conexão")}).</span> <button class="btn" type="button" id="relRetry">Tentar de novo</button>`;
+      $("relRetry").onclick = relCarregar;
+    } else $("relErr").textContent = e.message;
+  } finally { clearTimeout(lento); }
+}
+$("expRel").onclick = () => {
+  $("relAlpha").value = "0.05";
+  $("relDlg").showModal(); $("relDlg").scrollTop = 0;
+  relCarregar();
 };
 $("relCancel").onclick = () => $("relDlg").close();
+$("relX").onclick = () => $("relDlg").close();
+// toque fora da janela fecha (o Esc o próprio navegador já fecha)
+$("relDlg").addEventListener("click", e => {
+  if (e.target !== $("relDlg")) return;
+  const r = $("relDlg").getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("relDlg").close();
+});
+$("relDlg").addEventListener("close", () => { relSeq++; });
 $("relPdf").onclick = async () => {
   const ks = [...$("relVars").querySelectorAll("input:checked")].map(x => x.value);
   if (!ks.length) { $("relErr").textContent = "Escolha pelo menos uma variável."; return; }

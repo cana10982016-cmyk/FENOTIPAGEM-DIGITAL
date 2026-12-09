@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=32">
+<link rel="stylesheet" href="app.css?v=33">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -331,15 +331,16 @@
     <div class="btns"><button class="btn primary" id="pwOk" type="submit">Salvar</button><button class="btn" id="pwCancel" type="button">Cancelar</button></div>
   </form>
 </dialog>
-<dialog id="relDlg" class="card">
+<dialog id="relDlg" class="card" aria-labelledby="relTit">
   <form id="relForm" method="dialog">
-    <h2 style="font-family:var(--f-display);margin-top:0">Relatório do cliente</h2>
+    <button type="button" class="dlg-x" id="relX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
+    <h2 id="relTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Relatório do cliente</h2>
     <p class="hint" style="color:var(--muted);margin-top:0">Abre numa nova aba, no formato do laudo: tabelas com letras, CV e médias, IR (%) sobre a testemunha, gráficos, mapa e conclusões. Os textos podem ser editados na própria página antes de salvar em PDF.</p>
     <div class="ctrls" style="margin:0">
       <div class="field"><label for="relFmt">Formato</label><select id="relFmt"><option value="laudo">Laudo (A4 em pé)</option><option value="slides">Apresentação (A4 deitado)</option></select></div>
       <div class="field"><label for="relTest">Teste</label><select id="relTest"><option value="scottknott" selected>Scott-Knott</option><option value="tukey">Tukey</option><option value="duncan">Duncan</option><option value="snk">SNK</option><option value="dms">DMS (t)</option><option value="bonferroni">Bonferroni</option><option value="dunnett">Dunnett</option></select></div>
       <div class="field"><label for="relAlpha">Significância</label><select id="relAlpha"><option value="0.05" selected>5%</option><option value="0.1">10%</option></select></div>
-      <div class="field"><label for="relMapa">Mapa colorido por</label><select id="relMapa"></select></div>
+      <div class="field"><label for="relMapa">Mapa colorido por</label><select id="relMapa"><option value="">Automático</option></select></div>
       <div class="field"><label for="relImgs">Imagens do drone</label><select id="relImgs"><option value="todas">Todos os voos, com a evolução</option><option value="ultima">Só o último voo</option></select></div>
       <div class="field"><label for="relCorrel">Correlação</label><select id="relCorrel"><option value="pearson">Pearson (r)</option><option value="spearman">Spearman (ρ)</option></select></div>
       <div class="field"><label for="relModelo">Regressão</label><select id="relModelo"><option value="auto">Automático (menor AIC)</option><option value="linear">Linear</option><option value="quadratico">Quadrático</option><option value="exponencial">Exponencial</option><option value="logaritmico">Logarítmico</option><option value="potencia">Potência</option></select></div>
@@ -347,7 +348,7 @@
     <label style="display:block;margin:12px 0 6px;font-weight:600">Variáveis</label>
     <div class="chips" id="relVars"></div>
     <div class="err" id="relErr"></div>
-    <div class="btns"><button class="btn primary" id="relOk" type="submit">Gerar relatório</button><button class="btn" id="relPdf" type="button">Baixar PDF</button><button class="btn" id="relCancel" type="button">Cancelar</button></div>
+    <div class="btns"><button class="btn primary" id="relOk" type="submit">Gerar relatório</button><button class="btn" id="relPdf" type="button">Baixar PDF</button><button class="btn" id="relCancel" type="button">Fechar</button></div>
     <div class="pubbox">
       <b>Link para o cliente</b>
       <p class="hint" style="margin:2px 0 8px">Um endereço só de leitura, sem login, com este relatório (as variáveis e o teste escolhidos acima). Ele se atualiza sozinho quando entram voos ou avaliações novas. Quem tiver o link consegue ver, então envie só para o cliente. Você pode desligar quando quiser.</p>
@@ -356,7 +357,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
