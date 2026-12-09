@@ -96,7 +96,7 @@ async function openList() {
   try {
     const list = await API.get("/api/ensaios");
     if (!list.length) { box.innerHTML = '<div class="card"><b>Nenhum ensaio ainda.</b><p class="hint">Clique em Novo ensaio para começar.</p></div>'; return; }
-    box.innerHTML = `<div class="tlist-wrap"><table class="tlist"><thead><tr><th>Ensaio</th><th>Cliente</th><th>Local</th><th>Cultura</th><th class="n">Tratamentos</th><th class="n">Voos</th><th class="n">Atualizado</th></tr></thead><tbody>${list.map(t => `<tr class="trow" data-id="${t.id}" tabindex="0"><td><b>${esc(t.nome)}</b></td><td>${esc(t.cliente || "–")}</td><td>${esc(t.local || "–")}</td><td>${esc(t.cultura || "–")}</td><td class="n">${t.tratamentos}</td><td class="n">${t.voos}</td><td class="n">${t.atualizado_em ? new Date(t.atualizado_em).toLocaleDateString("pt-BR") : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    box.innerHTML = `<div class="tlist-wrap"><table class="tlist"><thead><tr><th>Ensaio</th><th>Cliente</th><th>Local</th><th>Cultura</th><th class="n">Tratamentos</th><th class="n">Voos</th><th class="n">Atualizado</th></tr></thead><tbody>${list.map(t => `<tr class="trow" data-id="${t.id}" tabindex="0"><td><b>${esc(t.nome)}</b></td><td data-l="Cliente"${t.cliente ? "" : ' class="vazio"'}>${esc(t.cliente || "–")}</td><td data-l="Local"${t.local ? "" : ' class="vazio"'}>${esc(t.local || "–")}</td><td data-l="Cultura"${t.cultura ? "" : ' class="vazio"'}>${esc(t.cultura || "–")}</td><td class="n" data-l="Tratamentos">${t.tratamentos}</td><td class="n" data-l="Voos">${t.voos}</td><td class="n" data-l="Atualizado">${t.atualizado_em ? new Date(t.atualizado_em).toLocaleDateString("pt-BR") : ""}</td></tr>`).join("")}</tbody></table></div>`;
     box.querySelectorAll("tr[data-id]").forEach(r => { const go_ = () => openTrial(+r.dataset.id); r.onclick = go_; r.onkeydown = e => { if (e.key === "Enter") go_(); }; });
   } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
@@ -253,10 +253,22 @@ function markDone() {
   if (!S.trial) return;
   const ok = { ensaio: S.trial.tratamentos.length > 0, voo: !!(((S.trial.ajustes || {}).plano_voo || {}).area || []).length, imagens: S.flights.some(f => f.status === "pronto" || f.status === "processado"), croqui: !!C().corners && parsedPlots().valid, mapa: S.flights.some(f => f.tem_resultados), campo: (S.trial.campo || []).some(a => Object.keys(a.valores || {}).length) };
   document.querySelectorAll("#steps a").forEach(b => b.classList.toggle("done", !!ok[b.dataset.s]));
+  syncMSteps();
   $("trialName").textContent = S.trial.nome || "Ensaio";
   crumb(S.trial.nome || "Ensaio", { ensaio: "Ensaio", voo: "Plano de voo", imagens: "Voos", croqui: "Croqui", mapa: "Mapa", campo: "Campo", resultados: "Resultados" }[S.step] || "");
 }
 document.querySelectorAll("#steps a").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.s); }));
+/* barra de etapas no celular: espelho do menu lateral, sempre à vista */
+function syncMSteps() {
+  const bar = $("mSteps"); if (!bar) return;
+  if (!bar.children.length) {
+    bar.innerHTML = $("steps").innerHTML;
+    bar.querySelectorAll("a").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.s); window.scrollTo(0, 0); }));
+  }
+  let cur = null;
+  bar.querySelectorAll("a").forEach(b => { const src = document.querySelector(`#steps a[data-s="${b.dataset.s}"]`); const on = src.getAttribute("aria-current") === "page"; b.setAttribute("aria-current", on ? "page" : "false"); b.classList.toggle("done", src.classList.contains("done")); if (on) cur = b; });
+  if (cur && bar.offsetParent) bar.scrollTo({ left: cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
+}
 
 /* ---------------------------------------------------------------- ensaio */
 const TF = { tNome: "nome", tCliente: "cliente", tLocal: "local", tCultura: "cultura", tVar: "variedade", tObs: "observacoes" };
@@ -895,7 +907,7 @@ function renderCampo() {
     <div id="avPasteBox" hidden><p class="hint">Cole a planilha com a 1ª linha de títulos: a coluna da parcela (ex.: 1A ou como está no croqui) e as colunas das variáveis (TCH, ATR, Pol…).</p><textarea id="avPasteTxt" placeholder="Parcela&#9;TCH&#9;ATR&#10;1A&#9;98,5&#9;132,1"></textarea><div class="btns"><button class="btn primary" id="avPasteOk">Aplicar</button></div><div class="status" id="avPasteMsg" hidden></div></div>
   </div>
   <div class="tw"><table class="res ed-grid"><thead><tr><th>Parcela</th><th>Tratamento</th><th>Bloco</th>${vs.map(k => `<th>${cvName(k)}${CV[k] ? ` (${CV[k][1]})` : ""}</th>`).join("")}</tr></thead><tbody>
-  ${pp.map(p => `<tr><td>${esc(p.id)}</td><td style="text-align:left">${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : "–"}</td><td>${esc(p.bloco || "")}</td>${vs.map(k => k === "TAH" && !a.vars.includes("TAH") ? `<td class="calc" data-tah="${esc(p.id)}">${fmt(avVal(a, p.id, "TAH"), 2) ?? "–"}</td>` : `<td><input type="text" inputmode="decimal" data-p="${esc(p.id)}" data-k="${k}" value="${esc((a.valores[p.id] || {})[k] ?? "")}"></td>`).join("")}</tr>`).join("")}
+  ${pp.map(p => `<tr><td class="pid"><b>${esc(p.id)}</b><span>${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : ""}${p.bloco ? " · bloco " + esc(p.bloco) : ""}</span></td><td class="trt" style="text-align:left">${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : "–"}</td><td class="blo">${esc(p.bloco || "")}</td>${vs.map(k => k === "TAH" && !a.vars.includes("TAH") ? `<td class="calc" data-l="${esc(cvName(k))}${CV[k] ? ` (${esc(CV[k][1])})` : ""}" data-tah="${esc(p.id)}">${fmt(avVal(a, p.id, "TAH"), 2) ?? "–"}</td>` : `<td data-l="${esc(cvName(k))}${CV[k] ? ` (${esc(CV[k][1])})` : ""}"><input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${esc(p.id)}" data-k="${k}" value="${esc((a.valores[p.id] || {})[k] ?? "")}"></td>`).join("")}</tr>`).join("")}
   </tbody></table></div><p class="hint" style="font-size:12px">Use vírgula ou ponto. Tudo é salvo automaticamente.</p>`;
   $("avRot").oninput = e => { a.rotulo = e.target.value; save(); $("avTabs").querySelector(`[data-av="${a.id}"]`).textContent = a.rotulo || "Avaliação"; };
   $("avData").onchange = e => { a.data = e.target.value; save(); };
