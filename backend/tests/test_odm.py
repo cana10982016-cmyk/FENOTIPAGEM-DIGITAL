@@ -234,3 +234,34 @@ def test_baixar_ortomosaico_e_dsm(client):
         assert r.status_code == 200 and len(r.content) > 1000 and "attachment" in r.headers["content-disposition"]
         assert (tipo == "dsm") == ("dsm" in r.headers["content-disposition"])
     assert TC(A).get(f"/api/voos/{v['id']}/arquivo?k=errado").status_code == 401
+
+
+def _foto(p, pitch, alt):
+    p.write_bytes(b"\xff\xd8" + f'<x drone-dji:GimbalPitchDegree="{pitch}" drone-dji:RelativeAltitude="+{alt}"/>'.encode())
+    return p
+
+
+def test_escolher_fotos_tira_inclinadas_e_baixas(tmp_path):
+    from app import odm
+    boas = [_foto(tmp_path / f"b{i}.JPG", "-90.0", 40.1) for i in range(8)]
+    torta = _foto(tmp_path / "t.JPG", "-12.5", 40.0)
+    baixa = _foto(tmp_path / "d.JPG", "-90.0", 3.0)
+    usar, tortas, baixas = odm.escolher_fotos(boas + [torta, baixa])
+    assert usar == boas and tortas == 1 and baixas == 1
+
+
+def test_escolher_fotos_sem_metadados_manda_tudo(tmp_path):
+    from app import odm
+    fotos = []
+    for i in range(6):
+        p = tmp_path / f"{i}.jpg"
+        p.write_bytes(b"\xff\xd8")
+        fotos.append(p)
+    assert odm.escolher_fotos(fotos) == (fotos, 0, 0)
+
+
+def test_qualidades_na_resolucao_das_fotos():
+    from app import odm
+    for q in odm.QUALIDADES.values():
+        res = {o["name"]: o["value"] for o in q}
+        assert res["orthophoto-resolution"] <= 0.5

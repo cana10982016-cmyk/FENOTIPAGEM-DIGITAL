@@ -149,7 +149,7 @@
         <h3>Montar a partir das fotos do drone</h3>
         <div id="odmBox" hidden>
           <p class="hint">O OpenDroneMap monta o ortomosaico (e o modelo 3D para a altura) a partir das fotos do voo. Escolha a pasta com as fotos de todas as baterias: antes de enviar, o sistema confere pelo GPS das fotos se são deste ensaio, preenche a data do voo e mostra no mapa se ficou algum buraco sem foto.</p>
-          <div class="field"><label for="odmQual">Resultado</label><select id="odmQual"><option value="completo">Ortomosaico + altura (DSM)</option><option value="maxima">Máxima qualidade (resolução das fotos), bem mais demorado</option><option value="rapido">Só ortomosaico, mais rápido</option></select></div>
+          <div class="field"><label for="odmQual">Resultado</label><select id="odmQual"><option value="completo">Ortomosaico + altura (DSM), na resolução das fotos</option><option value="maxima">Máxima qualidade (altura mais detalhada), bem mais demorado</option><option value="rapido">Só ortomosaico, mais rápido</option></select></div>
           <div class="btns"><button class="btn primary" id="odmDir">Escolher a pasta das fotos</button><button class="btn" id="odmFiles">Escolher fotos</button></div>
           <input type="file" id="odmDirIn" webkitdirectory multiple hidden><input type="file" id="odmFilesIn" accept=".jpg,.jpeg,.tif,.tiff,.png,.dng" multiple hidden>
           <div id="fdBox" class="fd" hidden>
