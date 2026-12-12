@@ -203,7 +203,7 @@ async function loadPreviews() {
     } catch (e) { console.warn(e); }
   }
   if (!S.cur && readyFlights().length) S.cur = readyFlights()[0].id;
-  renderFlights(); renderDateRadios(); renderAlinhar(); renderPC(); draw();
+  renderFlights(); renderDateRadios(); renderAlinhar(); renderPC(); renderCmp(); draw();
 }
 async function refreshTrial() {
   const t = await API.get("/api/ensaios/" + S.trial.id);
@@ -579,21 +579,26 @@ function draw() {
   alDrawRef(f);
   const mapStep = S.step === "mapa";
   if (mapStep && $("lyMask").checked) { if (!S.masks[f.id]) S.masks[f.id] = buildMask(f); ctx.drawImage(S.masks[f.id], S.view.tx + off[0] * S.view.s, S.view.ty + off[1] * S.view.s, f.previa_w * S.view.s, f.previa_h * S.view.s); }
+  const cmp = cmpFlight(f); if (cmp) cmpDrawImg(f, cmp);
   updateScale(f);
   const cp = cornersPix(f); if (!cp || cp.some(p => !isFinite(p[0]))) { $("mapLegend").hidden = true; return; }
   fillIdxSel("idxSel");
   const pp = parsedPlots(), res = f.resultados && Object.keys(f.resultados).length ? f.resultados : null, k = curIdx();
-  const showPlot = mapStep && res && $("lyPlot").checked, showGrid = mapStep && res && $("lyGrid").checked;
-  let rng = [0, 1]; if (res) rng = rangeFor(res, k, showGrid && !showPlot);
+  const resB = cmp && cmp.resultados && Object.keys(cmp.resultados).length ? cmp.resultados : null, anyRes = res || resB;
+  const showPlot = mapStep && anyRes && $("lyPlot").checked, showGrid = mapStep && anyRes && $("lyGrid").checked;
+  let rng = [Infinity, -Infinity];
+  for (const rr of [res, resB]) if (rr) { const g = rangeFor(rr, k, showGrid && !showPlot); rng = [Math.min(rng[0], g[0]), Math.max(rng[1], g[1])]; }
+  if (!isFinite(rng[0])) rng = [0, 1];
   const gh = $("gridHint"), semGrade = mapStep && $("lyGrid").checked && !(res && Object.values(res).some(r => r && r.cells && r.cells.some(c => c && c[k] != null)));
   const umaCel = mapStep && $("lyGrid").checked && C().gx * C().gy <= 1;
   gh.hidden = !(semGrade || umaCel);
   if (umaCel) gh.textContent = "A grade está com 1 × 1 célula, igual à parcela inteira. Em Croqui, aumente \"Grade: células na largura/altura\" (ex.: 3 × 4) e processe de novo para ver a variação dentro da parcela.";
   else if (semGrade) gh.textContent = res ? "Este voo não tem valores em grade para este índice. Abra Processamento e clique em Processar índices para recalcular." : "Processe os índices deste voo para ver a grade.";
   const inv = FAMILIA_INV(k), nrm = v => { const t = rng[1] > rng[0] ? (v - rng[0]) / (rng[1] - rng[0]) : .5; return inv ? 1 - t : t; };
-  renderLegend(k, rng, inv, f, !!(res && (showPlot || showGrid) && isFinite(rng[0])), showGrid && !showPlot);
+  renderLegend(k, rng, inv, f, !!(anyRes && (showPlot || showGrid) && isFinite(rng[0])), showGrid && !showPlot);
   const OP = +$("opac").value / 100;
   const { rows, cols, gx, gy } = C(), byRC = {}; pp.plots.forEach(p => byRC[p.r + "," + p.c] = p);
+  const plotLoop = res => {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const p = byRC[r + "," + c], q = plotQuad(cp, r, c), R = p && res ? res[p.id] : null;
     if (showGrid && R && R.cells) R.cells.forEach((cl, i) => { if (!cl || cl[k] == null) return; const gi = i % gx, gj = Math.floor(i / gx); const e = .07; poly(plotQuad(cp, r, c, (gi + e) / gx, (gi + 1 - e) / gx, (gj + e) / gy, (gj + 1 - e) / gy)); ctx.fillStyle = colFor(nrm(cl[k]), OP * .5); ctx.fill(); ctx.strokeStyle = colFor(nrm(cl[k]), 1); ctx.lineWidth = 2; ctx.stroke(); });
@@ -611,6 +616,13 @@ function draw() {
       if (showPlot && R && !showGrid && R[k] != null) { const v = fmt(R[k], IDX[k].d); ctx.font = `500 ${fs * .85}px "IBM Plex Sans",Inter,system-ui,sans-serif`; ctx.strokeText(v, ctr[0], ctr[1] + fs * 1.1); ctx.fillText(v, ctr[0], ctr[1] + fs * 1.1); }
     }
   }
+  };
+  if (cmp) {
+    const X = cmpX(), H = cv.height / DPR, W = cv.width / DPR;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, X, H); ctx.clip(); plotLoop(res); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(X, 0, W - X, H); ctx.clip(); plotLoop(resB); ctx.restore();
+    cmpDrawLine(f, cmp, X);
+  } else plotLoop(res);
   if (S.step === "croqui" && f.limites && C().kind === "lonlat") {
     const mp = mppPrev(f), mg = +$("recM").value || 0;
     if (mp) { const oq = offsetQuad(cp, mg / mp); ctx.strokeStyle = "#7ee05a"; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); poly(oq); ctx.stroke(); ctx.setLineDash([]); }
@@ -629,6 +641,7 @@ cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId); const p = evPt(e); ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; drag = { pinch: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: S.view.s, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
   if (S.pcModo && pcClick(f, p)) return;
+  if (cmpFlight(f) && Math.abs(p[0] - cmpX()) < 14) { drag = { cortina: true }; return; }
   if (S.pick) {
     S.pick.pts.push(unscr(p));
     if (S.pick.pts.length === 4) { C().kind = kindFor(f); C().corners = S.pick.pts.map(q => toWorld(f, q)); setPick(null); croqStatus(); save(); toast("Cantos marcados. Arraste para ajustar."); }
@@ -641,6 +654,7 @@ cv.addEventListener("pointerdown", e => {
 cv.addEventListener("pointermove", e => {
   const p = evPt(e); if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (drag && drag.pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoomAt(drag.c, drag.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / drag.d / S.view.s); return; }
+  if (drag && drag.cortina) { S.cortina = Math.max(.02, Math.min(.98, p[0] / (cv.width / DPR))); hideTip(); draw(); return; }
   if (drag && drag.corner != null) { C().corners[drag.corner] = toWorld(f, unscr(p)); draw(); return; }
   if (drag && drag.pan) { if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return; drag.moved = true; S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
   hover(p);
@@ -666,7 +680,7 @@ function cellAt(at, R) {
 function tipHtml(at, f, pin) {
   const hit = at.hit, R = f.resultados && f.resultados[hit.id], k = curIdx();
   let h = (pin ? '<button class="tipx" id="tipX" aria-label="Fechar">×</button>' : "") + `<b>Parcela ${esc(hit.id)}</b><br>${hit.trt ? esc((hit.trt.sigla || hit.trt.code) + " · " + hit.trt.nome) : "tratamento não cadastrado"}${hit.bloco ? " · bloco " + hit.bloco : ""}`;
-  if (pin) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
+  if (pin || cmpFlight(curFlight())) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
   const c = cellAt(at, R);
   if (c && c.cl[k] != null) h += `<div class="tipcell">Célula ${c.n} da grade: <b>${fmt(c.cl[k], IDX[k].d)}${IDX[k].u ? " " + IDX[k].u : ""}</b> de ${esc(IDX[k].l)}</div>`;
   if (R) h += "<table>" + ["CC", "SOLO", "MATO", "FALHA", "ALT", "ALT_CV", "ExG", "VARI", "GLI", "SINT", "GRVI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m${R.n_falhas != null ? " · " + R.n_falhas + " trechos" : ""}</td></tr>` : "") + (R.FALHA_MHA != null ? `<tr><td>Falhas/ha</td><td>${fmt(R.FALHA_MHA, 0)} m/ha${R.stolf ? " · " + esc(R.stolf) : ""}</td></tr>` : "") + (R.mato_m2 ? `<tr><td>Mato</td><td>${fmt(R.mato_m2, 1)} m²</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
@@ -676,14 +690,14 @@ function tipHtml(at, f, pin) {
 function placeTip(p) { const t = $("tip"); t.hidden = false; const vr = $("view").getBoundingClientRect(), tw = t.offsetWidth || 200, th = t.offsetHeight || 150; let x = p[0] + 14, y = p[1] + 14; if (x + tw > vr.width - 4) x = p[0] - tw - 10; if (y + th > vr.height - 4) y = p[1] - th - 10; t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px"; }
 function hover(p) {
   if (S.pin) return;
-  const f = curFlight(); if (!f || S.step === "imagens") { hideTip(); return; }
+  const f = sideFlight(p); if (!f || S.step === "imagens") { hideTip(); return; }
   const at = plotAt(p); if (!at) { hideTip(); return; }
   $("tip").innerHTML = tipHtml(at, f, false); placeTip(p);
 }
 // clique na parcela: pop-up fixo com a média do tratamento, a letra do teste e a diferença para a testemunha
 async function clickAt(p) {
   if (S.step !== "mapa") return;
-  const f = curFlight(), at = f && plotAt(p); if (!at) { hideTip(); return; }
+  const f = sideFlight(p), at = f && plotAt(p); if (!at) { hideTip(); return; }
   const hit = at.hit, k = curIdx(), t = $("tip");
   S.pin = { id: hit.id }; t.classList.add("pin"); t.innerHTML = tipHtml(at, f, true); placeTip(p);
   $("tipX").onclick = hideTip;
@@ -1049,11 +1063,47 @@ async function pcRecarregar() {
   S.trial.croqui = t.croqui; S.trial.ajustes = t.ajustes; fillCroq(); renderPC(); draw();
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.pcModo) pcSetModo(null); });
+/* ---------------------------------------------------------------- comparador de datas (cortina) */
+S.cortina = .5;
+function cmpFlight(f) {
+  if (S.step !== "mapa" || !$("cmpChk").checked || !f) return null;
+  const b = S.flights.find(x => x.id === +$("cmpSel").value);
+  return b && b.id !== f.id && b.limites && f.limites && S.bmp[b.id] ? b : null;
+}
+const cmpX = () => S.cortina * cv.width / DPR;
+function sideFlight(p) { const f = curFlight(), b = cmpFlight(f); return b && p[0] > cmpX() ? b : f; }
+function cmpDrawImg(f, b) {
+  const X = cmpX(), [W, Sx, E, N] = f.limites, px = (lon, lat) => [(lon - W) / (E - W) * f.previa_w, (N - lat) / (N - Sx) * f.previa_h];
+  const [w, s, e, n] = b.limites, a = scr(px(w, n)), c = scr(px(e, s));
+  ctx.save(); ctx.beginPath(); ctx.rect(X, 0, cv.width / DPR - X, cv.height / DPR); ctx.clip();
+  ctx.fillStyle = "#1b1f1c"; ctx.fillRect(X, 0, cv.width / DPR - X, cv.height / DPR);
+  ctx.drawImage(S.bmp[b.id], a[0], a[1], c[0] - a[0], c[1] - a[1]); ctx.restore();
+}
+function cmpDrawLine(f, b, X) {
+  const H = cv.height / DPR, W = cv.width / DPR;
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X, H / 2, 15, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = "#2d5a27"; ctx.font = '700 14px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⟷", X, H / 2 + 1);
+  ctx.font = '600 12.5px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textBaseline = "top";
+  const tag = (t, x, al) => { const w = ctx.measureText(t).width + 14; const x0 = al === "right" ? x - w : x; ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(x0, 54, w, 22); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(t, x0 + 7, 59); };
+  if (X > 90) tag(vooLabel(f), X - 8, "right");
+  if (W - X > 90) tag(vooLabel(b), X + 8, "left");
+}
+function renderCmp() {
+  const r = readyFlights(), el = $("cmpSel"), cur = S.cur, v = +el.value;
+  const h = r.filter(f => f.limites).map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  const ok = r.filter(f => f.limites).length >= 2; $("cmpChk").disabled = !ok; $("cmpChk").parentElement.hidden = !ok;
+  if (!v || v === cur || !r.some(f => f.id === v)) { const o = r.filter(f => f.limites && f.id !== cur); const nxt = o.find(f => (f.data_voo || "") > ((curFlight() || {}).data_voo || "")) || o[o.length - 1]; if (nxt) el.value = nxt.id; }
+  $("cmpBox").hidden = !$("cmpChk").checked || !ok;
+}
+$("cmpChk").onchange = () => { renderCmp(); hideTip(); draw(); };
+$("cmpSel").onchange = () => { hideTip(); draw(); };
 function renderDateRadios() {
   const r = readyFlights();
   $("dateRadios").innerHTML = r.map(f => `<label class="chk"><input type="radio" name="dt" value="${f.id}" ${f.id === S.cur ? "checked" : ""}> ${esc(vooLabel(f))}</label>`).join("") || '<p class="hint">Sem voos prontos.</p>';
 }
-$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; S.al = null; hideTip(); renderAlinhar(); renderPC(); draw(); });
+$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; S.al = null; hideTip(); renderAlinhar(); renderPC(); renderCmp(); draw(); });
 const setDesc = () => $("idxDesc").textContent = (IDX[curIdx()] || IDX.CC).desc;
 $("idxSel").onchange = () => { setDesc(); hideTip(); draw(); };
 ["lyTrt", "lyPlotId", "lyPlot", "lyGrid", "lyMask"].forEach(id => $(id).onchange = draw);

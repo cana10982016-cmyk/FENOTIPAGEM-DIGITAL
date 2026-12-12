@@ -244,6 +244,8 @@
         </details>
         <h3>Data do voo</h3>
         <div id="dateRadios"></div>
+        <label class="chk"><input type="checkbox" id="cmpChk"> Comparar com outra data (cortina)</label>
+        <div class="field" id="cmpBox" hidden style="margin:4px 0 0 24px"><label for="cmpSel">Data do lado direito</label><select id="cmpSel"></select><p class="hint" style="margin-top:4px">Arraste a linha branca no mapa. As cores usam a mesma escala nas duas datas.</p></div>
         <h3>Camadas</h3>
         <label class="chk"><input type="checkbox" id="lyTrt" checked> Tratamento</label>
         <label class="chk"><input type="checkbox" id="lyPlotId"> Parcela</label>
@@ -389,7 +391,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=43"></script>
+<script src="app.js?v=44"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

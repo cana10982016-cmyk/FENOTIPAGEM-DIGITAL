@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-cortina-datas",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Comparar duas datas com cortina",
+      "texto": "No mapa, marque \"Comparar com outra data\" e arraste a linha branca: de um lado uma data, do outro a outra, com as cores do índice na mesma escala. Bom para mostrar a evolução ao cliente.",
+      "onde": "Mapa › Data do voo"
+    },
+    {
       "id": "2026-12-12-pontos-controle",
       "data": "2026-12-12",
       "tipo": "novidade",
