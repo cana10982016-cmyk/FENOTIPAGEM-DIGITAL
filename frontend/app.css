@@ -341,3 +341,15 @@ body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}
 .fd-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .pv-nome{display:flex;gap:6px;align-items:center;margin:2px 0}
 .pv-nome code{font-family:var(--f-data);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+
+/* alinhamento entre datas */
+.hint.warn{color:var(--warn)}
+.al-h{font-size:13px;margin:12px 0 6px}
+.al-pad{display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center;margin:8px 0}
+.al-pad .btn{justify-content:center;padding:6px 0}
+.al-pad select{width:64px;font-size:12px;padding:2px}
+.pc-t{width:100%;font-size:12.5px;border-collapse:collapse}.pc-t td{padding:3px 4px;border-bottom:1px solid var(--line)}.pc-t .btn{padding:0 7px;height:24px}
+.qual{font-size:12px;margin-top:6px;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2)}
+.qual.ok b{color:var(--green)} .qual.atencao{border-color:var(--warn)} .qual.atencao b{color:var(--warn)} .qual.ruim{border-color:var(--neg)} .qual.ruim b{color:var(--neg)}
+.qual ul{margin:4px 0 0 16px;padding:0} .qual li{margin:2px 0}
+.qual .mut{color:var(--muted)}

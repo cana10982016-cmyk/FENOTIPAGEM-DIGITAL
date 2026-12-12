@@ -32,6 +32,7 @@ INDICES = {
     "ALT": {"nome": "Altura de plantas", "unidade": "m", "casas": 2, "parcela": True},
     "ALT_P50": {"nome": "Altura mediana do dossel", "unidade": "m", "casas": 2, "parcela": True},
     "ALT_CV": {"nome": "Desuniformidade da altura (CV)", "unidade": "%", "casas": 1, "parcela": True, "inv": True},
+    "CRESC": {"nome": "Crescimento em altura desde o voo anterior", "unidade": "cm/dia", "casas": 2, "parcela": True},
     "VOL": {"nome": "Volume do dossel (cobertura × altura)", "unidade": "m³/m²", "casas": 3, "parcela": True},
     # textura do dossel (matriz de coocorrência, GLCM), por parcela
     "TEX_CON": {"nome": "Textura: contraste", "unidade": "", "casas": 2, "parcela": True},

@@ -2,6 +2,62 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-crescimento",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Crescimento em altura entre datas",
+      "texto": "Com o modelo 3D (DSM) em mais de uma data, cada parcela ganha o índice Crescimento em altura (cm/dia desde o voo anterior). Aparece no mapa, nas tabelas, nos testes de médias e nos gráficos de evolução. Alinhe as datas antes, para comparar a mesma parcela.",
+      "onde": "Mapa e Resultados › índice Crescimento em altura"
+    },
+    {
+      "id": "2026-12-12-qualidade-voo",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Aviso de qualidade do voo",
+      "texto": "Cada voo agora passa por uma conferência: quanto do croqui a imagem cobre, se está borrada, se tem sombra de nuvem, pixels estourados e se a resolução serve para falhas e mato. Os avisos aparecem no cartão do voo, antes de você confiar nos índices.",
+      "onde": "Voos de drone"
+    },
+    {
+      "id": "2026-12-12-cortina-datas",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Comparar duas datas com cortina",
+      "texto": "No mapa, marque \"Comparar com outra data\" e arraste a linha branca: de um lado uma data, do outro a outra, com as cores do índice na mesma escala. Bom para mostrar a evolução ao cliente.",
+      "onde": "Mapa › Data do voo"
+    },
+    {
+      "id": "2026-12-12-pontos-controle",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Pontos de controle: corrige giro e escala entre datas",
+      "texto": "Quando uma data sai girada ou esticada, marque 2 ou mais pontos fixos (canto de carreador, poste, marco, alvo no chão) na referência e na data: o sistema desloca, gira e ajusta a escala da imagem e mostra o erro em cm. Pontos com coordenadas medidas no campo (GPS RTK) corrigem também a referência, e o croqui vai junto.",
+      "onde": "Croqui › Alinhar as datas › Pontos de controle"
+    },
+    {
+      "id": "2026-12-12-odm-recorte",
+      "data": "2026-12-12",
+      "tipo": "melhoria",
+      "titulo": "Ortomosaico recortado na área do ensaio",
+      "texto": "O mosaico montado pelas fotos agora é cortado sozinho na área do plano de voo (e do croqui), com 15 m de margem. As bordas deformadas, onde o terreno aparece em poucas fotos, somem. Os voos já montados também foram recortados.",
+      "onde": "Voos de drone"
+    },
+    {
+      "id": "2026-12-12-alinhar-datas",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Imagens de todas as datas no mesmo lugar",
+      "texto": "Sem RTK, o GPS do drone erra alguns metros de um voo para o outro e as parcelas saíam do lugar em algumas datas. Agora você escolhe a data de referência e o sistema encontra as mesmas linhas e carreadores nas outras datas e move cada imagem para cima dela. Dá para conferir com a referência por cima, ajustar à mão com as setas e voltar para a posição do GPS. Os próximos voos já chegam alinhados.",
+      "onde": "Croqui › Alinhar as datas"
+    },
+    {
+      "id": "2026-12-12-odm-qualidade",
+      "data": "2026-12-12",
+      "tipo": "correção",
+      "titulo": "Ortomosaico montado das fotos sem deformações",
+      "texto": "A montagem pelas fotos ficou mais caprichada para a cana: menos manchas \"derretidas\" e bordas esticadas. As fotos com a câmera olhando para o horizonte ficam de fora sozinhas, e o ortomosaico agora sai na mesma resolução (cm/px) que aparece antes de montar.",
+      "onde": "Voos de drone › Montar a partir das fotos"
+    },
+    {
       "id": "2026-12-09-litchi-fotos",
       "data": "2026-12-09",
       "tipo": "novidade",

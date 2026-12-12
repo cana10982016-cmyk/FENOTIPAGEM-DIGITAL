@@ -5,7 +5,9 @@
    só os primeiros 128 KB de cada foto são lidos, então a conferência leva poucos segundos. */
 
 const FD_CAM = { sw: 13.2, sh: 8.8, f: 8.38 }; // DJI Air 2S (lente de 22 mm equivalente)
-const FD_BOM = 5; // fotos que enxergam cada ponto para o OpenDroneMap montar sem falhas
+const FD_BOM = 5;
+const FD_PITCH_MAX = -60; // fotos com a câmera mais levantada que isso ficam de fora
+const fdGsdCm = alt => alt * FD_CAM.sw / (FD_CAM.f * 5472) * 100; // cm por pixel do Air 2S a essa altura // fotos que enxergam cada ponto para o OpenDroneMap montar sem falhas
 
 /* ---------------------------------------------------------------- leitura dos metadados */
 function fdExif(buf) {
@@ -126,9 +128,14 @@ function fdAnalisar(fotos, o) {
     let motivo = "";
     if (r.data && m.data && m.data !== r.data) motivo = "dia";
     else if (r.alt != null && m.alt_rel != null && m.alt_rel < r.alt * 0.6) motivo = "baixa";
+    // câmera olhando para o horizonte: a foto pega céu e casas de longe e o OpenDroneMap "derrete" o mosaico
+    else if (m.pitch != null && m.pitch > FD_PITCH_MAX) motivo = "inclinada";
     if (motivo) r.fora.push({ nome: f.nome, motivo }); else r.enviar.push(f);
   });
   r.baixas = r.fora.filter(f => f.motivo === "baixa").length;
+  r.tortas = r.fora.filter(f => f.motivo === "inclinada").length;
+  // resolução que o ortomosaico vai ter: a das fotos (GSD) na altura do voo
+  r.gsd_cm = r.alt != null && r.alt > 2 ? fdGsdCm(r.alt) : null;
   const usar = r.enviar.filter(f => f.meta && f.meta.lat != null);
   r.inclinadas = usar.filter(f => f.meta.pitch != null && f.meta.pitch > -75).length;
   // baterias: um intervalo de mais de 2 minutos entre fotos seguidas é uma troca de bateria
@@ -185,6 +192,7 @@ function fdAnalisar(fotos, o) {
   else if (r.sem_gps) r.avisos.push(["warn", `${r.sem_gps} foto(s) estão sem GPS.`]);
   if (r.outros_dias.length) r.avisos.push(["warn", `Havia fotos de outro dia (${r.outros_dias.map(d => `${d.n} de ${d.data.split("-").reverse().join("/")}`).join(", ")}). Elas ficam de fora: cada voo deve ter fotos de um dia só.`]);
   if (r.baixas) r.avisos.push(["", `${r.baixas} foto(s) tiradas bem abaixo da altura do voo (decolagem ou pouso) ficam de fora.`]);
+  if (r.tortas) r.avisos.push(["warn", `${r.tortas} foto(s) com a câmera levantada, olhando para o horizonte, ficam de fora. Elas pegam céu e construções de longe e deformam o mosaico.`]);
   if (r.inclinadas) r.avisos.push(["warn", `${r.inclinadas} foto(s) com a câmera inclinada (não apontada para baixo). Confira a câmera a −90° na missão do Litchi.`]);
   if (o.alt && r.alt != null && Math.abs(r.alt - o.alt) > Math.max(3, o.alt * 0.15)) r.avisos.push(["warn", `As fotos foram tiradas a ${Math.round(r.alt)} m, mas o plano de voo é de ${o.alt} m. Se o terreno for plano, a missão importada no Litchi pode estar desatualizada.`]);
   if (o.baterias > 1 && r.baterias && r.baterias < o.baterias) r.avisos.push(["warn", `O plano de voo tem ${o.baterias} baterias, mas as fotos parecem de ${r.baterias}. Veja se faltou a pasta de alguma bateria.`]);
@@ -275,6 +283,7 @@ if (typeof document !== "undefined" && document.getElementById("fdBox")) (functi
     const resumo = [`<b>${r.enviar.length}</b> fotos`];
     if (r.data) resumo.push(`voo de <b>${dataBR(r.data)}</b>`);
     if (r.alt != null) resumo.push(`a ${Math.round(r.alt)} m`);
+    if (r.gsd_cm) resumo.push(`o ortomosaico sai com cerca de <b>${fmt(r.gsd_cm, 1)} cm/px</b>`);
     if (r.baterias) resumo.push(r.baterias > 1 ? `${r.baterias} baterias` : "1 bateria");
     if (r.duracao_min) resumo.push(`${Math.round(r.duracao_min)} min de voo`);
     const cls = { err: "err", warn: "warn", ok: "ok", "": "" };

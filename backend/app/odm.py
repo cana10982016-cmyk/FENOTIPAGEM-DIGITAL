@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 import threading
 import time
@@ -20,26 +21,34 @@ from pathlib import Path
 import requests
 from sqlalchemy import select
 
-from . import config, nuvem
-from .db import Flight, SessionLocal
+from . import config, nuvem, recorte
+from .db import Flight, SessionLocal, Trial
 
 log = logging.getLogger("fenotipagem.odm")
 
 FOTO_EXT = {".jpg", ".jpeg", ".tif", ".tiff", ".png", ".dng"}
+# orthophoto-resolution baixo = "a resolução das fotos": o ODM nunca faz o mosaico mais fino que o GSD das
+# fotos, então com 0,5 cm ele sai exatamente na resolução que o app mostra antes de montar (antes, 2 cm fixos
+# faziam um voo de 1,1 cm/px virar 2 cm/px depois de pronto).
+RES_FOTOS = 0.5
 QUALIDADES = {
     # rápido: só ortomosaico (sem altura), bem mais leve
-    "rapido": [{"name": "fast-orthophoto", "value": True}, {"name": "orthophoto-resolution", "value": 2},
+    "rapido": [{"name": "fast-orthophoto", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
                {"name": "auto-boundary", "value": True}],
-    # completo: ortomosaico + modelo de superfície (DSM) para a altura de plantas
-    "completo": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": 2},
-                 {"name": "dem-resolution", "value": 4}, {"name": "pc-quality", "value": "medium"},
-                 {"name": "feature-quality", "value": "high"}, {"name": "auto-boundary", "value": True},
+    # completo: ortomosaico + modelo de superfície (DSM) para a altura de plantas.
+    # Nuvem de pontos "high" e mais pontos-chave por foto: com "medium" a cana (textura repetida e folhas que
+    # se mexem) gerava uma superfície falhada e o mosaico saía "derretido", com manchas e bordas esticadas.
+    "completo": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
+                 {"name": "dem-resolution", "value": 2}, {"name": "pc-quality", "value": "high"},
+                 {"name": "feature-quality", "value": "high"}, {"name": "min-num-features", "value": 12000},
+                 {"name": "mesh-size", "value": 300000}, {"name": "auto-boundary", "value": True},
                  # economiza memória: o modelo 3D texturizado completo não é usado na fenotipagem
-                 {"name": "skip-3dmodel", "value": True}, {"name": "texturing-skip-global-seam-leveling", "value": True}],
-    # máxima: resolução nativa das fotos, nuvem de pontos densa e DSM fino (mais lento, servidor de 32 GB)
-    "maxima": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": 0.5},
+                 {"name": "skip-3dmodel", "value": True}],
+    # máxima: pontos-chave "ultra", DSM na resolução máxima (mais lento, servidor de 32 GB)
+    "maxima": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
                {"name": "dem-resolution", "value": 1}, {"name": "pc-quality", "value": "high"},
                {"name": "feature-quality", "value": "ultra"}, {"name": "min-num-features", "value": 16000},
+               {"name": "mesh-size", "value": 400000}, {"name": "mesh-octree-depth", "value": 12},
                {"name": "auto-boundary", "value": True}, {"name": "skip-3dmodel", "value": True}],
 }
 # códigos de status do NodeODM
@@ -92,8 +101,50 @@ def fotos_dir(fid: int) -> Path:
     return config.FOTOS_DIR / str(fid)
 
 
+_XMP = {k: re.compile(rf'drone-dji:{k}(?:="|>)\s*([-+]?\d+(?:\.\d+)?)'.encode())
+        for k in ("GimbalPitchDegree", "RelativeAltitude")}
+PITCH_MAX = -60.0  # câmera mais levantada que isso olha para o horizonte
+
+
+def _xmp(p: Path) -> dict:
+    try:
+        with p.open("rb") as fh:
+            head = fh.read(256 * 1024)
+    except OSError:
+        return {}
+    out = {}
+    for k, rx in _XMP.items():
+        m = rx.search(head)
+        if m:
+            out[k] = float(m.group(1))
+    return out
+
+
+def escolher_fotos(fotos: list[Path]) -> tuple[list[Path], int, int]:
+    """Tira as fotos que deformam o mosaico: câmera olhando para o horizonte (pega céu e construções
+    longe) e fotos da decolagem/pouso, bem abaixo da altura do voo. Devolve (usar, inclinadas, baixas)."""
+    meta = {p: _xmp(p) for p in fotos}
+    alts = sorted(m["RelativeAltitude"] for m in meta.values() if "RelativeAltitude" in m)
+    alt = alts[len(alts) // 2] if alts else None
+    usar, tortas, baixas = [], 0, 0
+    for p in fotos:
+        m = meta[p]
+        if m.get("GimbalPitchDegree") is not None and m["GimbalPitchDegree"] > PITCH_MAX:
+            tortas += 1
+        elif alt and alt > 5 and m.get("RelativeAltitude") is not None and m["RelativeAltitude"] < alt * 0.6:
+            baixas += 1
+        else:
+            usar.append(p)
+    if len(usar) < 5:  # sem metadados confiáveis: melhor mandar tudo do que nada
+        return fotos, 0, 0
+    return usar, tortas, baixas
+
+
 def _submit(f: Flight) -> str:
     fotos = sorted(p for p in fotos_dir(f.id).iterdir() if p.suffix.lower() in FOTO_EXT)
+    fotos, tortas, baixas = escolher_fotos(fotos)
+    if tortas or baixas:
+        log.info("voo %s: %s foto(s) inclinada(s) e %s baixa(s) ficaram de fora do ODM", f.id, tortas, baixas)
     if len(fotos) < 5:
         raise OdmError("Envie pelo menos 5 fotos com sobreposição para montar o ortomosaico.")
     opts = QUALIDADES.get(f.odm_qualidade or "completo", QUALIDADES["completo"])
@@ -249,6 +300,11 @@ def _step(prepare) -> None:
                     s.commit()
                 elif code == COMPLETED:
                     orto, dsm = _fetch_results(f)
+                    t = s.get(Trial, f.ensaio_id)
+                    if t:
+                        res = recorte.recortar_voo(str(orto), str(dsm) if dsm else None, t.ajustes, t.croqui)
+                        recorte.registrar(fid, res)
+                        log.info("voo %s: recorte na área do ensaio: %s", fid, res)
                     f.caminho, f.arquivo, f.tamanho = str(orto), f"Ortomosaico ODM ({f.odm_fotos} fotos)", orto.stat().st_size
                     if dsm:
                         f.dsm_caminho, f.dsm_arquivo = str(dsm), "DSM do OpenDroneMap"

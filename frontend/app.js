@@ -154,6 +154,7 @@ const IDX = {
   ALT: { l: "Altura de plantas", u: "m", d: 2, desc: "Altura do dossel pelo modelo 3D (DSM) menos o terreno: o DSM do voo de solo exposto, quando marcado (Martello et al., 2025), ou o solo estimado nos carreadores e entrelinhas do próprio voo. Percentil 95 dentro da parcela." },
   ALT_P50: { l: "Altura mediana do dossel", u: "m", d: 2, desc: "Metade dos pixels de planta da parcela está abaixo desta altura. Se fica bem abaixo da altura (p95), o dossel é irregular." },
   ALT_CV: { l: "Desuniformidade da altura (CV)", u: "%", d: 1, inv: true, desc: "Coeficiente de variação da altura dos pixels de planta. Sobe com falhas, touceiras fracas e acamamento. Percentis e CV da altura pelo DSM previram a população de colmos com R² 0,79 em cana na Austrália." },
+  CRESC: { l: "Crescimento em altura", u: "cm/dia", d: 2, desc: "Quanto a altura (DSM) subiu por dia desde o voo anterior que mediu a mesma parcela. Compara parcela com parcela entre datas, por isso alinhe as datas antes (Croqui › Alinhar as datas)." },
   VOL: { l: "Volume do dossel", u: "m³/m²", d: 3, desc: "Cobertura × altura: metros cúbicos de dossel por m² de parcela. Junta as duas medidas que mais explicam o TCH (Sumesh et al., 2021)." },
   NDVI: { l: "NDVI", u: "", d: 3, desc: "(NIR − R) / (NIR + R). Precisa de câmera multiespectral com banda infravermelha. Rouse et al. (1974)." },
   NDRE: { l: "NDRE", u: "", d: 3, desc: "(NIR − RedEdge) / (NIR + RedEdge). Sensível ao nitrogênio e à clorofila em dossel fechado. Barnes et al. (2000)." },
@@ -163,7 +164,7 @@ const IDXK = Object.keys(IDX);
 // só mostra os índices que existem nos resultados do ensaio (ex.: NDVI só com imagem multiespectral)
 function idxAvail() {
   const have = new Set(); for (const f of (S && S.flights) || []) for (const r of Object.values(f.resultados || {})) { for (const k in r) if (r[k] != null) have.add(k); break; }
-  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE", "MATO", "SOLO", "ALT", "ALT_P50", "ALT_CV", "VOL", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
+  const ks = IDXK.filter(k => have.has(k)); return ks.length ? ks : IDXK.filter(k => !["FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE", "MATO", "SOLO", "ALT", "ALT_P50", "ALT_CV", "CRESC", "VOL", "NDVI", "NDRE", "GNDVI", "SINT", "ExR", "RCC", "GRVI", "TEX_CON", "TEX_HOM", "TEX_ENT"].includes(k));
 }
 function fillIdxSel(id) { const el = $(id), v = el.value, ks = idxAvail(), h = ks.map(k => `<option value="${k}">${IDX[k].l}</option>`).join(""); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; el.value = ks.includes(v) ? v : "CC"; } }
 const FAMILIA_INV = k => IDX[k] && IDX[k].inv;
@@ -175,7 +176,7 @@ const readyFlights = () => S.flights.filter(f => f.previa_w && S.bmp[f.id]);
 const C = () => S.trial.croqui;
 
 async function openTrial(id, step) {
-  show("vWork"); S.bmp = {}; S.bmpK = {}; S.masks = {}; S.cur = null;
+  show("vWork"); S.bmp = {}; S.bmpK = {}; S.masks = {}; S.cur = null; S.pcModo = null; S.pcCliques = {}; S.al = null;
   try { S.trial = await API.get("/api/ensaios/" + id); } catch (e) { toast(e.message); openList(); return; }
   const c = S.trial.croqui;
   S.trial.croqui = Object.assign({ kind: null, corners: null, rows: 4, cols: 6, margin: 8, gx: 4, gy: 5, cells: [] }, c || {});
@@ -203,7 +204,7 @@ async function loadPreviews() {
     } catch (e) { console.warn(e); }
   }
   if (!S.cur && readyFlights().length) S.cur = readyFlights()[0].id;
-  renderFlights(); renderDateRadios(); draw();
+  renderFlights(); renderDateRadios(); renderAlinhar(); renderPC(); renderCmp(); draw();
 }
 async function refreshTrial() {
   const t = await API.get("/api/ensaios/" + S.trial.id);
@@ -217,7 +218,7 @@ async function pollIfBusy() {
       await sleep(S.flights.some(f => f.status === "montando") ? 8000 : 2500); if (!S.trial) break; await refreshTrial(); runStatusFromFlights();
     }
   } finally { polling = false; }
-  runStatusFromFlights(); recStatus(); if (S.step === "resultados") renderResults();
+  runStatusFromFlights(); recStatus(); renderAlinhar(); alResumo(); renderPC(); pcRecarregar(); if (S.step === "resultados") renderResults();
 }
 
 /* salvar automático */
@@ -246,7 +247,7 @@ function go(step) {
   if (step !== "mapa" && step !== "croqui") setFull(false);
   if (step === "mapa" && S.procSet !== S.trial.id) { S.procSet = S.trial.id; $("procBox").open = !S.flights.some(f => f.tem_resultados); }
   if (res) { flushSave(); renderResults(); } else if (cmp) { renderCampo(); } else if (pv) { if (window.renderPlanoVoo) window.renderPlanoVoo(); } else { resize(); draw(); }
-  if (step !== "croqui") setPick(null);
+  if (step !== "croqui") { setPick(null); if (S.pcModo) { S.pcModo = null; pcBadge(); } }
   markDone();
 }
 function markDone() {
@@ -373,6 +374,15 @@ function upload(file) {
   xhr.send(fd);
 }
 const STATUS = { fotos: ["Fotos incompletas", "err"], montando: ["Montando", "run"], recebido: ["Recebido", ""], preparando: ["Preparando", "run"], pronto: ["Pronto", "ok"], calculando: ["Calculando", "run"], processado: ["Processado", "ok"], erro: ["Erro", "err"] };
+// qualidade do voo: resolução, cobertura do croqui, nitidez, sombra de nuvem e estouro
+function qualBox(q) {
+  const el = document.createElement("div"); el.className = "qual " + (q.nivel || "ok");
+  const tag = { ok: "Qualidade boa", atencao: "Qualidade: atenção", ruim: "Qualidade: problema" }[q.nivel] || "Qualidade";
+  const nums = [q.cobertura_pct != null ? `cobre ${fmt(q.cobertura_pct, 0)}% do croqui` : "", q.nitidez != null ? `nitidez ${q.nitidez}/100` : "",
+    q.sombra_pct != null ? `sombra ${fmt(q.sombra_pct, 0)}%` : ""].filter(Boolean).join(" · ");
+  el.innerHTML = `<b>${tag}</b>${nums ? ` <span class="mut">${nums}</span>` : ""}${(q.avisos || []).length ? `<ul>${q.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}`;
+  return el;
+}
 function renderFlights() {
   const L = $("imgList"); L.innerHTML = "";
   if (!S.flights.length) { L.innerHTML = '<p class="hint">Nenhum voo ainda.</p>'; return; }
@@ -420,6 +430,7 @@ function renderFlights() {
       await API.del("/api/voos/" + f.id); delete S.bmp[f.id]; if (S.cur === f.id) S.cur = null; await refreshTrial(); renderFlights(); renderDateRadios(); fitView(); };
     d.appendChild(del);
     if (f.erro) { const e = document.createElement("p"); e.className = "err"; e.textContent = f.erro; d.appendChild(e); }
+    const q = f.qualidade; if (q && ["pronto", "processado", "calculando"].includes(f.status)) m.appendChild(qualBox(q));
     L.appendChild(d);
   });
 }
@@ -575,24 +586,30 @@ function draw() {
   $("emptyMsg").hidden = !!bmp;
   if (!bmp) { const busy = S.flights.some(x => x.status === "preparando"); $("emptyTitle").textContent = busy ? "Preparando a imagem…" : "Nenhum voo pronto"; $("emptyText").textContent = busy ? "O servidor está lendo o ortomosaico." : "Vá em Voos e envie um ortomosaico."; return; }
   const satOn = $("lySat").checked && !!f.limites && drawSat(f); $("satAttr").hidden = !(satOn && satOk);
-  ctx.imageSmoothingEnabled = S.view.s < 2; ctx.drawImage(bmp, S.view.tx, S.view.ty, f.previa_w * S.view.s, f.previa_h * S.view.s);
+  ctx.imageSmoothingEnabled = S.view.s < 2; const off = alOff(f); ctx.drawImage(bmp, S.view.tx + off[0] * S.view.s, S.view.ty + off[1] * S.view.s, f.previa_w * S.view.s, f.previa_h * S.view.s);
+  alDrawRef(f);
   const mapStep = S.step === "mapa";
-  if (mapStep && $("lyMask").checked) { if (!S.masks[f.id]) S.masks[f.id] = buildMask(f); ctx.drawImage(S.masks[f.id], S.view.tx, S.view.ty, f.previa_w * S.view.s, f.previa_h * S.view.s); }
+  if (mapStep && $("lyMask").checked) { if (!S.masks[f.id]) S.masks[f.id] = buildMask(f); ctx.drawImage(S.masks[f.id], S.view.tx + off[0] * S.view.s, S.view.ty + off[1] * S.view.s, f.previa_w * S.view.s, f.previa_h * S.view.s); }
+  const cmp = cmpFlight(f); if (cmp) cmpDrawImg(f, cmp);
   updateScale(f);
   const cp = cornersPix(f); if (!cp || cp.some(p => !isFinite(p[0]))) { $("mapLegend").hidden = true; return; }
   fillIdxSel("idxSel");
   const pp = parsedPlots(), res = f.resultados && Object.keys(f.resultados).length ? f.resultados : null, k = curIdx();
-  const showPlot = mapStep && res && $("lyPlot").checked, showGrid = mapStep && res && $("lyGrid").checked;
-  let rng = [0, 1]; if (res) rng = rangeFor(res, k, showGrid && !showPlot);
+  const resB = cmp && cmp.resultados && Object.keys(cmp.resultados).length ? cmp.resultados : null, anyRes = res || resB;
+  const showPlot = mapStep && anyRes && $("lyPlot").checked, showGrid = mapStep && anyRes && $("lyGrid").checked;
+  let rng = [Infinity, -Infinity];
+  for (const rr of [res, resB]) if (rr) { const g = rangeFor(rr, k, showGrid && !showPlot); rng = [Math.min(rng[0], g[0]), Math.max(rng[1], g[1])]; }
+  if (!isFinite(rng[0])) rng = [0, 1];
   const gh = $("gridHint"), semGrade = mapStep && $("lyGrid").checked && !(res && Object.values(res).some(r => r && r.cells && r.cells.some(c => c && c[k] != null)));
   const umaCel = mapStep && $("lyGrid").checked && C().gx * C().gy <= 1;
   gh.hidden = !(semGrade || umaCel);
   if (umaCel) gh.textContent = "A grade está com 1 × 1 célula, igual à parcela inteira. Em Croqui, aumente \"Grade: células na largura/altura\" (ex.: 3 × 4) e processe de novo para ver a variação dentro da parcela.";
   else if (semGrade) gh.textContent = res ? "Este voo não tem valores em grade para este índice. Abra Processamento e clique em Processar índices para recalcular." : "Processe os índices deste voo para ver a grade.";
   const inv = FAMILIA_INV(k), nrm = v => { const t = rng[1] > rng[0] ? (v - rng[0]) / (rng[1] - rng[0]) : .5; return inv ? 1 - t : t; };
-  renderLegend(k, rng, inv, f, !!(res && (showPlot || showGrid) && isFinite(rng[0])), showGrid && !showPlot);
+  renderLegend(k, rng, inv, f, !!(anyRes && (showPlot || showGrid) && isFinite(rng[0])), showGrid && !showPlot);
   const OP = +$("opac").value / 100;
   const { rows, cols, gx, gy } = C(), byRC = {}; pp.plots.forEach(p => byRC[p.r + "," + p.c] = p);
+  const plotLoop = res => {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const p = byRC[r + "," + c], q = plotQuad(cp, r, c), R = p && res ? res[p.id] : null;
     if (showGrid && R && R.cells) R.cells.forEach((cl, i) => { if (!cl || cl[k] == null) return; const gi = i % gx, gj = Math.floor(i / gx); const e = .07; poly(plotQuad(cp, r, c, (gi + e) / gx, (gi + 1 - e) / gx, (gj + e) / gy, (gj + 1 - e) / gy)); ctx.fillStyle = colFor(nrm(cl[k]), OP * .5); ctx.fill(); ctx.strokeStyle = colFor(nrm(cl[k]), 1); ctx.lineWidth = 2; ctx.stroke(); });
@@ -610,6 +627,13 @@ function draw() {
       if (showPlot && R && !showGrid && R[k] != null) { const v = fmt(R[k], IDX[k].d); ctx.font = `500 ${fs * .85}px "IBM Plex Sans",Inter,system-ui,sans-serif`; ctx.strokeText(v, ctr[0], ctr[1] + fs * 1.1); ctx.fillText(v, ctr[0], ctr[1] + fs * 1.1); }
     }
   }
+  };
+  if (cmp) {
+    const X = cmpX(), H = cv.height / DPR, W = cv.width / DPR;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, X, H); ctx.clip(); plotLoop(res); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(X, 0, W - X, H); ctx.clip(); plotLoop(resB); ctx.restore();
+    cmpDrawLine(f, cmp, X);
+  } else plotLoop(res);
   if (S.step === "croqui" && f.limites && C().kind === "lonlat") {
     const mp = mppPrev(f), mg = +$("recM").value || 0;
     if (mp) { const oq = offsetQuad(cp, mg / mp); ctx.strokeStyle = "#7ee05a"; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); poly(oq); ctx.stroke(); ctx.setLineDash([]); }
@@ -618,6 +642,7 @@ function draw() {
     ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); poly(cp); ctx.stroke(); ctx.setLineDash([]);
     cp.forEach((pt, i) => { const s = scr(pt); ctx.beginPath(); ctx.arc(s[0], s[1], 9, 0, 7); ctx.fillStyle = "#ffd54a"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 11px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), s[0], s[1] + .5); });
   }
+  pcDraw(f);
   if (document.body.classList.contains("mapa-cheio")) syncFullCtl();
   if (S.pick && S.pick.pts.length) S.pick.pts.forEach(w => { const s = scr(w); ctx.beginPath(); ctx.arc(s[0], s[1], 7, 0, 7); ctx.fillStyle = "#4fc3f7"; ctx.fill(); });
 }
@@ -626,6 +651,8 @@ function evPt(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.l
 cv.addEventListener("pointerdown", e => {
   cv.setPointerCapture(e.pointerId); const p = evPt(e); ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; drag = { pinch: true, d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: S.view.s, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
+  if (S.pcModo && pcClick(f, p)) return;
+  if (cmpFlight(f) && Math.abs(p[0] - cmpX()) < 14) { drag = { cortina: true }; return; }
   if (S.pick) {
     S.pick.pts.push(unscr(p));
     if (S.pick.pts.length === 4) { C().kind = kindFor(f); C().corners = S.pick.pts.map(q => toWorld(f, q)); setPick(null); croqStatus(); save(); toast("Cantos marcados. Arraste para ajustar."); }
@@ -638,6 +665,7 @@ cv.addEventListener("pointerdown", e => {
 cv.addEventListener("pointermove", e => {
   const p = evPt(e); if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (drag && drag.pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoomAt(drag.c, drag.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / drag.d / S.view.s); return; }
+  if (drag && drag.cortina) { S.cortina = Math.max(.02, Math.min(.98, p[0] / (cv.width / DPR))); hideTip(); draw(); return; }
   if (drag && drag.corner != null) { C().corners[drag.corner] = toWorld(f, unscr(p)); draw(); return; }
   if (drag && drag.pan) { if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return; drag.moved = true; S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
   hover(p);
@@ -663,24 +691,24 @@ function cellAt(at, R) {
 function tipHtml(at, f, pin) {
   const hit = at.hit, R = f.resultados && f.resultados[hit.id], k = curIdx();
   let h = (pin ? '<button class="tipx" id="tipX" aria-label="Fechar">×</button>' : "") + `<b>Parcela ${esc(hit.id)}</b><br>${hit.trt ? esc((hit.trt.sigla || hit.trt.code) + " · " + hit.trt.nome) : "tratamento não cadastrado"}${hit.bloco ? " · bloco " + hit.bloco : ""}`;
-  if (pin) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
+  if (pin || cmpFlight(curFlight())) h += `<br><span class="mut">${esc(vooLabel(f))}</span>`;
   const c = cellAt(at, R);
   if (c && c.cl[k] != null) h += `<div class="tipcell">Célula ${c.n} da grade: <b>${fmt(c.cl[k], IDX[k].d)}${IDX[k].u ? " " + IDX[k].u : ""}</b> de ${esc(IDX[k].l)}</div>`;
-  if (R) h += "<table>" + ["CC", "SOLO", "MATO", "FALHA", "ALT", "ALT_CV", "ExG", "VARI", "GLI", "SINT", "GRVI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m${R.n_falhas != null ? " · " + R.n_falhas + " trechos" : ""}</td></tr>` : "") + (R.FALHA_MHA != null ? `<tr><td>Falhas/ha</td><td>${fmt(R.FALHA_MHA, 0)} m/ha${R.stolf ? " · " + esc(R.stolf) : ""}</td></tr>` : "") + (R.mato_m2 ? `<tr><td>Mato</td><td>${fmt(R.mato_m2, 1)} m²</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
+  if (R) h += "<table>" + ["CC", "SOLO", "MATO", "FALHA", "ALT", "CRESC", "ALT_CV", "ExG", "VARI", "GLI", "SINT", "GRVI", "NDVI", "NDRE"].filter(x => R[x] != null).map(x => `<tr${x === k ? ' class="cur"' : ""}><td>${x}</td><td>${fmt(R[x], IDX[x].d)}${IDX[x].u ? " " + IDX[x].u : ""}</td></tr>`).join("") + (R.falha_m != null ? `<tr><td>Falhas</td><td>${fmt(R.falha_m, 1)} de ${fmt(R.linha_m, 0)} m${R.n_falhas != null ? " · " + R.n_falhas + " trechos" : ""}</td></tr>` : "") + (R.FALHA_MHA != null ? `<tr><td>Falhas/ha</td><td>${fmt(R.FALHA_MHA, 0)} m/ha${R.stolf ? " · " + esc(R.stolf) : ""}</td></tr>` : "") + (R.mato_m2 ? `<tr><td>Mato</td><td>${fmt(R.mato_m2, 1)} m²</td></tr>` : "") + (R.area ? `<tr><td>Área</td><td>${fmt(R.area, 1)} m²</td></tr>` : "") + "</table>";
   if (pin) h += '<div id="tipExtra"></div>';
   return h;
 }
 function placeTip(p) { const t = $("tip"); t.hidden = false; const vr = $("view").getBoundingClientRect(), tw = t.offsetWidth || 200, th = t.offsetHeight || 150; let x = p[0] + 14, y = p[1] + 14; if (x + tw > vr.width - 4) x = p[0] - tw - 10; if (y + th > vr.height - 4) y = p[1] - th - 10; t.style.left = Math.max(4, x) + "px"; t.style.top = Math.max(4, y) + "px"; }
 function hover(p) {
   if (S.pin) return;
-  const f = curFlight(); if (!f || S.step === "imagens") { hideTip(); return; }
+  const f = sideFlight(p); if (!f || S.step === "imagens") { hideTip(); return; }
   const at = plotAt(p); if (!at) { hideTip(); return; }
   $("tip").innerHTML = tipHtml(at, f, false); placeTip(p);
 }
 // clique na parcela: pop-up fixo com a média do tratamento, a letra do teste e a diferença para a testemunha
 async function clickAt(p) {
   if (S.step !== "mapa") return;
-  const f = curFlight(), at = f && plotAt(p); if (!at) { hideTip(); return; }
+  const f = sideFlight(p), at = f && plotAt(p); if (!at) { hideTip(); return; }
   const hit = at.hit, k = curIdx(), t = $("tip");
   S.pin = { id: hit.id }; t.classList.add("pin"); t.innerHTML = tipHtml(at, f, true); placeTip(p);
   $("tipX").onclick = hideTip;
@@ -857,11 +885,236 @@ $("recUndo").onclick = async () => {
   try { await API.del(`/api/ensaios/${S.trial.id}/recorte`); await refreshTrial(); recStatus(); pollIfBusy(); }
   catch (e) { const el = $("recStatus"); el.hidden = false; el.classList.add("warn"); el.textContent = e.message; }
 };
+/* ---------------------------------------------------------------- alinhamento entre datas */
+// S.al = ajuste manual ainda não salvo: {fid, dx, dy} em metros (leste, norte)
+const alRefId = () => +(S.trial.ajustes || {}).voo_ref || +$("alRef").value || 0;
+const alGeo = () => S.flights.filter(f => f.georref && f.limites && ["pronto", "processado", "erro", "preparando", "calculando"].includes(f.status));
+function alOff(f) {
+  if (!S.al || S.al.fid !== f.id || !f.limites) return [0, 0];
+  const [, s, , n] = f.limites, mx = mppPrev(f), my = (n - s) * 110540 / f.previa_h;
+  return [S.al.dx / mx, -S.al.dy / my];
+}
+function alDrawRef(f) {
+  const op = +$("alOp").value / 100, ref = S.flights.find(x => x.id === alRefId());
+  if (S.step !== "croqui" || !op || !ref || ref.id === f.id || !ref.limites || !f.limites || !S.bmp[ref.id]) return;
+  const [W, Sx, E, N] = f.limites, px = (lon, lat) => [(lon - W) / (E - W) * f.previa_w, (N - lat) / (N - Sx) * f.previa_h];
+  const [w, s, e, n] = ref.limites, a = scr(px(w, n)), b = scr(px(e, s));
+  ctx.globalAlpha = op; ctx.drawImage(S.bmp[ref.id], a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.globalAlpha = 1;
+}
+function alTxt(f) {
+  if (f.id === alRefId()) return "Esta é a data de referência: as outras datas são movidas para cima dela.";
+  const a = f.alinhamento;
+  if (!a) return "Ainda não alinhada com a referência.";
+  if (a.aviso) return a.aviso;
+  if (a.metodo === "desfeito") return "Na posição original do GPS.";
+  const dx = +a.dx_m || 0, dy = +a.dy_m || 0;
+  if (Math.hypot(dx, dy) < 0.03) return "Já estava no mesmo lugar da referência.";
+  return `Movida ${fmt(Math.abs(dx), 2)} m para ${dx > 0 ? "leste" : "oeste"} e ${fmt(Math.abs(dy), 2)} m para ${dy > 0 ? "norte" : "sul"} em relação ao GPS (${a.metodo === "auto" ? "automático" : "ajuste à mão"}).`;
+}
+function renderAlinhar() {
+  if (!S.trial) return;
+  const geo = alGeo(), opts = l => l.map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
+  const byDate = [...geo].sort((a, b) => (a.data_voo || "").localeCompare(b.data_voo || "") || a.id - b.id);
+  const el = $("alRef"), h = opts(byDate);
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  const ref = +(S.trial.ajustes || {}).voo_ref;
+  el.value = byDate.some(f => f.id === ref) ? ref : (byDate[0] || {}).id || "";
+  $("alBtn").disabled = geo.length < 2;
+  const busy = S.flights.some(f => f.status === "preparando");
+  const box = $("alBox"); box.hidden = geo.length < 2;
+  const cs = $("alCurSel"), hc = opts(byDate.filter(f => S.bmp[f.id]));
+  if (cs.dataset.h !== hc) { cs.innerHTML = hc; cs.dataset.h = hc; }
+  if (S.cur) cs.value = S.cur;
+  const f = curFlight(); if (!f) return;
+  const ehRef = f.id === alRefId(), a = f.alinhamento || {};
+  $("alInfo").textContent = alTxt(f); $("alInfo").classList.toggle("warn", !!a.aviso);
+  box.querySelectorAll("[data-al]").forEach(b => b.disabled = ehRef || busy || !f.limites);
+  const pend = S.al && S.al.fid === f.id && (S.al.dx || S.al.dy);
+  $("alSave").disabled = !pend || busy; $("alCancel").hidden = !pend;
+  $("alUndo").hidden = ehRef || !(+a.dx_m || +a.dy_m) || busy;
+  $("alPend").textContent = pend ? `A salvar: ${fmt(Math.abs(S.al.dx), 2)} m para ${S.al.dx >= 0 ? "leste" : "oeste"} e ${fmt(Math.abs(S.al.dy), 2)} m para ${S.al.dy >= 0 ? "norte" : "sul"}. Ao salvar, os índices desta data são recalculados.`
+    : ehRef ? "Abra outra data para conferir." : "Use as setas (ou as setas do teclado) até as linhas desta data caírem em cima das da referência. A transparência ajuda a comparar.";
+}
+function alNudge(ex, ny) {
+  const f = curFlight(); if (!f || f.id === alRefId() || !f.limites || S.flights.some(x => x.status === "preparando")) return;
+  const p = +$("alPasso").value || 0.1;
+  if (!S.al || S.al.fid !== f.id) S.al = { fid: f.id, dx: 0, dy: 0 };
+  S.al.dx = Math.round((S.al.dx + ex * p) * 1000) / 1000; S.al.dy = Math.round((S.al.dy + ny * p) * 1000) / 1000;
+  renderAlinhar(); draw();
+}
+$("alBox").addEventListener("click", e => { const b = e.target.closest("[data-al]"); if (!b) return; const [x, y] = b.dataset.al.split(",").map(Number); alNudge(x, y); });
+document.addEventListener("keydown", e => {
+  const k = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (!k || !S.trial || S.step !== "croqui" || $("alBox").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  e.preventDefault(); alNudge(...k);
+});
+$("alOp").oninput = () => { $("alOpV").textContent = $("alOp").value + "%"; draw(); };
+$("alRef").onchange = () => { S.trial.ajustes = { ...(S.trial.ajustes || {}), voo_ref: +$("alRef").value }; save(); renderAlinhar(); draw(); };
+$("alCurSel").onchange = () => { S.cur = +$("alCurSel").value; S.al = null; if (S.pcModo && S.pcModo.tipo === "data") S.pcModo = null; pcBadge(); hideTip(); renderDateRadios(); renderAlinhar(); renderPC(); draw(); };
+$("alCancel").onclick = () => { S.al = null; renderAlinhar(); draw(); };
+const alErr = m => { const el = $("alStatus"); el.hidden = false; el.classList.add("warn"); el.textContent = m; };
+$("alSave").onclick = async () => {
+  const a = S.al; if (!a) return;
+  try { await API.post(`/api/voos/${a.fid}/deslocar`, { dx_m: a.dx, dy_m: a.dy }); S.al = null; await refreshTrial(); renderAlinhar(); pollIfBusy(); toast("Ajuste salvo. Recalculando esta data…"); }
+  catch (e) { alErr(e.message); }
+};
+$("alUndo").onclick = async () => {
+  const f = curFlight(); if (!f) return;
+  try { await API.del(`/api/voos/${f.id}/alinhamento`); S.al = null; await refreshTrial(); renderAlinhar(); pollIfBusy(); }
+  catch (e) { alErr(e.message); }
+};
+$("alBtn").onclick = async () => {
+  const ref = +$("alRef").value; if (!ref) return;
+  S.trial.ajustes = { ...(S.trial.ajustes || {}), voo_ref: ref }; await flushSave(); S.al = null;
+  const el = $("alStatus"); el.hidden = false; el.classList.remove("warn"); el.textContent = "Procurando as mesmas feições nas outras datas e alinhando…";
+  try {
+    const r = await API.post(`/api/ensaios/${S.trial.id}/alinhar`, { ref });
+    await refreshTrial(); S.alAguarda = r.voos; pollIfBusy();
+  } catch (e) { alErr(e.message); }
+};
+function alResumo() {
+  if (!S.alAguarda || S.flights.some(f => f.status === "preparando")) return;
+  const fl = S.flights.filter(f => S.alAguarda.includes(f.id)); S.alAguarda = null;
+  const av = fl.filter(f => (f.alinhamento || {}).aviso), ok = fl.length - av.length, el = $("alStatus");
+  el.hidden = false; el.classList.toggle("warn", !!av.length);
+  el.textContent = `${ok} de ${fl.length} data(s) alinhada(s) com a referência.` + (av.length ? ` Não consegui com segurança: ${av.map(vooLabel).join(", ")}. Confira essas à mão com as setas.` : " Confira trocando a data abaixo e usando a transparência.");
+}
+/* ---------------------------------------------------------------- pontos de controle */
+// S.pcModo: {tipo: "ref"} marca pontos novos na referência; {tipo: "data", fila: [ids], i} marca onde estão nesta data
+// S.pcCliques: {voo: {ponto: [lon, lat]}}
+const pcs = () => (S.trial.ajustes || {}).pontos_controle || [];
+const pcLL = (f, q) => { const [w, s, e, n] = f.limites; return [w + q[0] / f.previa_w * (e - w), n - q[1] / f.previa_h * (n - s)]; };
+const pcPix = (f, ll) => { const [w, s, e, n] = f.limites; return [(ll[0] - w) / (e - w) * f.previa_w, (n - ll[1]) / (n - s) * f.previa_h]; };
+function pcBadge() {
+  const b = $("modeBadge"), m = S.pcModo; if (!m) { if (!S.pick) b.hidden = true; cv.classList.toggle("pick", !!S.pick); return; }
+  b.hidden = false; cv.classList.add("pick");
+  b.textContent = m.tipo === "ref" ? "Clique num ponto fixo da imagem para criar um ponto de controle (Esc termina)"
+    : `Clique onde está o ponto ${(pcs().find(p => p.id === m.fila[m.i]) || {}).nome} nesta data (${m.i + 1}/${m.fila.length}) · Esc termina`;
+}
+function pcSetModo(m) { S.pcModo = m; if (m) setPick(null); pcBadge(); renderPC(); draw(); }
+function renderPC() {
+  if (!S.trial) return;
+  const geo = alGeo(), f = curFlight(), box = $("pcBox"); box.hidden = !geo.length;
+  if (box.hidden || !f) return;
+  const ref = alRefId(), cl = (S.pcCliques || {})[f.id] || {}, ehRef = f.id === ref, a = f.alinhamento || {};
+  $("pcList").innerHTML = pcs().length ? `<table class="pc-t"><tbody>${pcs().map(p => `<tr><td><b>${esc(p.nome)}</b></td><td>${p.medido ? "medido no campo" : "da referência"}</td><td>${cl[p.id] ? "✔ marcado" : ""}</td><td><button class="btn" data-pcdel="${esc(p.id)}" aria-label="Apagar ${esc(p.nome)}">✕</button></td></tr>`).join("")}</tbody></table>`
+    : '<p class="hint">Nenhum ponto ainda.</p>';
+  const usaveis = pcs().filter(p => !ehRef || p.medido), n = usaveis.filter(p => cl[p.id]).length;
+  let info = ehRef ? "Esta é a data de referência: só os pontos medidos no campo corrigem esta data." : "";
+  if (a.pontos) info += `${info ? " " : ""}Última correção por ${a.pontos.n} ponto(s): erro médio de ${fmt(a.pontos.rmse_m * 100, 0)} cm nos pontos.`;
+  if (a.giro_graus != null) info += ` Giro total ${fmt(a.giro_graus, 2)}°, escala ${fmt(a.escala, 4)}.`;
+  $("pcInfo").textContent = info;
+  const busy = S.flights.some(x => x.status === "preparando");
+  $("pcMark").disabled = !usaveis.length || busy || !f.limites; $("pcMark").textContent = S.pcModo && S.pcModo.tipo === "data" ? "Parar de marcar" : "Marcar os pontos nesta data";
+  $("pcAddRef").textContent = S.pcModo && S.pcModo.tipo === "ref" ? "Parar de marcar" : "+ Marcar ponto na referência";
+  $("pcApply").disabled = !n || busy; $("pcApply").textContent = n ? `Corrigir com ${n} ponto(s)` : "Corrigir com os pontos";
+  $("pcClear").hidden = !Object.keys(cl).length;
+}
+function pcClick(f, p) {
+  const m = S.pcModo; if (!m || !f.limites) return false;
+  const ll = pcLL(f, unscr(p));
+  if (m.tipo === "ref") {
+    if (f.id !== alRefId()) { toast("Abra a data de referência para criar pontos nela."); return true; }
+    const n = pcs().length + 1, id = "p" + Date.now().toString(36);
+    S.trial.ajustes = { ...(S.trial.ajustes || {}), pontos_controle: [...pcs(), { id, nome: "P" + n, lon: ll[0], lat: ll[1], medido: false }] };
+    save(); renderPC(); draw(); return true;
+  }
+  S.pcCliques = S.pcCliques || {}; (S.pcCliques[f.id] = S.pcCliques[f.id] || {})[m.fila[m.i]] = ll;
+  m.i++; if (m.i >= m.fila.length) S.pcModo = null;
+  pcBadge(); renderPC(); draw(); return true;
+}
+function pcDraw(f) {
+  if (S.step !== "croqui" || !f.limites || !pcs().length) return;
+  const cl = (S.pcCliques || {})[f.id] || {};
+  ctx.font = '600 12px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  for (const p of pcs()) {
+    const t = scr(pcPix(f, [p.lon, p.lat]));
+    if (cl[p.id]) { const c = scr(pcPix(f, cl[p.id])); ctx.strokeStyle = "#4fc3f7"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(t[0], t[1]); ctx.stroke(); ctx.beginPath(); ctx.arc(c[0], c[1], 6, 0, 7); ctx.fillStyle = "#4fc3f7"; ctx.fill(); }
+    ctx.strokeStyle = p.medido ? "#ff6d6d" : "#ffd54a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(t[0] - 9, t[1]); ctx.lineTo(t[0] + 9, t[1]); ctx.moveTo(t[0], t[1] - 9); ctx.lineTo(t[0], t[1] + 9); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.fillStyle = "#fff"; ctx.strokeText(p.nome, t[0] + 8, t[1] - 6); ctx.fillText(p.nome, t[0] + 8, t[1] - 6);
+  }
+}
+$("pcAddRef").onclick = () => { if (S.pcModo && S.pcModo.tipo === "ref") return pcSetModo(null); const r = S.flights.find(f => f.id === alRefId()); if (r && S.cur !== r.id) { S.cur = r.id; S.al = null; renderDateRadios(); renderAlinhar(); } pcSetModo({ tipo: "ref" }); };
+$("pcAddMed").onclick = () => { $("pcMedBox").hidden = !$("pcMedBox").hidden; };
+$("pcMedOk").onclick = () => {
+  const lat = num($("pcLat").value), lon = num($("pcLon").value);
+  if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) { toast("Confira a latitude e a longitude (graus decimais)."); return; }
+  const nome = $("pcNome").value.trim() || "M" + (pcs().filter(p => p.medido).length + 1);
+  S.trial.ajustes = { ...(S.trial.ajustes || {}), pontos_controle: [...pcs(), { id: "m" + Date.now().toString(36), nome, lon, lat, medido: true }] };
+  $("pcNome").value = $("pcLat").value = $("pcLon").value = ""; $("pcMedBox").hidden = true; save(); renderPC(); draw();
+};
+$("pcList").addEventListener("click", e => {
+  const b = e.target.closest("[data-pcdel]"); if (!b) return;
+  S.trial.ajustes = { ...(S.trial.ajustes || {}), pontos_controle: pcs().filter(p => p.id !== b.dataset.pcdel) };
+  for (const c of Object.values(S.pcCliques || {})) delete c[b.dataset.pcdel];
+  save(); renderPC(); draw();
+});
+$("pcMark").onclick = () => {
+  if (S.pcModo && S.pcModo.tipo === "data") return pcSetModo(null);
+  const f = curFlight(); if (!f) return; const ehRef = f.id === alRefId();
+  const fila = pcs().filter(p => !ehRef || p.medido).map(p => p.id); if (!fila.length) return;
+  S.al = null; pcSetModo({ tipo: "data", fila, i: 0 });
+};
+$("pcClear").onclick = () => { const f = curFlight(); if (f && S.pcCliques) delete S.pcCliques[f.id]; renderPC(); draw(); };
+$("pcApply").onclick = async () => {
+  const f = curFlight(), cl = f && (S.pcCliques || {})[f.id]; if (!cl) return;
+  await flushSave(); pcSetModo(null);
+  const el = $("pcStatus"); el.hidden = false; el.classList.remove("warn");
+  try {
+    const r = await API.post(`/api/voos/${f.id}/pontos`, { pontos: cl, modelo: $("pcModelo").value });
+    delete S.pcCliques[f.id];
+    el.textContent = `Corrigindo: ${r.modelo === "desloc" ? "deslocamento" : r.modelo === "afim" ? "deslocamento, giro, escala e deformação" : "deslocamento, giro e escala"}, giro ${fmt(r.giro_graus, 2)}°, escala ${fmt(r.escala, 4)}, erro médio de ${fmt(r.rmse_m * 100, 0)} cm nos pontos.` + (r.referencia ? " O croqui vai junto com a referência; depois alinhe as outras datas de novo." : "");
+    if (r.referencia) S.pcRecarregar = true;
+    await refreshTrial(); renderPC(); pollIfBusy();
+  } catch (e) { el.classList.add("warn"); el.textContent = e.message; }
+};
+async function pcRecarregar() {
+  if (!S.pcRecarregar || S.flights.some(f => f.status === "preparando")) return;
+  S.pcRecarregar = false; const t = await API.get("/api/ensaios/" + S.trial.id);
+  S.trial.croqui = t.croqui; S.trial.ajustes = t.ajustes; fillCroq(); renderPC(); draw();
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.pcModo) pcSetModo(null); });
+/* ---------------------------------------------------------------- comparador de datas (cortina) */
+S.cortina = .5;
+function cmpFlight(f) {
+  if (S.step !== "mapa" || !$("cmpChk").checked || !f) return null;
+  const b = S.flights.find(x => x.id === +$("cmpSel").value);
+  return b && b.id !== f.id && b.limites && f.limites && S.bmp[b.id] ? b : null;
+}
+const cmpX = () => S.cortina * cv.width / DPR;
+function sideFlight(p) { const f = curFlight(), b = cmpFlight(f); return b && p[0] > cmpX() ? b : f; }
+function cmpDrawImg(f, b) {
+  const X = cmpX(), [W, Sx, E, N] = f.limites, px = (lon, lat) => [(lon - W) / (E - W) * f.previa_w, (N - lat) / (N - Sx) * f.previa_h];
+  const [w, s, e, n] = b.limites, a = scr(px(w, n)), c = scr(px(e, s));
+  ctx.save(); ctx.beginPath(); ctx.rect(X, 0, cv.width / DPR - X, cv.height / DPR); ctx.clip();
+  ctx.fillStyle = "#1b1f1c"; ctx.fillRect(X, 0, cv.width / DPR - X, cv.height / DPR);
+  ctx.drawImage(S.bmp[b.id], a[0], a[1], c[0] - a[0], c[1] - a[1]); ctx.restore();
+}
+function cmpDrawLine(f, b, X) {
+  const H = cv.height / DPR, W = cv.width / DPR;
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke();
+  ctx.beginPath(); ctx.arc(X, H / 2, 15, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = "#2d5a27"; ctx.font = '700 14px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⟷", X, H / 2 + 1);
+  ctx.font = '600 12.5px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textBaseline = "top";
+  const tag = (t, x, al) => { const w = ctx.measureText(t).width + 14; const x0 = al === "right" ? x - w : x; ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(x0, 54, w, 22); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(t, x0 + 7, 59); };
+  if (X > 90) tag(vooLabel(f), X - 8, "right");
+  if (W - X > 90) tag(vooLabel(b), X + 8, "left");
+}
+function renderCmp() {
+  const r = readyFlights(), el = $("cmpSel"), cur = S.cur, v = +el.value;
+  const h = r.filter(f => f.limites).map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  const ok = r.filter(f => f.limites).length >= 2; $("cmpChk").disabled = !ok; $("cmpChk").parentElement.hidden = !ok;
+  if (!v || v === cur || !r.some(f => f.id === v)) { const o = r.filter(f => f.limites && f.id !== cur); const nxt = o.find(f => (f.data_voo || "") > ((curFlight() || {}).data_voo || "")) || o[o.length - 1]; if (nxt) el.value = nxt.id; }
+  $("cmpBox").hidden = !$("cmpChk").checked || !ok;
+}
+$("cmpChk").onchange = () => { renderCmp(); hideTip(); draw(); };
+$("cmpSel").onchange = () => { hideTip(); draw(); };
 function renderDateRadios() {
   const r = readyFlights();
   $("dateRadios").innerHTML = r.map(f => `<label class="chk"><input type="radio" name="dt" value="${f.id}" ${f.id === S.cur ? "checked" : ""}> ${esc(vooLabel(f))}</label>`).join("") || '<p class="hint">Sem voos prontos.</p>';
 }
-$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; hideTip(); draw(); });
+$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; S.al = null; hideTip(); renderAlinhar(); renderPC(); renderCmp(); draw(); });
 const setDesc = () => $("idxDesc").textContent = (IDX[curIdx()] || IDX.CC).desc;
 $("idxSel").onchange = () => { setDesc(); hideTip(); draw(); };
 ["lyTrt", "lyPlotId", "lyPlot", "lyGrid", "lyMask"].forEach(id => $(id).onchange = draw);

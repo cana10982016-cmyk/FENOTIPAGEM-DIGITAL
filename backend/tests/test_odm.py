@@ -234,3 +234,90 @@ def test_baixar_ortomosaico_e_dsm(client):
         assert r.status_code == 200 and len(r.content) > 1000 and "attachment" in r.headers["content-disposition"]
         assert (tipo == "dsm") == ("dsm" in r.headers["content-disposition"])
     assert TC(A).get(f"/api/voos/{v['id']}/arquivo?k=errado").status_code == 401
+
+
+def _foto(p, pitch, alt):
+    p.write_bytes(b"\xff\xd8" + f'<x drone-dji:GimbalPitchDegree="{pitch}" drone-dji:RelativeAltitude="+{alt}"/>'.encode())
+    return p
+
+
+def test_escolher_fotos_tira_inclinadas_e_baixas(tmp_path):
+    from app import odm
+    boas = [_foto(tmp_path / f"b{i}.JPG", "-90.0", 40.1) for i in range(8)]
+    torta = _foto(tmp_path / "t.JPG", "-12.5", 40.0)
+    baixa = _foto(tmp_path / "d.JPG", "-90.0", 3.0)
+    usar, tortas, baixas = odm.escolher_fotos(boas + [torta, baixa])
+    assert usar == boas and tortas == 1 and baixas == 1
+
+
+def test_escolher_fotos_sem_metadados_manda_tudo(tmp_path):
+    from app import odm
+    fotos = []
+    for i in range(6):
+        p = tmp_path / f"{i}.jpg"
+        p.write_bytes(b"\xff\xd8")
+        fotos.append(p)
+    assert odm.escolher_fotos(fotos) == (fotos, 0, 0)
+
+
+def test_qualidades_na_resolucao_das_fotos():
+    from app import odm
+    for q in odm.QUALIDADES.values():
+        res = {o["name"]: o["value"] for o in q}
+        assert res["orthophoto-resolution"] <= 0.5
+
+
+def test_recorte_na_area_do_plano(tmp_path):
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from app import recorte
+    # mosaico de 400 x 400 m em UTM 23S, 1 m/px, RGBA
+    p = tmp_path / "o.tif"
+    tr = from_origin(200000, 7800400, 1, 1)
+    with rasterio.open(p, "w", driver="GTiff", width=400, height=400, count=4, dtype="uint8", crs="EPSG:31983", transform=tr) as d:
+        d.write(np.full((4, 400, 400), 200, "uint8"))
+        d.colorinterp = [rasterio.enums.ColorInterp.red, rasterio.enums.ColorInterp.green, rasterio.enums.ColorInterp.blue, rasterio.enums.ColorInterp.alpha]
+    from rasterio.warp import transform
+    xs, ys = [200150, 200250, 200250, 200150], [7800150, 7800150, 7800250, 7800250]
+    lon, lat = transform("EPSG:31983", "EPSG:4326", xs, ys)
+    area = [[la, lo] for lo, la in zip(lon, lat)]
+    assert recorte.recortar_voo(str(p), None, {"plano_voo": {"area": area}}, None) == "ok"
+    with rasterio.open(p) as d:
+        assert 125 <= d.width <= 135 and 125 <= d.height <= 135  # 100 m + 15 m de cada lado
+        a = d.read(4)
+        assert a[d.height // 2, d.width // 2] == 200 and a[3, 3] == 200 and a[d.height // 2, 1] == 200  # margem de 15 m mantida
+    assert recorte.marca(p).exists()
+    assert recorte.recortar_voo(str(p), None, {"plano_voo": {"area": area}}, None) == "já recortado antes"
+
+
+def test_recorte_em_faixas_rgb_e_dsm(tmp_path, monkeypatch):
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.warp import transform
+    from app import recorte
+    monkeypatch.setattr(recorte, "FAIXA", 37)  # várias faixas
+    tr = from_origin(200000, 7800400, 1, 1)
+    o, d = tmp_path / "o.tif", tmp_path / "d.tif"
+    with rasterio.open(o, "w", driver="GTiff", width=400, height=400, count=3, dtype="uint8", crs="EPSG:31983", transform=tr) as f:
+        f.write(np.full((3, 400, 400), 90, "uint8"))
+    with rasterio.open(d, "w", driver="GTiff", width=400, height=400, count=1, dtype="float32", crs="EPSG:31983", transform=tr, nodata=-9999) as f:
+        f.write(np.full((1, 400, 400), 600.5, "float32"))
+    # triângulo: o canto fora do triângulo vira sem dado
+    lon, lat = transform("EPSG:31983", "EPSG:4326", [200100, 200300, 200100], [7800100, 7800100, 7800300])
+    area = [[la, lo] for lo, la in zip(lon, lat)]
+    assert recorte.recortar_voo(str(o), str(d), {"plano_voo": {"area": area}}, None) == "ok"
+    with rasterio.open(o) as f:
+        a = f.read(1)
+        assert 225 <= f.width <= 260 and a[a.shape[0] - 20, 20] == 90 and a[5, f.width - 5] == 0
+    with rasterio.open(d) as f:
+        z = f.read(1)
+        assert f.width < 260 and z[z.shape[0] - 20, 20] == np.float32(600.5) and z[5, f.width - 5] == -9999
+
+
+def test_recorte_sem_area(tmp_path):
+    from app import recorte
+    p = tmp_path / "o.tif"
+    p.write_bytes(b"x")
+    assert "sem área" in recorte.recortar_voo(str(p), None, {}, None)
