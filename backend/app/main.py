@@ -197,7 +197,7 @@ def user_out(u: User) -> dict:
 def flight_out(f: Flight, with_results: bool = False) -> dict:
     d = {k: getattr(f, k) for k in ("id", "ensaio_id", "rotulo", "data_voo", "arquivo", "tamanho", "status", "erro", "crs", "georref",
                                      "largura", "altura", "gsd_m", "previa_w", "previa_h", "limites", "otsu", "limiar_usado",
-                                     "bandas", "dsm_arquivo", "altura_info", "alinhamento", "odm_fotos", "odm_qualidade", "odm_progresso")}
+                                     "bandas", "dsm_arquivo", "altura_info", "alinhamento", "qualidade", "odm_fotos", "odm_qualidade", "odm_progresso")}
     d["processado_em"] = f.processado_em.isoformat() if f.processado_em else None
     d["tem_resultados"] = bool(f.resultados)
     d["recortado"] = bool(f.caminho) and Path(f.caminho + ORIG).exists()
@@ -530,6 +530,7 @@ def _prepare(fid: int) -> None:
             out = config.PREVIEW_DIR / f"{Path(f.caminho).stem}.png"
             pv = raster.make_preview(f.caminho, out, config.PREVIEW_MAX_PX, f.bandas)
             f.previa, f.previa_w, f.previa_h, f.limites, f.otsu = str(out), pv["previa_w"], pv["previa_h"], pv["limites"], pv["otsu"]
+            f.qualidade = _qualidade(f, s.get(Trial, f.ensaio_id))
             _store_preview(s, f)
             f.status, f.erro = "pronto", ""
         except RasterError as e:
@@ -566,6 +567,17 @@ def _recortar_odm_antigos() -> None:
             _prepare(fid)
     except Exception:  # noqa: BLE001
         log.exception("falha ao recortar mosaicos antigos do ODM")
+
+
+def _qualidade(f: Flight, t: Trial | None) -> dict | None:
+    """Confere resolução, cobertura do croqui, nitidez, sombra de nuvem e estouro. Nunca impede o voo de seguir."""
+    from . import qualidade
+    try:
+        c = (t.croqui or {}) if t else {}
+        return qualidade.avaliar(f.caminho, c if croqui_ready(c) else None, f.bandas)
+    except Exception:  # noqa: BLE001
+        log.exception("não consegui avaliar a qualidade do voo %s", f.id)
+        return f.qualidade
 
 
 def _croqui_ok(t: Trial) -> bool:
@@ -1270,6 +1282,7 @@ def _process(tid: int, fids: list[int], recalculo: bool = False) -> None:
                 f.resultados = raster.compute_flight(f.caminho, t.croqui, plots, thr, f.bandas, f.dsm_caminho or None, t.ajustes,
                                                      dtm if dtm and fid != (t.ajustes or {}).get("dtm_voo") else None, info)
                 f.altura_info = info or None
+                f.qualidade = _qualidade(f, t)  # com o croqui pronto, a cobertura e a sombra olham só a área do ensaio
                 f.limiar_usado = thr
                 f.processado_em = datetime.now(timezone.utc)
                 if recalculo and not f.resultados:

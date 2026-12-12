@@ -373,6 +373,15 @@ function upload(file) {
   xhr.send(fd);
 }
 const STATUS = { fotos: ["Fotos incompletas", "err"], montando: ["Montando", "run"], recebido: ["Recebido", ""], preparando: ["Preparando", "run"], pronto: ["Pronto", "ok"], calculando: ["Calculando", "run"], processado: ["Processado", "ok"], erro: ["Erro", "err"] };
+// qualidade do voo: resolução, cobertura do croqui, nitidez, sombra de nuvem e estouro
+function qualBox(q) {
+  const el = document.createElement("div"); el.className = "qual " + (q.nivel || "ok");
+  const tag = { ok: "Qualidade boa", atencao: "Qualidade: atenção", ruim: "Qualidade: problema" }[q.nivel] || "Qualidade";
+  const nums = [q.cobertura_pct != null ? `cobre ${fmt(q.cobertura_pct, 0)}% do croqui` : "", q.nitidez != null ? `nitidez ${q.nitidez}/100` : "",
+    q.sombra_pct != null ? `sombra ${fmt(q.sombra_pct, 0)}%` : ""].filter(Boolean).join(" · ");
+  el.innerHTML = `<b>${tag}</b>${nums ? ` <span class="mut">${nums}</span>` : ""}${(q.avisos || []).length ? `<ul>${q.avisos.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}`;
+  return el;
+}
 function renderFlights() {
   const L = $("imgList"); L.innerHTML = "";
   if (!S.flights.length) { L.innerHTML = '<p class="hint">Nenhum voo ainda.</p>'; return; }
@@ -420,6 +429,7 @@ function renderFlights() {
       await API.del("/api/voos/" + f.id); delete S.bmp[f.id]; if (S.cur === f.id) S.cur = null; await refreshTrial(); renderFlights(); renderDateRadios(); fitView(); };
     d.appendChild(del);
     if (f.erro) { const e = document.createElement("p"); e.className = "err"; e.textContent = f.erro; d.appendChild(e); }
+    const q = f.qualidade; if (q && ["pronto", "processado", "calculando"].includes(f.status)) m.appendChild(qualBox(q));
     L.appendChild(d);
   });
 }

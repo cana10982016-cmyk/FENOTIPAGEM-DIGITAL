@@ -256,7 +256,7 @@ def ajustar(origem: list, destino: list, modelo: str = "auto") -> dict:
     escala = math.sqrt(abs(t[0] * t[4] - t[1] * t[3]))
     giro = math.degrees(math.atan2(t[3] - t[1], t[0] + t[4]))
     if not (0.8 < escala < 1.25) or abs(giro) > 15:
-        raise RasterError(f"A correção ficou grande demais (giro {giro:.1f}°, escala {escala:.3f}). Confira se clicou nos pontos certos.")
+        raise RasterError(f"A correção ficou grande demais (giro {giro:.1f}°, escala {escala:.3f})".replace(".", ",") + f". Confira se clicou nos pontos certos.")
     return {"T": t, "modelo": modelo, "residuos_m": [round(float(r), 3) for r in res],
             "rmse_m": round(float(np.sqrt((res ** 2).mean())), 3), "giro_graus": round(giro, 3), "escala": round(escala, 5)}
 
