@@ -344,3 +344,4 @@ body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}
 .al-pad{display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center;margin:8px 0}
 .al-pad .btn{justify-content:center;padding:6px 0}
 .al-pad select{width:64px;font-size:12px;padding:2px}
+.pc-t{width:100%;font-size:12.5px;border-collapse:collapse}.pc-t td{padding:3px 4px;border-bottom:1px solid var(--line)}.pc-t .btn{padding:0 7px;height:24px}

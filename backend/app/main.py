@@ -12,6 +12,7 @@ import time
 import uuid
 
 import jwt
+import numpy as np
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -953,16 +954,20 @@ def _orig_ou(cam: str) -> str:
     return cam + ORIG if cam and Path(cam + ORIG).exists() else cam
 
 
-def _mover_arquivos(t: Trial, f: Flight, dx: float, dy: float) -> None:
-    """Move a georreferência do ortomosaico e do DSM (e dos originais guardados pelo recorte); refaz o recorte."""
+def _mover_arquivos(t: Trial, f: Flight, dx: float = 0.0, dy: float = 0.0, T: list | None = None, ancora: list | None = None) -> None:
+    """Move a georreferência do ortomosaico e do DSM (e dos originais guardados pelo recorte); refaz o recorte.
+    Sem T: deslocamento dx (leste), dy (norte) em metros. Com T: correção afim em metros locais em volta da âncora."""
     from . import alinhamento, raster
     for cam in (f.caminho, f.dsm_caminho):
         if not cam:
             continue
         orig = Path(cam + ORIG)
-        alinhamento.deslocar(cam, dx, dy)
+        for p in ([cam, orig] if orig.exists() else [cam]):
+            if T is None:
+                alinhamento.deslocar(p, dx, dy)
+            else:
+                alinhamento.aplicar(p, T, ancora)
         if orig.exists():
-            alinhamento.deslocar(orig, dx, dy)
             # o recorte foi feito com a imagem no lugar errado: recorta de novo do original já alinhado
             tmp = Path(cam + ".tmp.tif")
             try:
@@ -973,10 +978,31 @@ def _mover_arquivos(t: Trial, f: Flight, dx: float, dy: float) -> None:
                 log.exception("não consegui recortar de novo o voo %s depois de alinhar", f.id)
 
 
-def _soma(a: dict | None, dx: float, dy: float, **extra) -> dict:
+def _T_atual(a: dict | None) -> tuple[list, list | None]:
+    """Correção total já aplicada ao voo (alinhamentos antigos só têm o deslocamento)."""
+    from .alinhamento import IDENT
     a = a or {}
-    return {"dx_m": round(float(a.get("dx_m") or 0) + dx, 3), "dy_m": round(float(a.get("dy_m") or 0) + dy, 3),
-            "em": datetime.now(timezone.utc).isoformat(timespec="seconds"), **extra}
+    if a.get("T"):
+        return list(a["T"]), a.get("ancora")
+    dx, dy = float(a.get("dx_m") or 0), float(a.get("dy_m") or 0)
+    return ([1.0, 0.0, dx, 0.0, 1.0, dy] if (dx or dy) else list(IDENT)), a.get("ancora")
+
+
+def _soma(a: dict | None, dx: float, dy: float, T: list | None = None, ancora: list | None = None, **extra) -> dict:
+    """Acumula a correção nova (deslocamento ou T) sobre a já aplicada."""
+    import math as _m
+    from .alinhamento import compor
+    tot, anc = _T_atual(a)
+    novo = T if T is not None else [1.0, 0.0, dx, 0.0, 1.0, dy]
+    anc = anc or ancora  # o chamador calcula T com a âncora já guardada no voo, quando houver
+    tot = compor(novo, tot)
+    giro = _m.degrees(_m.atan2(tot[3] - tot[1], tot[0] + tot[4]))
+    escala = _m.sqrt(abs(tot[0] * tot[4] - tot[1] * tot[3]))
+    out = {"dx_m": round(tot[2], 3), "dy_m": round(tot[5], 3), "T": [round(v, 9) for v in tot], "ancora": anc,
+           "em": datetime.now(timezone.utc).isoformat(timespec="seconds"), **extra}
+    if abs(giro) > 1e-4 or abs(escala - 1) > 1e-6:
+        out.update(giro_graus=round(giro, 3), escala=round(escala, 5))
+    return out
 
 
 def _alinhar(tid: int, fids: list[int], ref_id: int, antes: dict[int, str] | None = None) -> None:
@@ -1041,17 +1067,20 @@ def _auto_alinhar(tid: int, fid: int) -> bool:
 
 
 def _deslocar_bg(fid: int, dx: float, dy: float, metodo: str) -> None:
+    from .alinhamento import inversa
     with SessionLocal() as s:
         f = s.get(Flight, fid)
         if not f:
             return
         t = s.get(Trial, f.ensaio_id)
         try:
-            _mover_arquivos(t, f, dx, dy)
             if metodo == "desfeito":
+                tot, anc = _T_atual(f.alinhamento)
+                _mover_arquivos(t, f, T=inversa(tot), ancora=anc or [0.0, 0.0])
                 f.alinhamento = {"dx_m": 0, "dy_m": 0, "metodo": "desfeito",
                                  "em": datetime.now(timezone.utc).isoformat(timespec="seconds")}
             else:
+                _mover_arquivos(t, f, dx, dy)
                 f.alinhamento = _soma(f.alinhamento, dx, dy, metodo=metodo, ref=(f.alinhamento or {}).get("ref"))
             s.commit()
         except Exception as e:  # noqa: BLE001
@@ -1109,17 +1138,86 @@ def shift_flight(fid: int, body: DeslocarIn, bg: BackgroundTasks, _: User = Depe
     return flight_out(f)
 
 
+class PontosIn(BaseModel):
+    # ponto de controle -> [lon, lat] de onde ele aparece na imagem desta data (como está agora)
+    pontos: dict[str, list[float]]
+    modelo: str = "auto"
+
+
+def _pontos_bg(fid: int, T: list, ancora: list, info: dict, eh_ref: bool) -> None:
+    from . import alinhamento
+    with SessionLocal() as s:
+        f = s.get(Flight, fid)
+        if not f:
+            return
+        t = s.get(Trial, f.ensaio_id)
+        try:
+            _mover_arquivos(t, f, T=T, ancora=ancora)
+            f.alinhamento = _soma(f.alinhamento, 0, 0, T=T, ancora=ancora, metodo="pontos",
+                                  ref=(f.alinhamento or {}).get("ref"), pontos=info)
+            if eh_ref:
+                # a referência mudou de lugar: o croqui e os pontos marcados nela vão junto, para continuar em cima das plantas
+                def mover(lon, lat):
+                    e, n = alinhamento._en(lon, lat, ancora)
+                    lo, la = alinhamento._lonlat(T[0] * e + T[1] * n + T[2], T[3] * e + T[4] * n + T[5], ancora)
+                    return [float(lo), float(la)]
+                c = dict(t.croqui or {})
+                if c.get("kind") == "lonlat" and c.get("corners"):
+                    c["corners"] = [mover(*p) for p in c["corners"]]
+                    t.croqui = c
+                aj = dict(t.ajustes or {})
+                aj["pontos_controle"] = [p if p.get("medido") else {**p, **dict(zip(("lon", "lat"), mover(p["lon"], p["lat"])))}
+                                         for p in aj.get("pontos_controle") or []]
+                t.ajustes = aj
+            s.commit()
+        except Exception as e:  # noqa: BLE001
+            log.exception("falha ao corrigir o voo %s pelos pontos", fid)
+            f.status, f.erro = "erro", f"Não consegui corrigir pelos pontos: {e}"
+            s.commit()
+            return
+    _prepare(fid)
+
+
+@app.post("/api/voos/{fid}/pontos")
+def control_points(fid: int, body: PontosIn, bg: BackgroundTasks, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Corrige a imagem pelos pontos de controle: deslocamento (1 ponto), giro e escala (2+) ou deformação (3+, afim)."""
+    from . import alinhamento
+    f = _voo_movel(s, fid)
+    t = get_trial(s, f.ensaio_id)
+    pcs = {str(p.get("id")): p for p in (t.ajustes or {}).get("pontos_controle") or []}
+    eh_ref = int((t.ajustes or {}).get("voo_ref") or 0) == f.id
+    usados = {k: v for k, v in body.pontos.items() if k in pcs and len(v) == 2 and (pcs[k].get("medido") or not eh_ref)}
+    if not usados:
+        raise HTTPException(400, "Na data de referência só valem os pontos com coordenadas medidas no campo."
+                            if eh_ref else "Marque nesta imagem onde estão os pontos de controle.")
+    tot, anc = _T_atual(f.alinhamento)
+    if not anc:
+        anc = [float(np.mean([pcs[k]["lon"] for k in usados])), float(np.mean([pcs[k]["lat"] for k in usados]))]
+    src = [alinhamento._en(v[0], v[1], anc) for v in usados.values()]
+    dst = [alinhamento._en(pcs[k]["lon"], pcs[k]["lat"], anc) for k in usados]
+    try:
+        fit = alinhamento.ajustar([(float(e), float(n)) for e, n in src], [(float(e), float(n)) for e, n in dst], body.modelo)
+    except RasterError as e:
+        raise HTTPException(400, str(e))
+    info = {"n": len(usados), "modelo": fit["modelo"], "rmse_m": fit["rmse_m"],
+            "residuos": {k: r for k, r in zip(usados, fit["residuos_m"])}}
+    f.status, f.erro = "preparando", ""
+    s.commit()
+    bg.add_task(_pontos_bg, f.id, fit["T"], anc, info, eh_ref)
+    return {**fit, "voo": f.id, "referencia": eh_ref}
+
+
 @app.delete("/api/voos/{fid}/alinhamento")
 def unalign_flight(fid: int, bg: BackgroundTasks, _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Volta a imagem para a posição original do GPS."""
     f = _voo_movel(s, fid)
-    a = f.alinhamento or {}
-    dx, dy = float(a.get("dx_m") or 0), float(a.get("dy_m") or 0)
-    if not dx and not dy:
+    from .alinhamento import IDENT
+    tot, _anc = _T_atual(f.alinhamento)
+    if all(abs(a - b) < 1e-9 for a, b in zip(tot, IDENT)):
         raise HTTPException(400, "Este voo não foi movido.")
     f.status, f.erro = "preparando", ""
     s.commit()
-    bg.add_task(_deslocar_bg, f.id, -dx, -dy, "desfeito")
+    bg.add_task(_deslocar_bg, f.id, 0, 0, "desfeito")
     return flight_out(f)
 
 

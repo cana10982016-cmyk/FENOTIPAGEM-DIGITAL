@@ -141,3 +141,73 @@ def test_fluxo_alinhamento(client):
     assert f3["alinhamento"]["metodo"] == "desfeito"
     caminho = next(f for f in client.get(f"/api/ensaios/{tid}").json()["voos"] if f["id"] == f3["id"])
     assert caminho["status"] == "processado"
+
+
+def test_pontos_controle_giro_escala(client):
+    from rasterio.transform import Affine
+    trts = [{"code": "1", "sigla": "A", "nome": "A", "ctrl": True}, {"code": "2", "sigla": "B", "nome": "B"}]
+    tid = client.post("/api/ensaios", json={"nome": "Pontos", "tratamentos": trts}).json()["id"]
+    croqui = {"kind": "lonlat", "corners": corners_lonlat(), "rows": 2, "cols": 2, "margin": 0, "gx": 1, "gy": 1,
+              "cells": [["1A", "2A"], ["2B", "1B"]]}
+    client.put(f"/api/ensaios/{tid}", json={"croqui": croqui})
+    p1, p2 = TMP / "pc1.tif", TMP / "pc2.tif"
+    make_tif(p1)
+    make_tif(p2, cresceu=True, seed_ruido=4)
+    ref_tr = from_origin(X0, Y0, GSD, GSD)
+    # 2ª data girada 1,5°, esticada 0,6 % e deslocada (como um ODM sem pontos de controle)
+    mov_tr = Affine.translation(1.8, -0.9) * Affine.translation(X0 + 30, Y0 - 30) * Affine.rotation(1.5) * Affine.scale(1.006) \
+        * Affine.translation(-X0 - 30, -Y0 + 30) * ref_tr
+    with rasterio.open(p2, "r+") as d:
+        d.transform = mov_tr
+    f1 = _envia(client, tid, p1, "ref")
+    f2 = _envia(client, tid, p2, "data 2")
+    # pontos marcados na referência (cantos de carreador, árvore...): 4 pixels espalhados
+    pix = [(100, 100), (1100, 120), (150, 1100), (1050, 1080)]
+    pcs, cliques = [], {}
+    for i, (c, r) in enumerate(pix):
+        x, y = ref_tr * (c, r)
+        lon, lat = warp_transform("EPSG:32722", "EPSG:4326", [x], [y])
+        pcs.append({"id": f"p{i}", "nome": f"P{i + 1}", "lon": lon[0], "lat": lat[0], "medido": False})
+        xm, ym = mov_tr * (c, r)
+        lo, la = warp_transform("EPSG:32722", "EPSG:4326", [xm], [ym])
+        cliques[f"p{i}"] = [lo[0], la[0]]
+    client.put(f"/api/ensaios/{tid}", json={"ajustes": {"voo_ref": f1["id"], "pontos_controle": pcs}})
+    # na referência, pontos que não foram medidos no campo não valem
+    assert client.post(f"/api/voos/{f1['id']}/pontos", json={"pontos": cliques}).status_code == 400
+    r = client.post(f"/api/voos/{f2['id']}/pontos", json={"pontos": cliques})
+    assert r.status_code == 200, r.text
+    fit = r.json()
+    assert fit["modelo"] == "similar" and fit["rmse_m"] < 0.02 and abs(fit["giro_graus"] + 1.5) < 0.05, fit
+    f2 = client.get(f"/api/voos/{f2['id']}").json()
+    assert f2["status"] == "processado" and f2["alinhamento"]["metodo"] == "pontos"
+    caminho = None
+    from app.db import Flight, SessionLocal
+    with SessionLocal() as s:
+        caminho = s.get(Flight, f2["id"]).caminho
+    with rasterio.open(caminho) as d:
+        for c, rr in pix:
+            a, b = d.transform * (c, rr), ref_tr * (c, rr)
+            assert abs(a[0] - b[0]) < 0.03 and abs(a[1] - b[1]) < 0.03
+    # desfazer volta exatamente para a posição do GPS
+    assert client.delete(f"/api/voos/{f2['id']}/alinhamento").status_code == 200
+    with rasterio.open(caminho) as d:
+        assert all(abs(u - v) < 1e-6 for u, v in zip(d.transform, mov_tr))
+    # pontos medidos no campo (RTK): corrigem também a referência, e o croqui vai junto
+    med, cl = [], {}
+    for i, (c, rr) in enumerate(pix[:2]):
+        x, y = ref_tr * (c, rr)
+        lo, la = warp_transform("EPSG:32722", "EPSG:4326", [x + 0.5], [y])  # a referência está 0,5 m a oeste
+        med.append({"id": f"m{i}", "nome": f"M{i + 1}", "lon": lo[0], "lat": la[0], "medido": True})
+        lo, la = warp_transform("EPSG:32722", "EPSG:4326", [x], [y])
+        cl[f"m{i}"] = [lo[0], la[0]]
+    client.put(f"/api/ensaios/{tid}", json={"ajustes": {"voo_ref": f1["id"], "pontos_controle": pcs + med}})
+    antes = client.get(f"/api/ensaios/{tid}").json()["croqui"]["corners"]
+    r = client.post(f"/api/voos/{f1['id']}/pontos", json={"pontos": cl, "modelo": "desloc"})
+    assert r.status_code == 200 and r.json()["referencia"], r.text
+    t = client.get(f"/api/ensaios/{tid}").json()
+    depois = t["croqui"]["corners"]
+    x0, _ = warp_transform("EPSG:4326", "EPSG:32722", [antes[0][0]], [antes[0][1]])
+    x1, _ = warp_transform("EPSG:4326", "EPSG:32722", [depois[0][0]], [depois[0][1]])
+    assert abs((x1[0] - x0[0]) - 0.5) < 0.02
+    p0 = next(p for p in t["ajustes"]["pontos_controle"] if p["id"] == "p0")
+    assert abs(warp_transform("EPSG:4326", "EPSG:32722", [p0["lon"]], [p0["lat"]])[0][0] - (ref_tr * pix[0])[0] - 0.5) < 0.02

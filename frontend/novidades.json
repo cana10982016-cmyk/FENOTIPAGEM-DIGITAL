@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-pontos-controle",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Pontos de controle: corrige giro e escala entre datas",
+      "texto": "Quando uma data sai girada ou esticada, marque 2 ou mais pontos fixos (canto de carreador, poste, marco, alvo no chão) na referência e na data: o sistema desloca, gira e ajusta a escala da imagem e mostra o erro em cm. Pontos com coordenadas medidas no campo (GPS RTK) corrigem também a referência, e o croqui vai junto.",
+      "onde": "Croqui › Alinhar as datas › Pontos de controle"
+    },
+    {
       "id": "2026-12-12-odm-recorte",
       "data": "2026-12-12",
       "tipo": "melhoria",
