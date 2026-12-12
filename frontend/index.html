@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=32">
+<link rel="stylesheet" href="app.css?v=33">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -184,6 +184,24 @@
         <div class="btns"><button class="btn" id="randDBC">Sortear DBC</button><button class="btn" id="pasteBtn">Colar do Excel</button><button class="btn" id="geojsonBtn">Baixar parcelas (GeoJSON)</button></div>
         <div id="pasteBox" hidden><textarea id="pasteTxt" placeholder="4A	6A	5A	3A	2A	1A&#10;2B	5B	1B	6B	3B	4B"></textarea><div class="btns"><button class="btn primary" id="pasteApply">Aplicar</button></div></div>
         <div class="status" id="croqStatus"></div>
+        <h3>Alinhar as datas</h3>
+        <p class="hint">Sem RTK, o GPS do drone erra alguns metros de um voo para o outro, e a imagem de cada data fica um pouco fora do lugar. Escolha como referência a data em que o croqui foi desenhado: o sistema encontra as mesmas linhas, carreadores e terraços nas outras datas e move cada imagem para cima da referência. Os próximos voos deste ensaio já chegam alinhados.</p>
+        <div class="field"><label for="alRef">Data de referência</label><select id="alRef"></select></div>
+        <div class="btns"><button class="btn primary" id="alBtn">Alinhar as outras datas</button></div>
+        <div class="status" id="alStatus" hidden></div>
+        <div id="alBox" hidden>
+          <h4 class="al-h">Conferir e ajustar à mão</h4>
+          <div class="field"><label for="alCurSel">Data no mapa</label><select id="alCurSel"></select></div>
+          <p class="hint" id="alInfo"></p>
+          <div class="field"><label for="alOp">Mostrar a referência por cima <span id="alOpV">0%</span></label><input type="range" id="alOp" min="0" max="100" step="5" value="0"></div>
+          <div class="al-pad" role="group" aria-label="Mover a imagem">
+            <span></span><button class="btn" data-al="0,1" aria-label="Mover para o norte">▲</button><span></span>
+            <button class="btn" data-al="-1,0" aria-label="Mover para o oeste">◀</button><select id="alPasso" aria-label="Passo"><option value="0.05">5 cm</option><option value="0.1" selected>10 cm</option><option value="0.25">25 cm</option><option value="0.5">50 cm</option><option value="1">1 m</option></select><button class="btn" data-al="1,0" aria-label="Mover para o leste">▶</button>
+            <span></span><button class="btn" data-al="0,-1" aria-label="Mover para o sul">▼</button><span></span>
+          </div>
+          <p class="hint" id="alPend">Use as setas (ou as setas do teclado) até as linhas desta data caírem em cima das da referência.</p>
+          <div class="btns"><button class="btn primary" id="alSave" disabled>Salvar ajuste</button><button class="btn" id="alCancel" hidden>Cancelar</button><button class="btn" id="alUndo" hidden>Voltar para a posição do GPS</button></div>
+        </div>
         <h3>Recortar o ortomosaico na área do ensaio</h3>
         <p class="hint">Corta a imagem de todos os voos (e o DSM, quando houver) no contorno do croqui, com uma margem em volta. O mapa, o processamento e o relatório passam a usar a imagem recortada. O original fica guardado e dá para desfazer ou recortar de novo com outra margem. A linha tracejada verde no mapa mostra onde vai cortar.</p>
         <div class="row2"><div class="field"><label for="recM">Margem em volta do croqui (m)</label><input type="number" id="recM" min="0" max="200" step="0.5" value="2"></div></div>
@@ -356,7 +374,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

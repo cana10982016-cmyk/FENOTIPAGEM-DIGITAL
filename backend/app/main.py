@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import logging
+import math
 import re
 import shutil
 import time
@@ -193,7 +194,7 @@ def user_out(u: User) -> dict:
 def flight_out(f: Flight, with_results: bool = False) -> dict:
     d = {k: getattr(f, k) for k in ("id", "ensaio_id", "rotulo", "data_voo", "arquivo", "tamanho", "status", "erro", "crs", "georref",
                                      "largura", "altura", "gsd_m", "previa_w", "previa_h", "limites", "otsu", "limiar_usado",
-                                     "bandas", "dsm_arquivo", "altura_info", "odm_fotos", "odm_qualidade", "odm_progresso")}
+                                     "bandas", "dsm_arquivo", "altura_info", "alinhamento", "odm_fotos", "odm_qualidade", "odm_progresso")}
     d["processado_em"] = f.processado_em.isoformat() if f.processado_em else None
     d["tem_resultados"] = bool(f.resultados)
     d["recortado"] = bool(f.caminho) and Path(f.caminho + ORIG).exists()
@@ -527,7 +528,7 @@ def _prepare(fid: int) -> None:
             f.status, f.erro = "erro", f"Não consegui ler a imagem: {e}"
         s.commit()
         pronto, tid = f.status == "pronto", f.ensaio_id
-    if pronto:
+    if pronto and not _auto_alinhar(tid, fid):
         _auto_process(tid, fid)
 
 
@@ -892,6 +893,199 @@ def unclip_trial(tid: int, bg: BackgroundTasks, voo: int | None = None, _: User 
     s.commit()
     bg.add_task(_clip, tid, [f.id for f in fl], None)
     return trial_out(t)
+
+
+# ------------------------------------------------------------------ alinhamento entre datas
+
+class AlinharIn(BaseModel):
+    ref: int
+
+
+class DeslocarIn(BaseModel):
+    dx_m: float = Field(0, ge=-50, le=50)
+    dy_m: float = Field(0, ge=-50, le=50)
+
+
+def _area_croqui(t: Trial) -> list[float] | None:
+    c = t.croqui or {}
+    if c.get("kind") != "lonlat" or not croqui_ready(c):
+        return None
+    xs, ys = [p[0] for p in c["corners"]], [p[1] for p in c["corners"]]
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def _orig_ou(cam: str) -> str:
+    return cam + ORIG if cam and Path(cam + ORIG).exists() else cam
+
+
+def _mover_arquivos(t: Trial, f: Flight, dx: float, dy: float) -> None:
+    """Move a georreferência do ortomosaico e do DSM (e dos originais guardados pelo recorte); refaz o recorte."""
+    from . import alinhamento, raster
+    for cam in (f.caminho, f.dsm_caminho):
+        if not cam:
+            continue
+        orig = Path(cam + ORIG)
+        alinhamento.deslocar(cam, dx, dy)
+        if orig.exists():
+            alinhamento.deslocar(orig, dx, dy)
+            # o recorte foi feito com a imagem no lugar errado: recorta de novo do original já alinhado
+            tmp = Path(cam + ".tmp.tif")
+            try:
+                raster.clip_to_croqui(orig, t.croqui or {}, float((t.ajustes or {}).get("recorte_m") or 2), tmp)
+                tmp.replace(cam)
+            except Exception:  # noqa: BLE001 - se não der para recortar, fica o recorte antigo (já movido)
+                tmp.unlink(missing_ok=True)
+                log.exception("não consegui recortar de novo o voo %s depois de alinhar", f.id)
+
+
+def _soma(a: dict | None, dx: float, dy: float, **extra) -> dict:
+    a = a or {}
+    return {"dx_m": round(float(a.get("dx_m") or 0) + dx, 3), "dy_m": round(float(a.get("dy_m") or 0) + dy, 3),
+            "em": datetime.now(timezone.utc).isoformat(timespec="seconds"), **extra}
+
+
+def _alinhar(tid: int, fids: list[int], ref_id: int, antes: dict[int, str] | None = None) -> None:
+    """Mede e corrige o deslocamento de cada voo em relação ao voo de referência (correlação de fase)."""
+    from . import alinhamento
+    from .raster import _bands, _rgb_ids
+    mover = []
+    with SessionLocal() as s:
+        t, ref = s.get(Trial, tid), s.get(Flight, ref_id)
+        if not t or not ref:
+            return
+        area = _area_croqui(t)
+        for fid in fids:
+            f = s.get(Flight, fid)
+            if not f or f.id == ref.id:
+                continue
+            volta = (antes or {}).get(fid) or ("processado" if f.resultados else "pronto")
+            try:
+                r = alinhamento.estimar(_orig_ou(ref.caminho), _orig_ou(f.caminho), area,
+                                        _rgb_ids(_bands(ref.bandas)), _rgb_ids(_bands(f.bandas)))
+                d = math.hypot(r["dx_m"], r["dy_m"])
+                if r["confianca"] < alinhamento.CONF_MIN or d > alinhamento.MAX_DESLOC_M:
+                    f.alinhamento = {**(f.alinhamento or {"dx_m": 0, "dy_m": 0}), "ref": ref.id, "metodo": "auto",
+                                     "aviso": "Não achei com segurança a mesma área na data de referência. Ajuste à mão com as setas."}
+                    f.status = volta
+                elif d < 0.03:
+                    f.alinhamento = _soma(f.alinhamento, 0, 0, metodo="auto", ref=ref.id, confianca=r["confianca"])
+                    f.status = volta
+                else:
+                    _mover_arquivos(t, f, r["dx_m"], r["dy_m"])
+                    f.alinhamento = _soma(f.alinhamento, r["dx_m"], r["dy_m"], metodo="auto", ref=ref.id,
+                                          confianca=r["confianca"], ultimo=[r["dx_m"], r["dy_m"]])
+                    mover.append(fid)
+            except Exception as e:  # noqa: BLE001
+                log.exception("falha ao alinhar o voo %s", fid)
+                f.alinhamento = {**(f.alinhamento or {"dx_m": 0, "dy_m": 0}), "ref": ref.id, "metodo": "auto",
+                                 "aviso": f"Não consegui alinhar: {e}"}
+                f.status = volta
+            s.commit()
+    for fid in mover:
+        _prepare(fid)
+
+
+def _auto_alinhar(tid: int, fid: int) -> bool:
+    """Voo novo num ensaio com data de referência: alinha antes de calcular. True se cuidou do voo."""
+    with SessionLocal() as s:
+        t, f = s.get(Trial, tid), s.get(Flight, fid)
+        ref_id = int((t.ajustes or {}).get("voo_ref") or 0) if t else 0
+        ref = s.get(Flight, ref_id) if ref_id else None
+        if not f or f.alinhamento is not None or not f.georref or not ref or ref.id == fid or not ref.caminho \
+                or not Path(ref.caminho).exists() or not ref.georref:
+            return False
+        f.status = "preparando"
+        s.commit()
+    _alinhar(tid, [fid], ref_id, {fid: "pronto"})
+    with SessionLocal() as s:
+        f = s.get(Flight, fid)
+        movido = f is not None and f.status != "pronto"  # quando moveu, o _prepare já calculou
+    if not movido:
+        _auto_process(tid, fid)
+    return True
+
+
+def _deslocar_bg(fid: int, dx: float, dy: float, metodo: str) -> None:
+    with SessionLocal() as s:
+        f = s.get(Flight, fid)
+        if not f:
+            return
+        t = s.get(Trial, f.ensaio_id)
+        try:
+            _mover_arquivos(t, f, dx, dy)
+            if metodo == "desfeito":
+                f.alinhamento = {"dx_m": 0, "dy_m": 0, "metodo": "desfeito",
+                                 "em": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            else:
+                f.alinhamento = _soma(f.alinhamento, dx, dy, metodo=metodo, ref=(f.alinhamento or {}).get("ref"))
+            s.commit()
+        except Exception as e:  # noqa: BLE001
+            log.exception("falha ao mover o voo %s", fid)
+            f.status, f.erro = "erro", f"Não consegui mover a imagem: {e}"
+            s.commit()
+            return
+    _prepare(fid)
+
+
+def _voo_movel(s: Session, fid: int) -> Flight:
+    if not config.PERMITIR_ENVIO:
+        raise HTTPException(409, "Este endereço é só para consulta.")
+    f = get_flight(s, fid)
+    if f.status not in ("pronto", "processado", "erro") or not f.caminho or not Path(f.caminho).exists():
+        raise HTTPException(409, "O voo precisa estar pronto para ser alinhado.")
+    if not f.georref:
+        raise HTTPException(400, "Esta imagem não é georreferenciada: não dá para alinhar.")
+    return f
+
+
+@app.post("/api/ensaios/{tid}/alinhar")
+def align_trial(tid: int, body: AlinharIn, bg: BackgroundTasks, voo: int | None = None, _: User = Depends(current_user),
+                s: Session = Depends(get_session)):
+    """Alinha os voos (todos ou ?voo=) à data de referência e guarda a referência para os próximos voos."""
+    if not config.PERMITIR_ENVIO:
+        raise HTTPException(409, "Este endereço é só para consulta.")
+    t = get_trial(s, tid)
+    ref = next((f for f in t.voos if f.id == body.ref), None)
+    if not ref or not ref.caminho or not Path(ref.caminho).exists() or not ref.georref:
+        raise HTTPException(400, "Escolha como referência um voo georreferenciado e pronto.")
+    t.ajustes = {**(t.ajustes or {}), "voo_ref": ref.id}
+    fl = [f for f in t.voos if f.id != ref.id and f.georref and f.caminho and Path(f.caminho).exists()
+          and f.status in ("pronto", "processado", "erro") and (voo is None or f.id == voo)]
+    if not fl:
+        s.commit()
+        raise HTTPException(400, "Nenhum outro voo pronto para alinhar.")
+    antes = {f.id: f.status if f.status != "erro" else ("processado" if f.resultados else "pronto") for f in fl}
+    for f in fl:
+        f.status, f.erro = "preparando", ""
+    s.commit()
+    bg.add_task(_alinhar, t.id, [f.id for f in fl], ref.id, antes)
+    return {"voos": [f.id for f in fl], "ref": ref.id}
+
+
+@app.post("/api/voos/{fid}/deslocar")
+def shift_flight(fid: int, body: DeslocarIn, bg: BackgroundTasks, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Ajuste manual: move a imagem dx_m para leste e dy_m para norte (soma ao que já foi aplicado)."""
+    f = _voo_movel(s, fid)
+    if abs(body.dx_m) < 0.005 and abs(body.dy_m) < 0.005:
+        return flight_out(f)
+    f.status, f.erro = "preparando", ""
+    s.commit()
+    bg.add_task(_deslocar_bg, f.id, body.dx_m, body.dy_m, "manual")
+    return flight_out(f)
+
+
+@app.delete("/api/voos/{fid}/alinhamento")
+def unalign_flight(fid: int, bg: BackgroundTasks, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Volta a imagem para a posição original do GPS."""
+    f = _voo_movel(s, fid)
+    a = f.alinhamento or {}
+    dx, dy = float(a.get("dx_m") or 0), float(a.get("dy_m") or 0)
+    if not dx and not dy:
+        raise HTTPException(400, "Este voo não foi movido.")
+    f.status, f.erro = "preparando", ""
+    s.commit()
+    bg.add_task(_deslocar_bg, f.id, -dx, -dy, "desfeito")
+    return flight_out(f)
 
 
 @app.get("/api/voos/{fid}/previa.png")

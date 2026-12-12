@@ -203,7 +203,7 @@ async function loadPreviews() {
     } catch (e) { console.warn(e); }
   }
   if (!S.cur && readyFlights().length) S.cur = readyFlights()[0].id;
-  renderFlights(); renderDateRadios(); draw();
+  renderFlights(); renderDateRadios(); renderAlinhar(); draw();
 }
 async function refreshTrial() {
   const t = await API.get("/api/ensaios/" + S.trial.id);
@@ -217,7 +217,7 @@ async function pollIfBusy() {
       await sleep(S.flights.some(f => f.status === "montando") ? 8000 : 2500); if (!S.trial) break; await refreshTrial(); runStatusFromFlights();
     }
   } finally { polling = false; }
-  runStatusFromFlights(); recStatus(); if (S.step === "resultados") renderResults();
+  runStatusFromFlights(); recStatus(); renderAlinhar(); alResumo(); if (S.step === "resultados") renderResults();
 }
 
 /* salvar automático */
@@ -575,9 +575,10 @@ function draw() {
   $("emptyMsg").hidden = !!bmp;
   if (!bmp) { const busy = S.flights.some(x => x.status === "preparando"); $("emptyTitle").textContent = busy ? "Preparando a imagem…" : "Nenhum voo pronto"; $("emptyText").textContent = busy ? "O servidor está lendo o ortomosaico." : "Vá em Voos e envie um ortomosaico."; return; }
   const satOn = $("lySat").checked && !!f.limites && drawSat(f); $("satAttr").hidden = !(satOn && satOk);
-  ctx.imageSmoothingEnabled = S.view.s < 2; ctx.drawImage(bmp, S.view.tx, S.view.ty, f.previa_w * S.view.s, f.previa_h * S.view.s);
+  ctx.imageSmoothingEnabled = S.view.s < 2; const off = alOff(f); ctx.drawImage(bmp, S.view.tx + off[0] * S.view.s, S.view.ty + off[1] * S.view.s, f.previa_w * S.view.s, f.previa_h * S.view.s);
+  alDrawRef(f);
   const mapStep = S.step === "mapa";
-  if (mapStep && $("lyMask").checked) { if (!S.masks[f.id]) S.masks[f.id] = buildMask(f); ctx.drawImage(S.masks[f.id], S.view.tx, S.view.ty, f.previa_w * S.view.s, f.previa_h * S.view.s); }
+  if (mapStep && $("lyMask").checked) { if (!S.masks[f.id]) S.masks[f.id] = buildMask(f); ctx.drawImage(S.masks[f.id], S.view.tx + off[0] * S.view.s, S.view.ty + off[1] * S.view.s, f.previa_w * S.view.s, f.previa_h * S.view.s); }
   updateScale(f);
   const cp = cornersPix(f); if (!cp || cp.some(p => !isFinite(p[0]))) { $("mapLegend").hidden = true; return; }
   fillIdxSel("idxSel");
@@ -857,11 +858,105 @@ $("recUndo").onclick = async () => {
   try { await API.del(`/api/ensaios/${S.trial.id}/recorte`); await refreshTrial(); recStatus(); pollIfBusy(); }
   catch (e) { const el = $("recStatus"); el.hidden = false; el.classList.add("warn"); el.textContent = e.message; }
 };
+/* ---------------------------------------------------------------- alinhamento entre datas */
+// S.al = ajuste manual ainda não salvo: {fid, dx, dy} em metros (leste, norte)
+const alRefId = () => +(S.trial.ajustes || {}).voo_ref || +$("alRef").value || 0;
+const alGeo = () => S.flights.filter(f => f.georref && f.limites && ["pronto", "processado", "erro", "preparando", "calculando"].includes(f.status));
+function alOff(f) {
+  if (!S.al || S.al.fid !== f.id || !f.limites) return [0, 0];
+  const [, s, , n] = f.limites, mx = mppPrev(f), my = (n - s) * 110540 / f.previa_h;
+  return [S.al.dx / mx, -S.al.dy / my];
+}
+function alDrawRef(f) {
+  const op = +$("alOp").value / 100, ref = S.flights.find(x => x.id === alRefId());
+  if (S.step !== "croqui" || !op || !ref || ref.id === f.id || !ref.limites || !f.limites || !S.bmp[ref.id]) return;
+  const [W, Sx, E, N] = f.limites, px = (lon, lat) => [(lon - W) / (E - W) * f.previa_w, (N - lat) / (N - Sx) * f.previa_h];
+  const [w, s, e, n] = ref.limites, a = scr(px(w, n)), b = scr(px(e, s));
+  ctx.globalAlpha = op; ctx.drawImage(S.bmp[ref.id], a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.globalAlpha = 1;
+}
+function alTxt(f) {
+  if (f.id === alRefId()) return "Esta é a data de referência: as outras datas são movidas para cima dela.";
+  const a = f.alinhamento;
+  if (!a) return "Ainda não alinhada com a referência.";
+  if (a.aviso) return a.aviso;
+  if (a.metodo === "desfeito") return "Na posição original do GPS.";
+  const dx = +a.dx_m || 0, dy = +a.dy_m || 0;
+  if (Math.hypot(dx, dy) < 0.03) return "Já estava no mesmo lugar da referência.";
+  return `Movida ${fmt(Math.abs(dx), 2)} m para ${dx > 0 ? "leste" : "oeste"} e ${fmt(Math.abs(dy), 2)} m para ${dy > 0 ? "norte" : "sul"} em relação ao GPS (${a.metodo === "auto" ? "automático" : "ajuste à mão"}).`;
+}
+function renderAlinhar() {
+  if (!S.trial) return;
+  const geo = alGeo(), opts = l => l.map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
+  const byDate = [...geo].sort((a, b) => (a.data_voo || "").localeCompare(b.data_voo || "") || a.id - b.id);
+  const el = $("alRef"), h = opts(byDate);
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  const ref = +(S.trial.ajustes || {}).voo_ref;
+  el.value = byDate.some(f => f.id === ref) ? ref : (byDate[0] || {}).id || "";
+  $("alBtn").disabled = geo.length < 2;
+  const busy = S.flights.some(f => f.status === "preparando");
+  const box = $("alBox"); box.hidden = geo.length < 2;
+  const cs = $("alCurSel"), hc = opts(byDate.filter(f => S.bmp[f.id]));
+  if (cs.dataset.h !== hc) { cs.innerHTML = hc; cs.dataset.h = hc; }
+  if (S.cur) cs.value = S.cur;
+  const f = curFlight(); if (!f) return;
+  const ehRef = f.id === alRefId(), a = f.alinhamento || {};
+  $("alInfo").textContent = alTxt(f); $("alInfo").classList.toggle("warn", !!a.aviso);
+  box.querySelectorAll("[data-al]").forEach(b => b.disabled = ehRef || busy || !f.limites);
+  const pend = S.al && S.al.fid === f.id && (S.al.dx || S.al.dy);
+  $("alSave").disabled = !pend || busy; $("alCancel").hidden = !pend;
+  $("alUndo").hidden = ehRef || !(+a.dx_m || +a.dy_m) || busy;
+  $("alPend").textContent = pend ? `A salvar: ${fmt(Math.abs(S.al.dx), 2)} m para ${S.al.dx >= 0 ? "leste" : "oeste"} e ${fmt(Math.abs(S.al.dy), 2)} m para ${S.al.dy >= 0 ? "norte" : "sul"}. Ao salvar, os índices desta data são recalculados.`
+    : ehRef ? "Abra outra data para conferir." : "Use as setas (ou as setas do teclado) até as linhas desta data caírem em cima das da referência. A transparência ajuda a comparar.";
+}
+function alNudge(ex, ny) {
+  const f = curFlight(); if (!f || f.id === alRefId() || !f.limites || S.flights.some(x => x.status === "preparando")) return;
+  const p = +$("alPasso").value || 0.1;
+  if (!S.al || S.al.fid !== f.id) S.al = { fid: f.id, dx: 0, dy: 0 };
+  S.al.dx = Math.round((S.al.dx + ex * p) * 1000) / 1000; S.al.dy = Math.round((S.al.dy + ny * p) * 1000) / 1000;
+  renderAlinhar(); draw();
+}
+$("alBox").addEventListener("click", e => { const b = e.target.closest("[data-al]"); if (!b) return; const [x, y] = b.dataset.al.split(",").map(Number); alNudge(x, y); });
+document.addEventListener("keydown", e => {
+  const k = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (!k || !S.trial || S.step !== "croqui" || $("alBox").hidden || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+  e.preventDefault(); alNudge(...k);
+});
+$("alOp").oninput = () => { $("alOpV").textContent = $("alOp").value + "%"; draw(); };
+$("alRef").onchange = () => { S.trial.ajustes = { ...(S.trial.ajustes || {}), voo_ref: +$("alRef").value }; save(); renderAlinhar(); draw(); };
+$("alCurSel").onchange = () => { S.cur = +$("alCurSel").value; S.al = null; hideTip(); renderDateRadios(); renderAlinhar(); draw(); };
+$("alCancel").onclick = () => { S.al = null; renderAlinhar(); draw(); };
+const alErr = m => { const el = $("alStatus"); el.hidden = false; el.classList.add("warn"); el.textContent = m; };
+$("alSave").onclick = async () => {
+  const a = S.al; if (!a) return;
+  try { await API.post(`/api/voos/${a.fid}/deslocar`, { dx_m: a.dx, dy_m: a.dy }); S.al = null; await refreshTrial(); renderAlinhar(); pollIfBusy(); toast("Ajuste salvo. Recalculando esta data…"); }
+  catch (e) { alErr(e.message); }
+};
+$("alUndo").onclick = async () => {
+  const f = curFlight(); if (!f) return;
+  try { await API.del(`/api/voos/${f.id}/alinhamento`); S.al = null; await refreshTrial(); renderAlinhar(); pollIfBusy(); }
+  catch (e) { alErr(e.message); }
+};
+$("alBtn").onclick = async () => {
+  const ref = +$("alRef").value; if (!ref) return;
+  S.trial.ajustes = { ...(S.trial.ajustes || {}), voo_ref: ref }; await flushSave(); S.al = null;
+  const el = $("alStatus"); el.hidden = false; el.classList.remove("warn"); el.textContent = "Procurando as mesmas feições nas outras datas e alinhando…";
+  try {
+    const r = await API.post(`/api/ensaios/${S.trial.id}/alinhar`, { ref });
+    await refreshTrial(); S.alAguarda = r.voos; pollIfBusy();
+  } catch (e) { alErr(e.message); }
+};
+function alResumo() {
+  if (!S.alAguarda || S.flights.some(f => f.status === "preparando")) return;
+  const fl = S.flights.filter(f => S.alAguarda.includes(f.id)); S.alAguarda = null;
+  const av = fl.filter(f => (f.alinhamento || {}).aviso), ok = fl.length - av.length, el = $("alStatus");
+  el.hidden = false; el.classList.toggle("warn", !!av.length);
+  el.textContent = `${ok} de ${fl.length} data(s) alinhada(s) com a referência.` + (av.length ? ` Não consegui com segurança: ${av.map(vooLabel).join(", ")}. Confira essas à mão com as setas.` : " Confira trocando a data abaixo e usando a transparência.");
+}
 function renderDateRadios() {
   const r = readyFlights();
   $("dateRadios").innerHTML = r.map(f => `<label class="chk"><input type="radio" name="dt" value="${f.id}" ${f.id === S.cur ? "checked" : ""}> ${esc(vooLabel(f))}</label>`).join("") || '<p class="hint">Sem voos prontos.</p>';
 }
-$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; hideTip(); draw(); });
+$("dateRadios").addEventListener("change", e => { S.cur = +e.target.value; S.al = null; hideTip(); renderAlinhar(); draw(); });
 const setDesc = () => $("idxDesc").textContent = (IDX[curIdx()] || IDX.CC).desc;
 $("idxSel").onchange = () => { setDesc(); hideTip(); draw(); };
 ["lyTrt", "lyPlotId", "lyPlot", "lyGrid", "lyMask"].forEach(id => $(id).onchange = draw);

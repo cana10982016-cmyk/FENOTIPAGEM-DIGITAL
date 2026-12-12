@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-alinhar-datas",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Imagens de todas as datas no mesmo lugar",
+      "texto": "Sem RTK, o GPS do drone erra alguns metros de um voo para o outro e as parcelas saíam do lugar em algumas datas. Agora você escolhe a data de referência e o sistema encontra as mesmas linhas e carreadores nas outras datas e move cada imagem para cima dela. Dá para conferir com a referência por cima, ajustar à mão com as setas e voltar para a posição do GPS. Os próximos voos já chegam alinhados.",
+      "onde": "Croqui › Alinhar as datas"
+    },
+    {
       "id": "2026-12-12-odm-qualidade",
       "data": "2026-12-12",
       "tipo": "correção",
