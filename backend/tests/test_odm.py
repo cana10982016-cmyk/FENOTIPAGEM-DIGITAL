@@ -265,3 +265,27 @@ def test_qualidades_na_resolucao_das_fotos():
     for q in odm.QUALIDADES.values():
         res = {o["name"]: o["value"] for o in q}
         assert res["orthophoto-resolution"] <= 0.5
+
+
+def test_recorte_na_area_do_plano(tmp_path):
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    from app import recorte
+    # mosaico de 400 x 400 m em UTM 23S, 1 m/px, RGBA
+    p = tmp_path / "o.tif"
+    tr = from_origin(200000, 7800400, 1, 1)
+    with rasterio.open(p, "w", driver="GTiff", width=400, height=400, count=4, dtype="uint8", crs="EPSG:31983", transform=tr) as d:
+        d.write(np.full((4, 400, 400), 200, "uint8"))
+        d.colorinterp = [rasterio.enums.ColorInterp.red, rasterio.enums.ColorInterp.green, rasterio.enums.ColorInterp.blue, rasterio.enums.ColorInterp.alpha]
+    from rasterio.warp import transform
+    xs, ys = [200150, 200250, 200250, 200150], [7800150, 7800150, 7800250, 7800250]
+    lon, lat = transform("EPSG:31983", "EPSG:4326", xs, ys)
+    area = [[la, lo] for lo, la in zip(lon, lat)]
+    assert recorte.recortar_voo(str(p), None, {"plano_voo": {"area": area}}, None)
+    with rasterio.open(p) as d:
+        assert 125 <= d.width <= 135 and 125 <= d.height <= 135  # 100 m + 15 m de cada lado
+        a = d.read(4)
+        assert a[d.height // 2, d.width // 2] == 200 and a[3, 3] == 200 and a[d.height // 2, 1] == 200  # margem de 15 m mantida
+    assert recorte.marca(p).exists()
+    assert not recorte.recortar_voo(str(p), None, {"plano_voo": {"area": area}}, None)  # uma vez só

@@ -21,8 +21,8 @@ from pathlib import Path
 import requests
 from sqlalchemy import select
 
-from . import config, nuvem
-from .db import Flight, SessionLocal
+from . import config, nuvem, recorte
+from .db import Flight, SessionLocal, Trial
 
 log = logging.getLogger("fenotipagem.odm")
 
@@ -300,6 +300,9 @@ def _step(prepare) -> None:
                     s.commit()
                 elif code == COMPLETED:
                     orto, dsm = _fetch_results(f)
+                    t = s.get(Trial, f.ensaio_id)
+                    if t and recorte.recortar_voo(str(orto), str(dsm) if dsm else None, t.ajustes, t.croqui):
+                        log.info("voo %s: mosaico recortado na área do ensaio", fid)
                     f.caminho, f.arquivo, f.tamanho = str(orto), f"Ortomosaico ODM ({f.odm_fotos} fotos)", orto.stat().st_size
                     if dsm:
                         f.dsm_caminho, f.dsm_arquivo = str(dsm), "DSM do OpenDroneMap"

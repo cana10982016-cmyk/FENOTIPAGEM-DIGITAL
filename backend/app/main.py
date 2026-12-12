@@ -107,6 +107,8 @@ async def lifespan(app: FastAPI):
     if config.PERMITIR_ENVIO:
         from . import odm
         odm.start_worker(_prepare)
+        import threading
+        threading.Thread(target=_recortar_odm_antigos, name="recortar-odm", daemon=True).start()
         if config.COPIA_DIARIA:
             from . import copia
             copia.iniciar()
@@ -530,6 +532,26 @@ def _prepare(fid: int) -> None:
         pronto, tid = f.status == "pronto", f.ensaio_id
     if pronto and not _auto_alinhar(tid, fid):
         _auto_process(tid, fid)
+
+
+def _recortar_odm_antigos() -> None:
+    """Mosaicos montados pelo ODM antes do recorte automático: corta na área do ensaio e prepara de novo
+    (pré-visualização, resolução e índices). Cada voo é recortado uma vez só."""
+    from . import recorte
+    try:
+        with SessionLocal() as s:
+            fila = []
+            for f in s.scalars(select(Flight).where(Flight.status.in_(["pronto", "processado"]))):
+                if not (f.arquivo or "").startswith("Ortomosaico ODM"):
+                    continue
+                t = s.get(Trial, f.ensaio_id)
+                if t and recorte.recortar_voo(f.caminho, f.dsm_caminho, t.ajustes, t.croqui):
+                    fila.append(f.id)
+        for fid in fila:
+            log.info("voo %s: mosaico do ODM recortado na área do ensaio", fid)
+            _prepare(fid)
+    except Exception:  # noqa: BLE001
+        log.exception("falha ao recortar mosaicos antigos do ODM")
 
 
 def _croqui_ok(t: Trial) -> bool:
