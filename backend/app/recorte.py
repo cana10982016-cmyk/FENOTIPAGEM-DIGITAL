@@ -13,11 +13,14 @@ import os
 from pathlib import Path
 
 import rasterio
-from rasterio.mask import mask as rio_mask
+from rasterio.enums import ColorInterp
+from rasterio.features import geometry_mask
+from rasterio.windows import Window, from_bounds
 from rasterio.warp import transform_geom
 
 log = logging.getLogger("fenotipagem.recorte")
 MARGEM_M = 15.0
+FAIXA = 1024  # linhas por vez
 
 
 def pontos_ensaio(ajustes: dict | None, croqui: dict | None) -> list[tuple[float, float]]:
@@ -78,51 +81,82 @@ def poligono(pts: list[tuple[float, float]], margem_m: float = MARGEM_M) -> dict
     return {"type": "Polygon", "coordinates": [ring + [ring[0]]]}
 
 
-def recortar(path: str | Path, geom_lonlat: dict) -> bool:
-    """Corta o GeoTIFF no polígono (lon/lat), no próprio arquivo. Devolve False se não deu (sem georreferência,
-    polígono fora da imagem...), e aí o arquivo fica como estava."""
+def recortar(path: str | Path, geom_lonlat: dict) -> str:
+    """Corta o GeoTIFF no polígono (lon/lat), no próprio arquivo, em faixas (pouca memória: o servidor
+    tem 4 GB e um mosaico de 1 cm/px passa fácil de 1 GB). Devolve "ok" ou o motivo de não ter cortado;
+    nesse caso o arquivo fica como estava."""
     path = Path(path)
     tmp = path.with_suffix(".recorte.tif")
     try:
         with rasterio.open(path) as src:
             if not src.crs:
-                return False
+                return "sem georreferência"
             g = transform_geom("EPSG:4326", src.crs, geom_lonlat)
-            temalfa = src.count == 4 and src.colorinterp[3].name == "alpha"
-            nodata = src.nodata if src.nodata is not None else (0 if temalfa or src.dtypes[0] == "uint8" else -9999.0)
-            arr, tr = rio_mask(src, [g], crop=True, nodata=nodata, filled=True)
-            if arr.shape[1] < 10 or arr.shape[2] < 10:
-                return False
-            # recorte quase do mesmo tamanho: não vale reescrever
-            if arr.shape[1] * arr.shape[2] > 0.97 * src.width * src.height:
-                return False
+            xs = [c[0] for c in g["coordinates"][0]]
+            ys = [c[1] for c in g["coordinates"][0]]
+            win = from_bounds(min(xs), min(ys), max(xs), max(ys), transform=src.transform)
+            win = win.round_offsets().round_lengths().intersection(Window(0, 0, src.width, src.height))
+            if win.width < 10 or win.height < 10:
+                return "área do ensaio fora da imagem"
+            if win.width * win.height > 0.97 * src.width * src.height:
+                return "imagem já do tamanho da área"
+            temalfa = src.count == 4 and src.colorinterp[3] == ColorInterp.alpha
+            nodata = src.nodata if src.nodata is not None else (None if temalfa else (0 if src.dtypes[0] == "uint8" else -9999.0))
+            tr = src.window_transform(win)
             prof = src.profile.copy()
-            prof.update(height=arr.shape[1], width=arr.shape[2], transform=tr, nodata=None if temalfa else nodata,
+            for k in ("photometric", "compress", "jpeg_quality", "predictor", "interleave"):
+                prof.pop(k, None)
+            prof.update(height=int(win.height), width=int(win.width), transform=tr, nodata=nodata,
                         compress="deflate", tiled=True, blockxsize=512, blockysize=512, BIGTIFF="IF_SAFER")
+            if src.count >= 3 and src.dtypes[0] == "uint8":
+                prof["photometric"] = "RGB"
             with rasterio.open(tmp, "w", **prof) as dst:
-                dst.write(arr)
                 dst.colorinterp = src.colorinterp
+                for r0 in range(0, int(win.height), FAIXA):
+                    h = min(FAIXA, int(win.height) - r0)
+                    w = Window(win.col_off, win.row_off + r0, win.width, h)
+                    arr = src.read(window=w)
+                    fora = geometry_mask([g], out_shape=(h, int(win.width)), transform=src.window_transform(w))
+                    if temalfa:
+                        arr[3][fora] = 0
+                    else:
+                        arr[:, fora] = nodata
+                    dst.write(arr, window=Window(0, r0, win.width, h))
         os.replace(tmp, path)
-        return True
-    except Exception:  # noqa: BLE001
+        return "ok"
+    except Exception as e:  # noqa: BLE001
         log.exception("não consegui recortar %s", path)
         tmp.unlink(missing_ok=True)
-        return False
+        return f"erro: {type(e).__name__}: {e}"[:200]
 
 
 def marca(path: str | Path) -> Path:
     return Path(f"{path}.recortado")
 
 
-def recortar_voo(caminho: str | None, dsm: str | None, ajustes: dict | None, croqui: dict | None) -> bool:
-    """Recorta ortomosaico e DSM de um voo montado pelo ODM na área do ensaio, uma vez só (deixa uma marca)."""
-    if not caminho or not Path(caminho).exists() or marca(caminho).exists():
-        return False
+def recortar_voo(caminho: str | None, dsm: str | None, ajustes: dict | None, croqui: dict | None) -> str:
+    """Recorta ortomosaico e DSM de um voo montado pelo ODM na área do ensaio, uma vez só. A marca é gravada
+    antes de cortar: se o servidor cair no meio, não tenta de novo em todo reinício. Devolve "ok" ou o motivo."""
+    if not caminho or not Path(caminho).exists():
+        return "arquivo não encontrado"
+    if marca(caminho).exists() and marca(caminho).read_text().strip() != "sem recorte":  # "sem recorte": versão antiga, tenta de novo
+        return "já recortado antes"
     geom = poligono(pontos_ensaio(ajustes, croqui))
     if not geom:
-        return False
-    ok = recortar(caminho, geom)
-    if dsm and Path(dsm).exists():
-        recortar(dsm, geom)
-    marca(caminho).write_text("ok" if ok else "sem recorte")
-    return ok
+        return "ensaio sem área do plano de voo nem croqui no mapa"
+    marca(caminho).write_text("tentando")
+    res = recortar(caminho, geom)
+    if res == "ok" and dsm and Path(dsm).exists():
+        rd = recortar(dsm, geom)
+        if rd != "ok":
+            log.warning("DSM de %s não recortado: %s", caminho, rd)
+    marca(caminho).write_text(res)
+    return res
+
+
+# resultado do último recorte de cada voo, mostrado em /api/saude (para conferir sem acessar o servidor)
+RESULTADOS: dict[int, str] = {}
+
+
+def registrar(fid: int, res: str) -> None:
+    RESULTADOS[int(fid)] = res

@@ -290,6 +290,14 @@ def _ocupado() -> list[str]:
     return motivos
 
 
+def _recortes() -> dict:
+    try:
+        from . import recorte
+        return {str(k): v for k, v in recorte.RESULTADOS.items()}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 @app.get("/api/saude")
 def health():
     if DB_ERRO:
@@ -297,7 +305,7 @@ def health():
     i = _odm_info()
     motivos = _ocupado()
     return {"ok": True, "envio": config.PERMITIR_ENVIO, "odm": bool(i), "ocupado": bool(motivos), "motivos": motivos,
-            "versao": config.VERSAO,
+            "versao": config.VERSAO, "recortes": _recortes(),
             "odm_info": {k: i.get(k) for k in ("version", "engineVersion", "taskQueueCount", "maxImages")} if i else None}
 
 
@@ -545,7 +553,12 @@ def _recortar_odm_antigos() -> None:
                 if not (f.arquivo or "").startswith("Ortomosaico ODM"):
                     continue
                 t = s.get(Trial, f.ensaio_id)
-                if t and recorte.recortar_voo(f.caminho, f.dsm_caminho, t.ajustes, t.croqui):
+                if not t:
+                    continue
+                res = recorte.recortar_voo(f.caminho, f.dsm_caminho, t.ajustes, t.croqui)
+                if res != "já recortado antes":
+                    recorte.registrar(f.id, res)
+                if res == "ok":
                     fila.append(f.id)
         for fid in fila:
             log.info("voo %s: mosaico do ODM recortado na área do ensaio", fid)
