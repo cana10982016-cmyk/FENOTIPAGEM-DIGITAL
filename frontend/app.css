@@ -337,3 +337,10 @@ body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}
 .fd-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .pv-nome{display:flex;gap:6px;align-items:center;margin:2px 0}
 .pv-nome code{font-family:var(--f-data);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+
+/* alinhamento entre datas */
+.hint.warn{color:var(--warn)}
+.al-h{font-size:13px;margin:12px 0 6px}
+.al-pad{display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center;margin:8px 0}
+.al-pad .btn{justify-content:center;padding:6px 0}
+.al-pad select{width:64px;font-size:12px;padding:2px}
