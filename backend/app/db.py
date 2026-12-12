@@ -86,6 +86,8 @@ class Flight(Base):
     altura_info: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # alinhamento com a data de referência: {dx_m, dy_m (total já aplicado, leste/norte), metodo, ref, confianca, em, aviso}
     alinhamento: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # qualidade do voo: {gsd_cm, cobertura_pct, nitidez, sombra_pct, estouro_pct, avisos, nivel}
+    qualidade: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # montagem do ortomosaico a partir das fotos (OpenDroneMap): fotos -> montando -> preparando
     odm_uuid: Mapped[str] = mapped_column(String(64), default="")
     odm_fotos: Mapped[int] = mapped_column(Integer, default=0)

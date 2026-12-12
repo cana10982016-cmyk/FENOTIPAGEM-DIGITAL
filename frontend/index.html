@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=33">
+<link rel="stylesheet" href="app.css?v=35">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -202,6 +202,21 @@
           <p class="hint" id="alPend">Use as setas (ou as setas do teclado) até as linhas desta data caírem em cima das da referência.</p>
           <div class="btns"><button class="btn primary" id="alSave" disabled>Salvar ajuste</button><button class="btn" id="alCancel" hidden>Cancelar</button><button class="btn" id="alUndo" hidden>Voltar para a posição do GPS</button></div>
         </div>
+        <div id="pcBox" hidden>
+          <h4 class="al-h">Pontos de controle (giro e escala)</h4>
+          <p class="hint">Para quando uma data sai girada ou esticada, e não só deslocada. Marque pontos fixos que aparecem em todas as datas (canto de carreador, poste, marco, alvo no chão). Pontos com coordenadas medidas no campo (GPS RTK) corrigem também a data de referência, e o croqui vai junto.</p>
+          <div id="pcList"></div>
+          <div class="btns"><button class="btn" id="pcAddRef">+ Marcar ponto na referência</button><button class="btn" id="pcAddMed">+ Ponto com coordenadas</button></div>
+          <div id="pcMedBox" hidden>
+            <div class="field"><label for="pcNome">Nome</label><input type="text" id="pcNome" placeholder="Marco 1"></div>
+            <div class="row2"><div class="field"><label for="pcLat">Latitude</label><input type="text" id="pcLat" inputmode="decimal" placeholder="-21,123456"></div><div class="field"><label for="pcLon">Longitude</label><input type="text" id="pcLon" inputmode="decimal" placeholder="-48,123456"></div></div>
+            <div class="btns"><button class="btn primary" id="pcMedOk">Adicionar</button></div>
+          </div>
+          <p class="hint" id="pcInfo"></p>
+          <div class="field"><label for="pcModelo">Correção</label><select id="pcModelo"><option value="auto">Deslocar, girar e ajustar a escala</option><option value="desloc">Só deslocar</option><option value="afim">Também deformação (3 ou mais pontos)</option></select></div>
+          <div class="btns"><button class="btn" id="pcMark">Marcar os pontos nesta data</button><button class="btn primary" id="pcApply" disabled>Corrigir com os pontos</button><button class="btn" id="pcClear" hidden>Limpar marcações</button></div>
+          <div class="status" id="pcStatus" hidden></div>
+        </div>
         <h3>Recortar o ortomosaico na área do ensaio</h3>
         <p class="hint">Corta a imagem de todos os voos (e o DSM, quando houver) no contorno do croqui, com uma margem em volta. O mapa, o processamento e o relatório passam a usar a imagem recortada. O original fica guardado e dá para desfazer ou recortar de novo com outra margem. A linha tracejada verde no mapa mostra onde vai cortar.</p>
         <div class="row2"><div class="field"><label for="recM">Margem em volta do croqui (m)</label><input type="number" id="recM" min="0" max="200" step="0.5" value="2"></div></div>
@@ -229,6 +244,8 @@
         </details>
         <h3>Data do voo</h3>
         <div id="dateRadios"></div>
+        <label class="chk"><input type="checkbox" id="cmpChk"> Comparar com outra data (cortina)</label>
+        <div class="field" id="cmpBox" hidden style="margin:4px 0 0 24px"><label for="cmpSel">Data do lado direito</label><select id="cmpSel"></select><p class="hint" style="margin-top:4px">Arraste a linha branca no mapa. As cores usam a mesma escala nas duas datas.</p></div>
         <h3>Camadas</h3>
         <label class="chk"><input type="checkbox" id="lyTrt" checked> Tratamento</label>
         <label class="chk"><input type="checkbox" id="lyPlotId"> Parcela</label>
@@ -374,7 +391,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=45"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

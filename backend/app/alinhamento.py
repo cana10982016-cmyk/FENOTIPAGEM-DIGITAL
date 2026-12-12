@@ -177,3 +177,106 @@ def deslocar(path: str | Path, dx_m: float, dy_m: float) -> None:
             f = (ds.crs.linear_units_factor[1] if ds.crs.linear_units_factor else 1.0) or 1.0
             ex, ny = dx_m / f, dy_m / f
         ds.transform = Affine.translation(ex, ny) * ds.transform
+
+
+# ---------------------------------------------------------------- pontos de controle (giro, escala e deformação)
+# As correções ficam numa transformação afim T em metros locais (leste, norte) em volta de uma âncora (lon0, lat0):
+#   E' = a·E + b·N + c ;  N' = d·E + e·N + f
+# Assim a mesma correção vale para o ortomosaico e o DSM, mesmo que estejam em projeções diferentes, e dá para desfazer.
+
+IDENT = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+
+
+def _en(lon, lat, ancora):
+    lon0, lat0 = ancora
+    return (np.asarray(lon) - lon0) * 111320.0 * math.cos(math.radians(lat0)), (np.asarray(lat) - lat0) * 110540.0
+
+
+def _lonlat(e, n, ancora):
+    lon0, lat0 = ancora
+    return np.asarray(e) / (111320.0 * math.cos(math.radians(lat0))) + lon0, np.asarray(n) / 110540.0 + lat0
+
+
+def compor(t2: list, t1: list) -> list:
+    """T2 ∘ T1 (primeiro T1, depois T2)."""
+    a2, b2, c2, d2, e2, f2 = t2
+    a1, b1, c1, d1, e1, f1 = t1
+    return [a2 * a1 + b2 * d1, a2 * b1 + b2 * e1, a2 * c1 + b2 * f1 + c2,
+            d2 * a1 + e2 * d1, d2 * b1 + e2 * e1, d2 * c1 + e2 * f1 + f2]
+
+
+def inversa(t: list) -> list:
+    a, b, c, d, e, f = t
+    det = a * e - b * d
+    ia, ib, id_, ie = e / det, -b / det, -d / det, a / det
+    return [ia, ib, -(ia * c + ib * f), id_, ie, -(id_ * c + ie * f)]
+
+
+def ajustar(origem: list, destino: list, modelo: str = "auto") -> dict:
+    """Ajusta T (em metros) que leva os pontos `origem` [(E, N)] aos `destino`.
+
+    modelo: "desloc" (1+ pontos), "similar" (giro + escala, 2+), "afim" (deformação, 3+), "auto" = o mais completo
+    que os pontos permitem até "similar" (afim só quando pedido: com poucos pontos ele exagera).
+    """
+    P, Q = np.asarray(origem, float), np.asarray(destino, float)
+    n = len(P)
+    if n < 1:
+        raise RasterError("Marque pelo menos 1 ponto.")
+    if modelo == "auto":
+        modelo = "similar" if n >= 2 else "desloc"
+    if modelo == "afim" and n < 3:
+        raise RasterError("A correção com deformação precisa de pelo menos 3 pontos.")
+    if modelo == "similar" and n < 2:
+        raise RasterError("Giro e escala precisam de pelo menos 2 pontos.")
+    if modelo == "desloc":
+        c, f = (Q - P).mean(axis=0)
+        t = [1.0, 0.0, float(c), 0.0, 1.0, float(f)]
+    elif modelo == "similar":
+        mp, mq = P.mean(axis=0), Q.mean(axis=0)
+        p, q = P - mp, Q - mq
+        den = (p ** 2).sum()
+        if den < 1e-6:
+            raise RasterError("Os pontos estão em cima um do outro: espalhe-os pela área.")
+        a = (p[:, 0] * q[:, 0] + p[:, 1] * q[:, 1]).sum() / den
+        b = (p[:, 0] * q[:, 1] - p[:, 1] * q[:, 0]).sum() / den
+        # E' = a·E − b·N + tx ; N' = b·E + a·N + ty
+        tx, ty = mq[0] - (a * mp[0] - b * mp[1]), mq[1] - (b * mp[0] + a * mp[1])
+        t = [float(a), float(-b), float(tx), float(b), float(a), float(ty)]
+    elif modelo == "afim":
+        A = np.c_[P, np.ones(n)]
+        if np.linalg.matrix_rank(A) < 3:
+            raise RasterError("Os pontos estão em linha: para a deformação, espalhe-os pela área.")
+        sx = np.linalg.lstsq(A, Q[:, 0], rcond=None)[0]
+        sy = np.linalg.lstsq(A, Q[:, 1], rcond=None)[0]
+        t = [float(v) for v in (*sx, *sy)]
+    else:
+        raise RasterError("Modelo de correção desconhecido.")
+    R = np.c_[P[:, 0] * t[0] + P[:, 1] * t[1] + t[2], P[:, 0] * t[3] + P[:, 1] * t[4] + t[5]] - Q
+    res = np.hypot(R[:, 0], R[:, 1])
+    escala = math.sqrt(abs(t[0] * t[4] - t[1] * t[3]))
+    giro = math.degrees(math.atan2(t[3] - t[1], t[0] + t[4]))
+    if not (0.8 < escala < 1.25) or abs(giro) > 15:
+        raise RasterError(f"A correção ficou grande demais (giro {giro:.1f}°, escala {escala:.3f})".replace(".", ",") + f". Confira se clicou nos pontos certos.")
+    return {"T": t, "modelo": modelo, "residuos_m": [round(float(r), 3) for r in res],
+            "rmse_m": round(float(np.sqrt((res ** 2).mean())), 3), "giro_graus": round(giro, 3), "escala": round(escala, 5)}
+
+
+def aplicar(path: str | Path, t: list, ancora: list) -> None:
+    """Aplica T (metros locais em volta da âncora) à georreferência do arquivo, em qualquer projeção."""
+    from rasterio.warp import transform as warp_pts
+    if not path or not Path(path).exists():
+        return
+    with rasterio.open(path, "r+") as ds:
+        if ds.crs is None or ds.transform.is_identity:
+            raise RasterError("Imagem sem georreferência: não dá para mover.")
+        tr = ds.transform
+        px = [(0, 0), (ds.width, 0), (0, ds.height)]
+        xs, ys = zip(*[tr * p for p in px])
+        lon, lat = warp_pts(ds.crs, WGS84, list(xs), list(ys))
+        e, n = _en(lon, lat, ancora)
+        e2, n2 = t[0] * e + t[1] * n + t[2], t[3] * e + t[4] * n + t[5]
+        lon2, lat2 = _lonlat(e2, n2, ancora)
+        x2, y2 = warp_pts(WGS84, ds.crs, list(lon2), list(lat2))
+        # transformação de pixel → coordenada que leva os 3 cantos aos lugares novos (exata)
+        (x0, y0), (x1, y1), (x3, y3) = zip(x2, y2)
+        ds.transform = Affine((x1 - x0) / ds.width, (x3 - x0) / ds.height, x0, (y1 - y0) / ds.width, (y3 - y0) / ds.height, y0)
