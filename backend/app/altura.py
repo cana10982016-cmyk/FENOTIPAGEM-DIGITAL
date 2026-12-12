@@ -243,3 +243,39 @@ def uniformidade(rel: np.ndarray, alt: float) -> dict:
     m = float(dossel.mean())
     return {"ALT_P50": p50, "ALT_CV": float(dossel.std() / m * 100) if m > 0 else None,
             "alt_pct": {"p10": round(p10, 3), "p25": round(p25, 3), "p50": round(p50, 3), "p75": round(p75, 3), "p90": round(p90, 3)}}
+
+
+def taxa_crescimento(voos: list[tuple[int, str, dict]]) -> dict[int, dict]:
+    """Taxa de crescimento em altura (CRESC, cm/dia) de cada parcela desde o voo anterior que mediu a altura dela.
+
+    voos: [(id, "AAAA-MM-DD", resultados)]. Devolve {id: resultados com CRESC} só dos voos que mudaram.
+    Precisa das datas alinhadas entre si (mesmo lugar) para comparar parcela com parcela.
+    """
+    from datetime import date
+
+    def dia(d):
+        try:
+            return date.fromisoformat(str(d)[:10])
+        except (TypeError, ValueError):
+            return None
+
+    seq = sorted([(dia(d), i, r) for i, d, r in voos if r and dia(d)], key=lambda x: (x[0], x[1]))
+    ultimo: dict[str, tuple] = {}  # parcela -> (data, altura)
+    mud: dict[int, dict] = {}
+    for d, i, res in seq:
+        novo = {}
+        for pid, v in res.items():
+            v = dict(v or {})
+            antes = v.pop("CRESC", None)
+            alt = v.get("ALT")
+            if alt is not None and pid in ultimo and (d - ultimo[pid][0]).days > 0:
+                d0, a0 = ultimo[pid]
+                v["CRESC"] = round((alt - a0) * 100.0 / (d - d0).days, 3)
+            if alt is not None:
+                ultimo[pid] = (d, alt)
+            if v.get("CRESC") != antes:
+                mud[i] = None
+            novo[pid] = v
+        if i in mud:
+            mud[i] = novo
+    return mud

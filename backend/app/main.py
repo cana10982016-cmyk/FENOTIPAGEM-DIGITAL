@@ -105,6 +105,8 @@ async def lifespan(app: FastAPI):
                 f.status, f.erro = "erro", "O servidor reiniciou durante o processamento. Processe de novo."
             s.commit()
             _store_missing_previews(s)
+            for t in s.scalars(select(Trial)).all():  # crescimento em altura dos voos já processados
+                _crescimento(s, t)
     if config.PERMITIR_ENVIO:
         from . import odm
         odm.start_worker(_prepare)
@@ -744,6 +746,8 @@ def update_flight(fid: int, body: FlightIn, bg: BackgroundTasks, _: User = Depen
         bg.add_task(_prepare, f.id)
         return flight_out(f)
     s.commit()
+    if "data_voo" in data:
+        _crescimento(s, f.ensaio)
     return flight_out(f)
 
 
@@ -759,8 +763,10 @@ def delete_flight(fid: int, _: User = Depends(current_user), s: Session = Depend
             odm.remove_task(f.odm_uuid)
         shutil.rmtree(odm.fotos_dir(f.id), ignore_errors=True)
     s.execute(delete(PreviewImage).where(PreviewImage.voo_id == f.id))
+    t = f.ensaio
     s.delete(f)
     s.commit()
+    _crescimento(s, t)
     return {"ok": True}
 
 
@@ -1302,6 +1308,22 @@ def _process(tid: int, fids: list[int], recalculo: bool = False) -> None:
                     log.exception("falha ao processar voo %s", fid)
                     f.status, f.erro = "erro", f"Falha no cálculo: {e}"
             s.commit()
+        _crescimento(s, t)
+
+
+def _crescimento(s: Session, t: Trial) -> None:
+    """Recalcula a taxa de crescimento em altura (CRESC) de todos os voos do ensaio, na ordem das datas."""
+    from .altura import taxa_crescimento
+    try:
+        s.refresh(t)
+        mud = taxa_crescimento([(f.id, f.data_voo, f.resultados) for f in t.voos if f.resultados])
+        for f in t.voos:
+            if f.id in mud:
+                f.resultados = mud[f.id]
+        s.commit()
+    except Exception:  # noqa: BLE001
+        log.exception("não consegui calcular o crescimento do ensaio %s", t.id)
+        s.rollback()
 
 
 @app.post("/api/ensaios/{tid}/processar")

@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-crescimento",
+      "data": "2026-12-12",
+      "tipo": "novidade",
+      "titulo": "Crescimento em altura entre datas",
+      "texto": "Com o modelo 3D (DSM) em mais de uma data, cada parcela ganha o índice Crescimento em altura (cm/dia desde o voo anterior). Aparece no mapa, nas tabelas, nos testes de médias e nos gráficos de evolução. Alinhe as datas antes, para comparar a mesma parcela.",
+      "onde": "Mapa e Resultados › índice Crescimento em altura"
+    },
+    {
       "id": "2026-12-12-qualidade-voo",
       "data": "2026-12-12",
       "tipo": "novidade",
