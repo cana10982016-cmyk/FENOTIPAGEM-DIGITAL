@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-odm-qualidade",
+      "data": "2026-12-12",
+      "tipo": "correção",
+      "titulo": "Ortomosaico montado das fotos sem deformações",
+      "texto": "A montagem pelas fotos ficou mais caprichada para a cana: menos manchas \"derretidas\" e bordas esticadas. As fotos com a câmera olhando para o horizonte ficam de fora sozinhas, e o ortomosaico agora sai na mesma resolução (cm/px) que aparece antes de montar.",
+      "onde": "Voos de drone › Montar a partir das fotos"
+    },
+    {
       "id": "2026-12-09-litchi-fotos",
       "data": "2026-12-09",
       "tipo": "novidade",
