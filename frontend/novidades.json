@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-12-odm-recorte",
+      "data": "2026-12-12",
+      "tipo": "melhoria",
+      "titulo": "Ortomosaico recortado na área do ensaio",
+      "texto": "O mosaico montado pelas fotos agora é cortado sozinho na área do plano de voo (e do croqui), com 15 m de margem. As bordas deformadas, onde o terreno aparece em poucas fotos, somem. Os voos já montados também foram recortados.",
+      "onde": "Voos de drone"
+    },
+    {
       "id": "2026-12-12-alinhar-datas",
       "data": "2026-12-12",
       "tipo": "novidade",
