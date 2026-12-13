@@ -720,10 +720,10 @@ def assemble(fid: int, _: User = Depends(current_user), s: Session = Depends(get
         raise HTTPException(409, "Envie as fotos antes de montar.")
     if f.odm_fotos < 5:
         raise HTTPException(400, "Envie pelo menos 5 fotos com sobreposição.")
-    if f.odm_uuid:
-        from . import odm
-        odm.remove_task(f.odm_uuid)
-    f.status, f.erro, f.odm_uuid, f.odm_progresso = "montando", "", "", None
+    from . import odm
+    for u in {f.odm_uuid, f.odm_uuid_dsm} - {"", None}:
+        odm.remove_task(u)
+    f.status, f.erro, f.odm_uuid, f.odm_uuid_dsm, f.odm_progresso = "montando", "", "", "", None
     s.commit()
     return flight_out(f)
 
@@ -759,8 +759,9 @@ def delete_flight(fid: int, _: User = Depends(current_user), s: Session = Depend
             Path(p).unlink(missing_ok=True)
     if f.odm_uuid or f.odm_fotos:
         from . import odm
-        if f.odm_uuid and f.status == "montando":
-            odm.remove_task(f.odm_uuid)
+        if f.status == "montando":
+            for u in {f.odm_uuid, f.odm_uuid_dsm} - {"", None}:
+                odm.remove_task(u)
         shutil.rmtree(odm.fotos_dir(f.id), ignore_errors=True)
     s.execute(delete(PreviewImage).where(PreviewImage.voo_id == f.id))
     t = f.ensaio

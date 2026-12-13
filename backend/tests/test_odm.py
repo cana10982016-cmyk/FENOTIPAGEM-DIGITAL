@@ -131,8 +131,11 @@ def test_montagem_pelas_fotos(client):
         v = client.get(f"/api/voos/{f['id']}").json()
         if v["status"] not in ("montando",):
             break
-    t = next(iter(TASKS.values()))
-    assert t["committed"] and len(t["imgs"]) == 26 and '"dsm"' in t["options"]
+    ts = [t for t in TASKS.values() if "60 DAP" in t["name"]]
+    orto = [t for t in ts if '"fast-orthophoto"' in t["options"]]
+    alt = [t for t in ts if '"dsm"' in t["options"] and '"skip-orthophoto"' in t["options"]]
+    assert len(ts) == 2 and len(orto) == 1 and len(alt) == 1  # ortomosaico direto das fotos + tarefa só da altura
+    assert all(t["committed"] and len(t["imgs"]) == 26 for t in ts)
     # com o croqui pronto, o voo montado já sai processado, com a altura das plantas pelo DSM
     assert v["status"] == "processado", v["erro"]
     assert v["georref"] and v["dsm_arquivo"] and v["previa_w"] > 0
@@ -260,11 +263,15 @@ def test_escolher_fotos_sem_metadados_manda_tudo(tmp_path):
     assert odm.escolher_fotos(fotos) == (fotos, 0, 0)
 
 
-def test_qualidades_na_resolucao_das_fotos():
+def test_tarefas_por_qualidade():
     from app import odm
-    for q in odm.QUALIDADES.values():
-        res = {o["name"]: o["value"] for o in q}
-        assert res["orthophoto-resolution"] <= 0.5
+    assert [t for t, _ in odm.tarefas("rapido")] == ["orto"]
+    for q in ("completo", "maxima"):
+        ts = dict(odm.tarefas(q))
+        o = {x["name"]: x["value"] for x in ts["orto"]}
+        d = {x["name"]: x["value"] for x in ts["dsm"]}
+        assert o["fast-orthophoto"] is True and o["orthophoto-resolution"] <= 0.5
+        assert d["dsm"] is True and d["skip-orthophoto"] is True
 
 
 def test_recorte_na_area_do_plano(tmp_path):

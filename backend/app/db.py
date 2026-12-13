@@ -90,6 +90,8 @@ class Flight(Base):
     qualidade: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # montagem do ortomosaico a partir das fotos (OpenDroneMap): fotos -> montando -> preparando
     odm_uuid: Mapped[str] = mapped_column(String(64), default="")
+    # tarefa separada só para o DSM (altura); o ortomosaico sai da tarefa odm_uuid, no modo direto das fotos
+    odm_uuid_dsm: Mapped[str] = mapped_column(String(64), default="")
     odm_fotos: Mapped[int] = mapped_column(Integer, default=0)
     odm_qualidade: Mapped[str] = mapped_column(String(20), default="")
     odm_progresso: Mapped[float | None] = mapped_column(Float, nullable=True)
