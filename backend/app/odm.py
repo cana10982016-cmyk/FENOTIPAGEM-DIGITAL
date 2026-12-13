@@ -27,30 +27,33 @@ from .db import Flight, SessionLocal, Trial
 log = logging.getLogger("fenotipagem.odm")
 
 FOTO_EXT = {".jpg", ".jpeg", ".tif", ".tiff", ".png", ".dng"}
-# orthophoto-resolution baixo = "a resolução das fotos": o ODM nunca faz o mosaico mais fino que o GSD das
-# fotos, então com 0,5 cm ele sai exatamente na resolução que o app mostra antes de montar (antes, 2 cm fixos
-# faziam um voo de 1,1 cm/px virar 2 cm/px depois de pronto).
+# O ortomosaico sai sempre no modo "direto das fotos" (fast-orthophoto): as fotos são projetadas sobre o
+# terreno, sem a superfície 3D da cana. Com a superfície 3D (modo completo do ODM) a cana alta, com folhas que
+# se mexem entre uma foto e outra, saía borrada, esticada e com manchas "derretidas" (teste de 12/12/2026 com
+# as fotos de 29/08: modo direto nítido a 1 cm/px em 4 min para 60 fotos). Parecido com o DroneDeploy.
+# orthophoto-resolution baixo = a resolução das fotos (o ODM nunca faz mais fino que o GSD).
 RES_FOTOS = 0.5
-QUALIDADES = {
-    # rápido: só ortomosaico (sem altura), bem mais leve
-    "rapido": [{"name": "fast-orthophoto", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
-               {"name": "auto-boundary", "value": True}],
-    # completo: ortomosaico + modelo de superfície (DSM) para a altura de plantas.
-    # Nuvem de pontos "high" e mais pontos-chave por foto: com "medium" a cana (textura repetida e folhas que
-    # se mexem) gerava uma superfície falhada e o mosaico saía "derretido", com manchas e bordas esticadas.
-    "completo": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
-                 {"name": "dem-resolution", "value": 2}, {"name": "pc-quality", "value": "high"},
-                 {"name": "feature-quality", "value": "high"}, {"name": "min-num-features", "value": 12000},
-                 {"name": "mesh-size", "value": 300000}, {"name": "auto-boundary", "value": True},
-                 # economiza memória: o modelo 3D texturizado completo não é usado na fenotipagem
-                 {"name": "skip-3dmodel", "value": True}],
-    # máxima: pontos-chave "ultra", DSM na resolução máxima (mais lento, servidor de 32 GB)
-    "maxima": [{"name": "dsm", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
-               {"name": "dem-resolution", "value": 1}, {"name": "pc-quality", "value": "high"},
-               {"name": "feature-quality", "value": "ultra"}, {"name": "min-num-features", "value": 16000},
-               {"name": "mesh-size", "value": 400000}, {"name": "mesh-octree-depth", "value": 12},
-               {"name": "auto-boundary", "value": True}, {"name": "skip-3dmodel", "value": True}],
+ORTO = [{"name": "fast-orthophoto", "value": True}, {"name": "orthophoto-resolution", "value": RES_FOTOS},
+        {"name": "auto-boundary", "value": True}]
+# A altura (DSM) vem de uma segunda tarefa, só com a nuvem de pontos densa, sem gerar ortomosaico.
+_DSM_BASE = [{"name": "dsm", "value": True}, {"name": "skip-orthophoto", "value": True},
+             {"name": "skip-3dmodel", "value": True}, {"name": "auto-boundary", "value": True},
+             {"name": "pc-quality", "value": "high"}]
+DSM = {
+    "completo": _DSM_BASE + [{"name": "dem-resolution", "value": 2}, {"name": "feature-quality", "value": "high"},
+                             {"name": "min-num-features", "value": 12000}],
+    "maxima": _DSM_BASE + [{"name": "dem-resolution", "value": 1}, {"name": "feature-quality", "value": "ultra"},
+                           {"name": "min-num-features", "value": 16000}],
 }
+QUALIDADES = ("rapido", "completo", "maxima")
+
+
+def tarefas(qualidade: str) -> list[tuple[str, list]]:
+    """[(tipo, opções)]: sempre o ortomosaico; com altura, mais uma tarefa para o DSM."""
+    q = qualidade if qualidade in QUALIDADES else "completo"
+    return [("orto", ORTO)] + ([("dsm", DSM[q])] if q in DSM else [])
+
+
 # códigos de status do NodeODM
 QUEUED, RUNNING, FAILED, COMPLETED, CANCELED = 10, 20, 30, 40, 50
 LOTE = 20  # fotos por envio ao ODM
@@ -140,18 +143,20 @@ def escolher_fotos(fotos: list[Path]) -> tuple[list[Path], int, int]:
     return usar, tortas, baixas
 
 
-def _submit(f: Flight) -> str:
+def _fotos_para_enviar(f: Flight) -> list[Path]:
     fotos = sorted(p for p in fotos_dir(f.id).iterdir() if p.suffix.lower() in FOTO_EXT)
     fotos, tortas, baixas = escolher_fotos(fotos)
     if tortas or baixas:
         log.info("voo %s: %s foto(s) inclinada(s) e %s baixa(s) ficaram de fora do ODM", f.id, tortas, baixas)
     if len(fotos) < 5:
         raise OdmError("Envie pelo menos 5 fotos com sobreposição para montar o ortomosaico.")
-    opts = QUALIDADES.get(f.odm_qualidade or "completo", QUALIDADES["completo"])
+    return fotos
+
+
+def _nova_tarefa(f: Flight, fotos: list[Path], opts: list, nome: str, outputs: list[str], parte: int, partes: int) -> str:
     # o NodeODM só lê os campos em multipart/form-data (com urlencoded ignora as opções)
-    # outputs: o pacote final leva só o ortomosaico e o DSM (bem menor para baixar)
-    form = {"name": (None, f"voo-{f.id} {f.rotulo}"[:100]), "options": (None, json.dumps(opts)),
-            "outputs": (None, json.dumps(["odm_orthophoto/odm_orthophoto.tif", "odm_dem/dsm.tif"]))}
+    form = {"name": (None, f"voo-{f.id} {nome} {f.rotulo}"[:100]), "options": (None, json.dumps(opts)),
+            "outputs": (None, json.dumps(outputs))}
     d = _check(requests.post(_url("/task/new/init"), files=form, timeout=60))
     uid = d["uuid"]
     for i in range(0, len(fotos), LOTE):
@@ -162,9 +167,26 @@ def _submit(f: Flight) -> str:
         finally:
             for _, (_, fh, _) in files:
                 fh.close()
-        _set(f.id, odm_progresso=round(-(i + LOTE) / len(fotos) * 100, 1))  # negativo = enviando fotos
+        feito = (parte + min(1.0, (i + LOTE) / len(fotos))) / partes
+        _set(f.id, odm_progresso=round(-feito * 100, 1))  # negativo = enviando fotos
     _check(requests.post(_url(f"/task/new/commit/{uid}"), timeout=120))
     return uid
+
+
+def _submit(f: Flight) -> tuple[str, str]:
+    """Cria as tarefas no ODM. Devolve (uuid do ortomosaico, uuid do DSM ou "")."""
+    fotos = _fotos_para_enviar(f)
+    ts = tarefas(f.odm_qualidade or "completo")
+    uids = {}
+    try:
+        for k, (tipo, opts) in enumerate(ts):
+            out = ["odm_orthophoto/odm_orthophoto.tif"] if tipo == "orto" else ["odm_dem/dsm.tif"]
+            uids[tipo] = _nova_tarefa(f, fotos, opts, "ortomosaico" if tipo == "orto" else "altura", out, k, len(ts))
+    except Exception:
+        for u in uids.values():
+            remove_task(u)
+        raise
+    return uids["orto"], uids.get("dsm", "")
 
 
 def _download(uid: str, asset: str, dest: Path) -> bool:
@@ -178,29 +200,45 @@ def _download(uid: str, asset: str, dest: Path) -> bool:
     return dest.stat().st_size > 0
 
 
-def _fetch_results(f: Flight) -> tuple[Path, Path | None]:
+def _baixar_zip(uid: str, want: str, dest: Path) -> bool:
+    """Nós antigos só entregam o pacote completo."""
+    z = Path(f"{dest}_all.zip")
+    try:
+        if not _download(uid, "all.zip", z):
+            return False
+        with zipfile.ZipFile(z) as zz:
+            if want not in zz.namelist():
+                return False
+            with zz.open(want) as src, dest.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+        return True
+    finally:
+        z.unlink(missing_ok=True)
+
+
+def _fetch_results(f: Flight, dsm_uid: str | None) -> tuple[Path, Path | None]:
     base = config.UPLOAD_DIR / f"{f.ensaio_id}_odm{f.id}"
     orto, dsm = Path(f"{base}.tif"), Path(f"{base}_dsm.tif")
-    ok_o = _download(f.odm_uuid, "orthophoto.tif", orto)
-    ok_d = (f.odm_qualidade != "rapido") and _download(f.odm_uuid, "dsm.tif", dsm)
-    if not ok_o:
-        # nós antigos só entregam o pacote completo
-        z = Path(f"{base}_all.zip")
-        if not _download(f.odm_uuid, "all.zip", z):
-            raise OdmError("O OpenDroneMap terminou mas não entregou o ortomosaico.")
-        with zipfile.ZipFile(z) as zz:
-            names = zz.namelist()
-            for want, out in (("odm_orthophoto/odm_orthophoto.tif", orto), ("odm_dem/dsm.tif", dsm)):
-                if want in names:
-                    with zz.open(want) as src, out.open("wb") as dst:
-                        shutil.copyfileobj(src, dst)
-        z.unlink(missing_ok=True)
-        ok_o, ok_d = orto.exists(), dsm.exists()
-        if not ok_o:
-            raise OdmError("O pacote do OpenDroneMap não tem o ortomosaico.")
+    if not (_download(f.odm_uuid, "orthophoto.tif", orto) or _baixar_zip(f.odm_uuid, "odm_orthophoto/odm_orthophoto.tif", orto)):
+        raise OdmError("O OpenDroneMap terminou mas não entregou o ortomosaico.")
+    ok_d = bool(dsm_uid) and (_download(dsm_uid, "dsm.tif", dsm) or _baixar_zip(dsm_uid, "odm_dem/dsm.tif", dsm))
     if not ok_d:
         dsm.unlink(missing_ok=True)
     return orto, (dsm if ok_d else None)
+
+
+def _estado(uid: str) -> tuple[str, float, str]:
+    """("rodando" | "pronto" | "erro", progresso 0-100, mensagem de erro) de uma tarefa do ODM."""
+    r = requests.get(_url(f"/task/{uid}/info"), timeout=30)
+    if r.status_code == 404:
+        raise OdmError("A tarefa sumiu do OpenDroneMap (o programa foi reiniciado?). Envie as fotos de novo.")
+    d = _check(r)
+    code = (d.get("status") or {}).get("code")
+    if code in (QUEUED, RUNNING):
+        return "rodando", float(d.get("progress") or 0), ""
+    if code == COMPLETED:
+        return "pronto", 100.0, ""
+    return "erro", 100.0, (d.get("status") or {}).get("errorMessage") or ("cancelada" if code == CANCELED else "falhou")
 
 
 def _set(fid: int, **kw) -> None:
@@ -287,19 +325,23 @@ def _step(prepare) -> None:
                         continue
                     f.erro = ""
                     s.commit()
-                    uid = _submit(f)
-                    _set(fid, odm_uuid=uid, odm_progresso=0.0)
+                    uid, uid_dsm = _submit(f)
+                    _set(fid, odm_uuid=uid, odm_uuid_dsm=uid_dsm, odm_progresso=0.0)
                     continue
-                r = requests.get(_url(f"/task/{f.odm_uuid}/info"), timeout=30)
-                if r.status_code == 404:
-                    raise OdmError("A tarefa sumiu do OpenDroneMap (o programa foi reiniciado?). Envie as fotos de novo.")
-                d = _check(r)
-                code = (d.get("status") or {}).get("code")
-                if code in (QUEUED, RUNNING):
-                    f.odm_progresso, f.erro = float(d.get("progress") or 0), ""
-                    s.commit()
-                elif code == COMPLETED:
-                    orto, dsm = _fetch_results(f)
+                st_o, prog_o, msg_o = _estado(f.odm_uuid)
+                if f.odm_uuid_dsm:
+                    st_d, prog_d, msg_d = _estado(f.odm_uuid_dsm)
+                    dsm_uid = f.odm_uuid_dsm
+                else:  # tarefa única (voos enviados antes desta versão): o DSM vem da mesma tarefa
+                    st_d, prog_d, msg_d = st_o, prog_o, ""
+                    dsm_uid = f.odm_uuid if (f.odm_qualidade or "completo") != "rapido" else ""
+                if st_o == "erro":
+                    raise OdmError(f"O OpenDroneMap não conseguiu montar: {msg_o}. Confira a sobreposição das fotos.")
+                if st_o == "pronto" and st_d in ("pronto", "erro"):
+                    if st_d == "erro":
+                        log.warning("voo %s: DSM falhou (%s); fica só o ortomosaico", fid, msg_d)
+                        dsm_uid = ""
+                    orto, dsm = _fetch_results(f, dsm_uid)
                     t = s.get(Trial, f.ensaio_id)
                     if t:
                         res = recorte.recortar_voo(str(orto), str(dsm) if dsm else None, t.ajustes, t.croqui)
@@ -308,14 +350,16 @@ def _step(prepare) -> None:
                     f.caminho, f.arquivo, f.tamanho = str(orto), f"Ortomosaico ODM ({f.odm_fotos} fotos)", orto.stat().st_size
                     if dsm:
                         f.dsm_caminho, f.dsm_arquivo = str(dsm), "DSM do OpenDroneMap"
-                    f.status, f.odm_progresso, f.erro = "preparando", 100.0, ""
+                    f.status, f.odm_progresso = "preparando", 100.0
+                    f.erro = "" if st_d != "erro" else "A altura (DSM) não pôde ser calculada nesta montagem; o ortomosaico ficou pronto."
                     s.commit()
-                    remove_task(f.odm_uuid)
+                    for u in {f.odm_uuid, f.odm_uuid_dsm} - {""}:
+                        remove_task(u)
                     shutil.rmtree(fotos_dir(fid), ignore_errors=True)
                     prepare(fid)
                 else:
-                    msg = (d.get("status") or {}).get("errorMessage") or ("cancelada" if code == CANCELED else "falhou")
-                    raise OdmError(f"O OpenDroneMap não conseguiu montar: {msg}. Confira a sobreposição das fotos.")
+                    f.odm_progresso, f.erro = round((prog_o + prog_d) / 2, 1), ""
+                    s.commit()
             except OdmError as e:
                 f.status, f.erro = "erro", str(e)
                 s.commit()

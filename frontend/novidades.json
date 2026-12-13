@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-13-odm-nitido",
+      "data": "2026-12-13",
+      "tipo": "correção",
+      "titulo": "Ortomosaico montado das fotos nítido, sem partes derretidas",
+      "texto": "O ortomosaico agora é montado projetando as fotos direto sobre o terreno, como no DroneDeploy, e sai nítido na resolução das fotos. A altura das plantas (DSM) é calculada numa etapa separada, ao mesmo tempo.",
+      "onde": "Voos de drone › Montar a partir das fotos"
+    },
+    {
       "id": "2026-12-12-crescimento",
       "data": "2026-12-12",
       "tipo": "novidade",
