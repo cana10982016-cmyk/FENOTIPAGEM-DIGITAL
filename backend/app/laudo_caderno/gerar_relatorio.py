@@ -1406,6 +1406,8 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     # ================= 4. RESULTADOS =================
     D.titulo('RESULTADOS E DISCUSSÃO', 0)
     ntab = 5
+    nfig = 2 if cad['clima'] else 1
+    E.teste_txt = f'{teste} ({nivel}%)'
     disc = tx.get('discussao', {})
     for s in secs_presentes:
         D.titulo(SECOES[s], 1)
@@ -1418,10 +1420,18 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
                     D.par(p)
             tabela_resultado(D, E, b, ntab, local_cap, ano)
             ntab += 1
+            if not tx.get('sem_graficos'):
+                alvo_b = _alvo_cientifico(b) if any(c.get('e') for c in b['cols']) else None
+                ultimo = not alvo_b or not any(_alvo_cientifico(o) == alvo_b and any(c.get('e') for c in o['cols'])
+                                               for o in E.blocos[E.blocos.index(b) + 1:])
+                for png, leg in figuras_bloco(E, b, ultimo):
+                    D.imagem(png, largura_cm=15, altura_max_cm=9)
+                    D.par(f'**Figura {nfig}.** {leg}. {local_cap}. {ano}.', estilo='nota', tam=10)
+                    nfig += 1
         for p in disc.get(s, []) or []:
             D.par(p)
     if fen:
-        fenotipagem.secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=2)
+        fenotipagem.secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=nfig)
     if tx.get('fechamento'):
         for p in tx['fechamento']:
             D.par(p)
@@ -1775,6 +1785,114 @@ def conclusoes_auto(E):
     cs[-1] = cs[-1].rstrip(';') + ('.' if not cs[-1].endswith(']') else '')
     E.pend('Conclusões geradas automaticamente a partir das tabelas: revisar.')
     return cs
+
+
+def _num_val(x):
+    if x is None:
+        return None
+    if isinstance(x, dict):
+        return x.get('v')
+    return float(x)
+
+
+def grafico_barras(rotulos, valores, textos, titulo, ylabel=''):
+    """Gráfico de colunas no estilo dos relatórios InovaAgro (azul, valor sobre a barra, rótulo dose/produto)."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    import textwrap
+    n = len(valores)
+    fig, ax = plt.subplots(figsize=(max(6.5, 1.35 * n + 2), 3.9), dpi=150)
+    xs = list(range(n))
+    ax.bar(xs, valores, color='#4472C4', width=0.55, zorder=2)
+    top = max([v for v in valores if v is not None] + [1])
+    for x, v, t in zip(xs, valores, textos):
+        ax.text(x, v + top * 0.02, t, ha='center', va='bottom', fontsize=8.5, color='#404040')
+    ax.set_xticks(xs)
+    ax.set_xticklabels(['\n'.join(textwrap.wrap(r, 20)) for r in rotulos], fontsize=7.5, color='#404040')
+    ax.set_ylim(0, top * 1.18)
+    ax.yaxis.grid(True, color='#D9D9D9', lw=0.8, zorder=0)
+    ax.tick_params(axis='y', labelsize=8, colors='#595959')
+    ax.tick_params(axis='x', length=0)
+    for sp in ('top', 'right', 'left'):
+        ax.spines[sp].set_visible(False)
+    ax.spines['bottom'].set_color('#BFBFBF')
+    if ylabel:
+        ax.set_ylabel(ylabel, fontsize=8.5, color='#595959')
+    ax.set_title(titulo, fontsize=11, color='#595959')
+    fig.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png')
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def _alvo_cientifico(b):
+    txt = ' '.join([b['tabs'][0]['variavel'] if b.get('tabs') else '', b.get('nome', ''), b.get('alvo', ''),
+                    b['cols'][0]['grupo'] if b['cols'] else ''])
+    for n in sorted(NOMES_CIENTIFICOS, key=len, reverse=True):
+        if n.lower() in txt.lower() and '.' not in n.split()[0]:
+            return n
+    return b.get('alvo') or b.get('nome') or ('doenças' if b['tipo'] in ('severidade', 'incidencia') else 'pragas')
+
+
+def figuras_bloco(E, b, ultimo_do_alvo=True):
+    """Lista de (png, legenda_sem_numero) para o bloco. Pragas: eficiência média (Abbott) ao longo das avaliações
+    (como nos relatórios 138/181); demais variáveis: médias da última avaliação com as letras do teste."""
+    T1 = E.t_test
+    rot = lambda t: (f"{E.T[t]['dose']} – " if E.T[t]['dose'] != '-' else '') + E.nome_trat(t)
+    ecols = [c for c in b['cols'] if c.get('e')]
+    if ecols:
+        if not ultimo_do_alvo:
+            return []
+        ts = [t for t in E.T if t != T1]
+        # Abbott só é definido quando a testemunha tem infestação: ignora épocas com testemunha = 0 (como no 181)
+        def _test_pos(ec):
+            mc = next((c for c in b['cols'] if not c.get('e') and not c['ir'] and c['per'] is ec['per']), None)
+            v = _num_val(mc['vals'].get(T1)) if mc else None
+            return v is None or v > 0
+        ecols = [c for c in ecols if _test_pos(c)] or ecols
+        vals = []
+        for t in ts:
+            xs = [_num_val(c['vals'].get(t)) for c in ecols]
+            xs = [x for x in xs if x is not None]
+            vals.append(sum(xs) / len(xs) if xs else 0.0)
+        if not any(vals):
+            return []
+        alvo = _alvo_cientifico(b)
+        png = grafico_barras([rot(t) for t in ts], vals, [fmt(v) for v in vals],
+                             f'Eficiência (%) média no controle de {alvo}', 'Eficiência (%)')
+        return [(png, f'Média da eficiência dos tratamentos ao longo das avaliações para o controle de {alvo} '
+                      f'na cultura da {SC}')]
+    if b['tipo'] in ('solo', 'foliar', 'sintomas', 'outra', 'aacpd'):
+        return []
+    cand = [c for c in b['cols'] if not c['ir'] and not c.get('e')]
+    if b['tipo'] == 'tch':
+        cand = [c for c in cand if 'TAH' not in c['grupo']] or cand
+    if b['tipo'] == 'atr':
+        cand = [c for c in cand if c['grupo'] not in ('ºBRIX', 'POL')] or cand
+    cand = [c for c in cand if any(_num_val(c['vals'].get(t)) is not None for t in E.T)]
+    if not cand:
+        return []
+    c = cand[-1]
+    ts = list(E.T)
+    vals = [_num_val(c['vals'].get(t)) or 0.0 for t in ts]
+    if not any(vals):
+        return []
+    txts = []
+    for t in ts:
+        x = c['vals'].get(t)
+        txts.append((x.get('txt', fmt(_num_val(x))) + (' ' + x['letra'] if x.get('letra') else '')) if isinstance(x, dict) else fmt(_num_val(x) or 0))
+    nome = VAR[b['tipo']]['nome'] or c['grupo'].lower()
+    if b['tipo'] == 'tch':
+        nome = 'produtividade de colmos (TCH)'
+    if b['tipo'] == 'incidencia':
+        nome = f'incidência de {b.get("alvo", "")}'
+    quando = '' if b['tipo'] in ('tch', 'atr') else f' aos {c["sub"]}'
+    tit = nome[:1].upper() + nome[1:] + quando
+    png = grafico_barras([rot(t) if t != E.t_test or E.T[t]['dose'] != '-' else E.nome_trat(t) for t in ts], vals, txts, tit)
+    return [(png, f'{nome[:1].upper() + nome[1:]}{quando} em função dos tratamentos avaliados na cultura da {SC}. '
+                  f'Médias seguidas pela mesma letra não diferem entre si pelo teste de {E.teste_txt}')]
 
 
 def grafico_clima(clima):
