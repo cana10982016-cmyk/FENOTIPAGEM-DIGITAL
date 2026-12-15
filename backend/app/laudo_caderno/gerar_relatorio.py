@@ -218,6 +218,12 @@ class Doc:
         r = p.add_run(texto)
         if VIS['on']:
             r.font.color.rgb = RGBColor.from_string(VIS['verde'] if nivel < 2 else VIS['cinza'])
+            # cor também na marca do parágrafo, para o número automático ("1.", "3.2") sair verde
+            mrp = OxmlElement('w:rPr'); cc = OxmlElement('w:color')
+            cc.set(qn('w:val'), VIS['verde'] if nivel < 2 else VIS['cinza']); mrp.append(cc)
+            if nivel == 0:
+                sz = OxmlElement('w:sz'); sz.set(qn('w:val'), '26'); mrp.append(sz)
+            pPr.append(mrp)
             if nivel == 0:
                 r.font.size = Pt(13)
                 bd = OxmlElement('w:pBdr'); e = OxmlElement('w:bottom')
@@ -361,7 +367,47 @@ class Doc:
         uf = OxmlElement('w:updateFields'); uf.set(qn('w:val'), 'true')
         st.append(uf)
 
+    # ordem dos elementos exigida pelo esquema OOXML (o Word recusa arquivos fora de ordem; o LibreOffice não)
+    _ORDEM = {
+        'pPr': ['pStyle', 'keepNext', 'keepLines', 'pageBreakBefore', 'framePr', 'widowControl', 'numPr',
+                'suppressLineNumbers', 'pBdr', 'shd', 'tabs', 'suppressAutoHyphens', 'kinsoku', 'wordWrap',
+                'overflowPunct', 'topLinePunct', 'autoSpaceDE', 'autoSpaceDN', 'bidi', 'adjustRightInd', 'snapToGrid',
+                'spacing', 'ind', 'contextualSpacing', 'mirrorIndents', 'suppressOverlap', 'jc', 'textDirection',
+                'textAlignment', 'textboxTightWrap', 'outlineLvl', 'divId', 'cnfStyle', 'rPr', 'sectPr', 'pPrChange'],
+        'tcPr': ['cnfStyle', 'tcW', 'gridSpan', 'hMerge', 'vMerge', 'tcBorders', 'shd', 'noWrap', 'tcMar',
+                 'textDirection', 'tcFitText', 'vAlign', 'hideMark'],
+        'trPr': ['cnfStyle', 'divId', 'gridBefore', 'gridAfter', 'wBefore', 'wAfter', 'cantSplit', 'trHeight',
+                 'tblHeader', 'tblCellSpacing', 'jc', 'hidden'],
+        'tblPr': ['tblStyle', 'tblpPr', 'tblOverlap', 'bidiVisual', 'tblStyleRowBandSize', 'tblStyleColBandSize',
+                  'tblW', 'jc', 'tblCellSpacing', 'tblInd', 'tblBorders', 'shd', 'tblLayout', 'tblCellMar', 'tblLook'],
+    }
+
+    def _ordenar(self, raiz):
+        W_ = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+        for tag, ordem in self._ORDEM.items():
+            pos = {n: i for i, n in enumerate(ordem)}
+            for el in raiz.iter(W_ + tag):
+                filhos = list(el)
+                vistos, uniq = set(), []
+                for ch in filhos:  # remove duplicados do mesmo tipo (fica o último)
+                    nome = ch.tag.replace(W_, '')
+                    if nome in pos:
+                        uniq = [u for u in uniq if u.tag != ch.tag]
+                    uniq.append(ch)
+                uniq.sort(key=lambda ch: pos.get(ch.tag.replace(W_, ''), 999))
+                for ch in filhos:
+                    el.remove(ch)
+                for ch in uniq:
+                    el.append(ch)
+
     def salvar(self, caminho):
+        self._ordenar(self.d.element)
+        for s in self.d.sections:
+            for hf in (s.header, s.footer, s.first_page_header, s.first_page_footer):
+                try:
+                    self._ordenar(hf._element)
+                except Exception:
+                    pass
         self.d.save(caminho)
 
 
@@ -1207,6 +1253,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     if VIS['on']:
         import visual
         visual.aplicar_fonte(D.d)
+        visual.numeracao_verde(D.d, cor=VIS['verde'])
         visual.aplicar_cabecalho_rodape(D.d, f'InovaAgro Consultoria e Experimentação Agrícola  |  Ensaio {n_ens}  |  '
                                               f'Safra {safra}  |  {mun}/MG  |  inovaagro@yahoo.com')
         p0 = D.par('RELATÓRIO TÉCNICO DE EFICIÊNCIA E PRATICABILIDADE AGRONÔMICA', estilo='livre', negrito=True, tam=9.5,
@@ -1894,9 +1941,9 @@ def grafico_barras(rotulos, valores, textos, titulo, ylabel=''):
     ax.bar(xs, valores, color=COR_BARRA if VIS['on'] else '#4472C4', width=0.55, zorder=2)
     top = max([v for v in valores if v is not None] + [1])
     for x, v, t in zip(xs, valores, textos):
-        ax.text(x, v + top * 0.02, t, ha='center', va='bottom', fontsize=8.5, color='#404040')
+        ax.text(x, v + top * 0.02, t, ha='center', va='bottom', fontsize=10, fontweight='bold', color='#404040')
     ax.set_xticks(xs)
-    ax.set_xticklabels(['\n'.join(textwrap.wrap(r, 20)) for r in rotulos], fontsize=7.5, color='#404040')
+    ax.set_xticklabels(['\n'.join(textwrap.wrap(r, 18)) for r in rotulos], fontsize=9, color='#404040')
     ax.set_ylim(0, top * 1.18)
     ax.yaxis.grid(True, color='#D9D9D9', lw=0.8, zorder=0)
     ax.tick_params(axis='y', labelsize=8, colors='#595959')

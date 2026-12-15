@@ -81,11 +81,15 @@ def _folha(d, cx, cy, comp, larg, ang, cor):
 
 def fundo_capa(logo_parceiro=None):
     W, H = _cm(21.0), _cm(29.7)
+    # fundo em degradê vertical (verde escuro -> verde do logo), limpo e sem desenhos
     im = Image.new('RGB', (W, H), VERDE_ESC)
     d = ImageDraw.Draw(im)
-    import math
-    _folha(d, W * 0.78, H * 0.62, W * 0.95, W * 0.42, math.radians(-35), VERDE_FOLHA)
-    _folha(d, W * 0.12, H * 0.98, W * 0.9, W * 0.38, math.radians(-20), VERDE_FOLHA)
+    topo, base = VERDE_ESC, (52, 92, 14)
+    for y in range(H):
+        t = y / H
+        d.line([(0, y), (W, y)], fill=tuple(int(topo[k] + (base[k] - topo[k]) * t) for k in range(3)))
+    # linha fina lima separando logo e título
+    d.rectangle([(W - _cm(4)) // 2, _cm(11.3), (W + _cm(4)) // 2, _cm(11.3) + max(2, _cm(0.06))], fill=LIMA)
     d.rectangle([0, H - _cm(0.35), W, H], fill=LIMA)
     logo = _logo_branco(_logo_inovaagro())
     lw = _cm(11)
@@ -255,3 +259,39 @@ def aplicar_fonte(doc, nome='Arial'):
                 for k in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'):
                     if rf.get(qn(k)):
                         rf.set(qn(k), nome)
+
+
+def numeracao_verde(doc, num_id='3', cor='4E7A0B'):
+    """Pinta de verde os números automáticos dos títulos (lista numId 3 do modelo)."""
+    try:
+        numbering = doc.part.numbering_part.element
+    except Exception:
+        return
+    W_ = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+    absid = None
+    for n in numbering.findall(W_ + 'num'):
+        if n.get(W_ + 'numId') == num_id:
+            a = n.find(W_ + 'abstractNumId')
+            absid = a.get(W_ + 'val') if a is not None else None
+    for an in numbering.findall(W_ + 'abstractNum'):
+        if an.get(W_ + 'abstractNumId') != absid:
+            continue
+        for lvl in an.findall(W_ + 'lvl'):
+            if lvl.get(W_ + 'ilvl') not in ('0', '1'):
+                continue
+            rpr = lvl.find(W_ + 'rPr')
+            if rpr is None:
+                rpr = OxmlElement('w:rPr'); lvl.append(rpr)
+            for old in rpr.findall(W_ + 'color'):
+                rpr.remove(old)
+            c = OxmlElement('w:color'); c.set(qn('w:val'), cor)
+            rpr.append(c)
+            ordem = ['rStyle', 'rFonts', 'b', 'bCs', 'i', 'iCs', 'caps', 'smallCaps', 'strike', 'dstrike', 'outline',
+                     'shadow', 'emboss', 'imprint', 'noProof', 'snapToGrid', 'vanish', 'webHidden', 'color', 'spacing',
+                     'w', 'kern', 'position', 'sz', 'szCs']
+            filhos = list(rpr)
+            filhos.sort(key=lambda e: ordem.index(e.tag.replace(W_, '')) if e.tag.replace(W_, '') in ordem else 99)
+            for e in list(rpr):
+                rpr.remove(e)
+            for e in filhos:
+                rpr.append(e)
