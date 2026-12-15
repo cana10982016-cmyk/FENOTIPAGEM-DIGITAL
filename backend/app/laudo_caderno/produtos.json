@@ -1,0 +1,593 @@
+{
+ "FIPRONILNORTOX800WG": {
+  "nome": "FIPRONIL NORTOX 800 WG",
+  "campos": {
+   "Ingrediente ativo": "Fipronil",
+   "Grupo químico": "Pirazol",
+   "Classe de uso": "Inseticida e Cupinicida",
+   "Tipo de Formulação": "Grânulos Dispersíveis em Água (WG)",
+   "Concentração": "800 g.kg⁻¹",
+   "Registro MAPA": "10412",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "OPERA": {
+  "nome": "OPERA",
+  "campos": {
+   "Ingrediente ativo": "Piraclostrobina + Epoxiconazol",
+   "Grupo químico": "Estrobilurina + Triazol",
+   "Classe de uso": "Fungicida",
+   "Tipo de Formulação": "Suspoemulsão (SE)",
+   "Concentração": "133 + 50 g.L⁻¹",
+   "Registro MAPA": "08601",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "STIMULATE": {
+  "nome": "STIMULATE",
+  "campos": {
+   "Ingrediente ativo": "Cinetina + Ácido Giberélico + Ácido 4-indol-3ilbutírico",
+   "Grupo químico": "Citocinina + Giberelina + Ácido Indolalcanóico",
+   "Classe de uso": "Regulador de Crescimento",
+   "Tipo de Formulação": "Concentrado Solúvel (SL)",
+   "Concentração": "0,09 + 0,05 + 0,05 g/L",
+   "Registro MAPA": "3601",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "STIMUTROPPREMIUM": {
+  "nome": "STIMUTROP PREMIUM",
+  "campos": {
+   "Ingrediente ativo": "Ácido Indolacético",
+   "Grupo químico": "Auxina",
+   "Classe de uso": "Regulador de Crescimento",
+   "Tipo de Formulação": "Concentrado Solúvel (SL)",
+   "Concentração": "0,03 g/L",
+   "Registro MAPA": "30022",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "FISION": {
+  "nome": "FISION",
+  "campos": {
+   "Ingrediente ativo": "Extrato de Algas + Aminoácidos",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante Bioestimulante",
+   "Tipo de Formulação": "Natureza fluida - Suspensão",
+   "Concentração": "XX",
+   "Registro MAPA": "MG 000771-4.000088",
+   "Fonte": "Fonte: www.plantnutrition.cjselecta.com.br."
+  }
+ },
+ "BIOZYME": {
+  "nome": "BIOZYME",
+  "campos": {
+   "Ingrediente ativo": "Extratos Vegetais Hidrolisados",
+   "Grupo químico": "Inorgânico",
+   "Classe de uso": "Fertilizante Fisioativador",
+   "Tipo de Formulação": "Concentrado Solúvel - SL",
+   "Concentração": "XX",
+   "Registro": "DSV nº 24",
+   "Fonte": "Fonte: www.uplcorp.com."
+  }
+ },
+ "EVO": {
+  "nome": "EVO",
+  "campos": {
+   "Ingrediente ativo": "XX",
+   "Grupo químico": "XX",
+   "Classe de uso": "XX",
+   "Tipo de Formulação": "XX",
+   "Concentração": "XX",
+   "Registro MAPA": "XX",
+   "Fonte": "Fonte: XX."
+  }
+ },
+ "RAIZZPLUS": {
+  "nome": "RAIZZ PLUS",
+  "campos": {
+   "Ingrediente ativo": "Substâncias húmicas + Ácido fúlvico + Extrato de Algas + Aminoácidos + Nutrientes minerais",
+   "Grupo químico": "Inorgânico",
+   "Classe de uso": "Fertilizante Bioestimulante Enraizador",
+   "Tipo de Formulação": "Natureza fluida – Suspensão",
+   "Concentração": "XX",
+   "Registro MAPA": "MG 002154-7.000045",
+   "Fonte": "Fonte: www.fortefertilizantes.com.br."
+  }
+ },
+ "AURAS": {
+  "nome": "AURAS",
+  "campos": {
+   "Ingrediente ativo": "Bacillus aryabhattai - cepa CMAA 1363",
+   "Grupo químico": "-",
+   "Classe de uso": "Inoculante Bioativador",
+   "Tipo de Formulação": "Natureza Líquida",
+   "Concentração": "1 x 10⁸ UFC/mL",
+   "Registro MAPA": "MG 000757-9 000003",
+   "Fonte": "Fonte: www.nooabrasil.com.br."
+  }
+ },
+ "ROADSTER": {
+  "nome": "ROADSTER",
+  "campos": {
+   "Ingrediente ativo": "extrato de alga Ascophyllum nodosum",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante Bioativador",
+   "Tipo de Formulação": "Líquido Solúvel em Água",
+   "Concentração": "100%",
+   "Registro MAPA": "SP 002821-5.000004",
+   "Fonte": "Fonte: www.koppert.com.br."
+  }
+ },
+ "ETHREL": {
+  "nome": "ETHREL",
+  "campos": {
+   "Ingrediente ativo": "Etefom",
+   "Grupo químico": "-",
+   "Classe de uso": "Regulador de Crescimento",
+   "Tipo de Formulação": "Concentrado Solúvel (SL)",
+   "Concentração": "240 g/L",
+   "Registro MAPA": "00993",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "VESSARYA": {
+  "nome": "VESSARYA",
+  "campos": {
+   "Ingrediente ativo": "Picoxistrobina + Benzovindiflupir",
+   "Grupo químico": "Estrobilurina + Pirazolcarboxamida",
+   "Classe de uso": "Fungicida",
+   "Tipo de Formulação": "Concentrado Emulsionável (EC)",
+   "Concentração": "100 + 50 g.L⁻¹",
+   "Classe toxicológica": "Categoria 5 – Improvável de Causar Danos Agudos",
+   "Registro MAPA": "19916",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "BONEVILLE": {
+  "nome": "BONEVILLE",
+  "campos": {
+   "Ingrediente ativo": "Bacillus amyloliquefaciens - UMAF6614",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Nematicida Microbiológico",
+   "Tipo de Formulação": "Pó Molhável (WP)",
+   "Concentração": "50 g.kg⁻¹",
+   "Classe toxicológica": "Categoria 5 – Improvável de Causar Danos Agudos",
+   "Registro MAPA": "11720",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "INVICT": {
+  "nome": "INVICT",
+  "campos": {
+   "Ingrediente ativo": "Azoxistrobina + Benzovindiflupir",
+   "Grupo químico": "Estrobilurina + Pirazol Carboxamida",
+   "Classe de uso": "Fungicida",
+   "Tipo de Formulação": "Concentrado Emulsionável (EC)",
+   "Concentração": "100 + 50 g.L⁻¹",
+   "Classe toxicológica": "Categoria 4 – Pouco Tóxico",
+   "Registro MAPA": "27017",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "CARAVAN": {
+  "nome": "CARAVAN",
+  "campos": {
+   "Ingrediente ativo": "Bacillus pumilus - CNPSo 3203",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fungicida Microbiológico",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "150 g.L⁻¹",
+   "Classe toxicológica": "Categoria 5 – Improvável de Causar Danos Agudos",
+   "Registro MAPA": "04721",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "KCL0000060": {
+  "nome": "KCL (00-00-60)",
+  "campos": {
+   "Ingrediente ativo": "Cloreto de potássio (60% de K₂O)",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante mineral simples",
+   "Tipo de Formulação": "Granulado (GR)",
+   "Concentração": "60% K₂O",
+   "Registro MAPA": "XX",
+   "Fonte": "Fonte: XX."
+  }
+ },
+ "161616": {
+  "nome": "16-16-16",
+  "campos": {
+   "Ingrediente ativo": "Nitrogênio (N) + Fósforo (P₂O₅) + Potássio (K₂O)",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante mineral misto (NPK)",
+   "Tipo de Formulação": "Granulado (GR)",
+   "Concentração": "16% N + 16% P₂O₅ + 16% K₂O",
+   "Registro MAPA": "XX",
+   "Fonte": "Fonte: XX."
+  }
+ },
+ "CURBIX200SC": {
+  "nome": "CURBIX 200 SC",
+  "campos": {
+   "Ingrediente ativo": "Etiprole",
+   "Grupo químico": "Fenilpirazol",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "200 g.L⁻¹",
+   "Classe toxicológica": "V – Produto Improvável de Causar Dano Agudo",
+   "Registro MAPA": "10806",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "DIAMANTEBR": {
+  "nome": "DIAMANTE BR",
+  "campos": {
+   "Ingrediente ativo": "Imidacloprido",
+   "Grupo químico": "Neonicotinóide",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "480 g.L⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "05212",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "ENGEOPLENOS": {
+  "nome": "ENGEO PLENO S",
+  "campos": {
+   "Ingrediente ativo": "Tiametoxam + Lambda-Cialotrina",
+   "Grupo químico": "Neonicotinoide + Piretróide",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Mistura de CS e SC (ZC)",
+   "Concentração": "141 + 105 g.L⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "06105",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "GALES": {
+  "nome": "GALES",
+  "campos": {
+   "Ingrediente ativo": "Bifentrina + Imidacloprido",
+   "Grupo químico": "Piretróide + Neonicotinóide",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "50 + 250 g.L⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "24823",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "KAISOMAX": {
+  "nome": "KAISO MAX",
+  "campos": {
+   "Ingrediente ativo": "Imidacloprido + Lambda-Cialotrina",
+   "Grupo químico": "Neonicotinóide + Piretróide",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "350 + 100 g.L⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "20423",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "ORSA": {
+  "nome": "ORSA",
+  "campos": {
+   "Ingrediente ativo": "Bifentrina",
+   "Grupo químico": "Piretróide",
+   "Classe de uso": "Inseticida e Acaricida",
+   "Tipo de Formulação": "Concentrado Emulsionável (EC)",
+   "Concentração": "400 g.L⁻¹",
+   "Classe toxicológica": "III – Produto Moderadamente Tóxico",
+   "Registro MAPA": "18624",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "TALSTAR100EC": {
+  "nome": "TALSTAR 100 EC",
+  "campos": {
+   "Ingrediente ativo": "Bifentrina",
+   "Grupo químico": "Piretróide",
+   "Classe de uso": "Inseticida e Acaricida",
+   "Tipo de Formulação": "Concentrado Emulsionável (EC)",
+   "Concentração": "100 g.L⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "01578899",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "TRINCACAPS": {
+  "nome": "TRINCA CAPS",
+  "campos": {
+   "Ingrediente ativo": "Lambda-Cialotrina",
+   "Grupo químico": "Piretróide",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Suspensão de Cápsula (CS)",
+   "Concentração": "250 g.L⁻¹",
+   "Classe toxicológica": "II – Produto Altamente Tóxico",
+   "Registro MAPA": "4110",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "OCTANE": {
+  "nome": "OCTANE",
+  "campos": {
+   "Ingrediente ativo": "Isaria fumosorosea - cepa ESALQ-1296",
+   "Grupo químico": "N.A.",
+   "Classe de uso": "Acaricida e Inseticida Microbiológico",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "85 g.L⁻¹",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "30917",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "REVOLUX": {
+  "nome": "REVOLUX",
+  "campos": {
+   "Ingrediente ativo": "Metoxifenozida + Espinetoram",
+   "Grupo químico": "Diacilhidrazina + Espinosinas",
+   "Classe de uso": "Inseticida de Contato e Ingestão",
+   "Tipo de Formulação": "Suspensão Concentrada (SL)",
+   "Concentração": "300 + 60 g.L⁻¹",
+   "Classe toxicológica": "5 – Produto Improvável de Causar Dano Agudo",
+   "Registro MAPA": "9718",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "BOVERILCANA": {
+  "nome": "BOVERIL CANA",
+  "campos": {
+   "Ingrediente ativo": "Beauveria bassiana - isolado IBCB 66",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Inseticida e Acaricida Microbiológico",
+   "Tipo de Formulação": "Pó Molhável (WP)",
+   "Concentração": "30 g.kg⁻¹",
+   "Classe toxicológica": "IV – Produto Improvável de Causar Dano Agudo",
+   "Registro MAPA": "32317",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "IMIDAGOLD700WG": {
+  "nome": "IMIDAGOLD 700 WG",
+  "campos": {
+   "Ingrediente ativo": "Imidacloprido",
+   "Grupo químico": "Neonicotinoide",
+   "Classe de uso": "Inseticida",
+   "Tipo de Formulação": "Granulado Dispersível (WG)",
+   "Concentração": "700 g.kg⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "6410",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "TERRANEM": {
+  "nome": "TERRANEM",
+  "campos": {
+   "Ingrediente ativo": "Steinernema carpocapsae",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Agente Biológico de Controle (nematoides)",
+   "Tipo de Formulação": "Nematoides Vivos",
+   "Concentração": "840 g.kg⁻¹",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "18922",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "AZOKOP": {
+  "nome": "AZOKOP",
+  "campos": {
+   "Ingrediente ativo": "Azospirillum brasilense Abv5 + Azospirillum brasilense Abv6",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Inoculante e Bioestimulante Vegetal",
+   "Tipo de Formulação": "Natureza Líquida",
+   "Concentração": "4,5-5,5% + 4,5-5,5%",
+   "Classe toxicológica": "Classificado como não perigoso de acordo com a ABNT NBR 14725",
+   "Registro MAPA": "Não Informado",
+   "Fonte": "Fonte: www.koppert.com.br."
+  }
+ },
+ "BORO10": {
+  "nome": "BORO 10",
+  "campos": {
+   "Ingrediente ativo": "XX",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fertilizante Mineral",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "XX",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "Não Disponibilizado",
+   "Fonte": "Fonte: www.gransete.com."
+  }
+ },
+ "BRAVEK": {
+  "nome": "BRAVE K",
+  "campos": {
+   "Ingrediente ativo": "Sulfeto de Potássio (K₂SO₄) + Cloreto de Potássio (KCl)",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fertilizante Mineral",
+   "Tipo de Formulação": "Pó Molhável (WP)",
+   "Concentração": "XX",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "Não Disponibilizado",
+   "Fonte": "Fonte: www.gransete.com."
+  }
+ },
+ "FORTK": {
+  "nome": "FORT K",
+  "campos": {
+   "Ingrediente ativo": "Formiato de Potássio",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fertilizante Mineral",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "XX",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "Não Disponibilizado",
+   "Fonte": "Fonte: www.gransete.com."
+  }
+ },
+ "FOSFOUR": {
+  "nome": "FOSFOUR",
+  "campos": {
+   "Ingrediente ativo": "Fósforo (P₂O₅)",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fertilizante Mineral",
+   "Tipo de Formulação": "Pó Molhável (WP)",
+   "Concentração": "XX",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "Não Disponibilizado",
+   "Fonte": "Fonte: www.gransete.com."
+  }
+ },
+ "MAGMILL": {
+  "nome": "MAGMILL",
+  "campos": {
+   "Ingrediente ativo": "Magnésio",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fertilizante Mineral",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "XX",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "Não Disponibilizado",
+   "Fonte": "Fonte: www.gransete.com"
+  }
+ },
+ "SETINFLOW": {
+  "nome": "SET-IN FLOW",
+  "campos": {
+   "Ingrediente ativo": "XX",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Regulador de Crescimento",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "XX",
+   "Classe toxicológica": "Produto não Classificado",
+   "Registro MAPA": "Não Disponibilizado",
+   "Fonte": "Fonte: www.gransete.com."
+  }
+ },
+ "MODDUS": {
+  "nome": "MODDUS",
+  "campos": {
+   "Ingrediente ativo": "Trinexapaque-Etílico",
+   "Grupo químico": "Ácido Dioxociclohexanocarboxílico",
+   "Classe de uso": "Regulador de Crescimento",
+   "Tipo de Formulação": "Concentrado Emulsionável (EC)",
+   "Concentração": "250 g.L⁻¹",
+   "Classe toxicológica": "5 – Produto Improvável de Causar Dano Agudo",
+   "Registro MAPA": "00296",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "NEMAVALE": {
+  "nome": "NEMAVALE",
+  "campos": {
+   "Ingrediente ativo": "Bacillus amyloliquefaciens - BV03",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Nematicida e Fungicida Microbiológico",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "42 g.L⁻¹",
+   "Registro MAPA": "34518",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "OUROTRICK": {
+  "nome": "OUROTRICK",
+  "campos": {
+   "Ingrediente ativo": "Trichoderma harzianum - URM 8119 + Trichoderma asperellum - URM 8120 + Bacillus amyloliquefaciens - CCT 7901",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fungicida Microbiológico",
+   "Tipo de Formulação": "Grânulo Dispersível (WG)",
+   "Concentração": "50 + 50 + 2 g.kg⁻¹",
+   "Registro MAPA": "00420",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "AUBA": {
+  "nome": "AUBA",
+  "campos": {
+   "Ingrediente ativo": "Bacillus amyloliquefaciens - CN-307",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Nematicida Microbiológico",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração": "15 g.L⁻¹",
+   "Registro MAPA": "20923",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "TROPICUS": {
+  "nome": "TROPICUS",
+  "campos": {
+   "Ingrediente ativo": "Extrato de algas, aminoácidos e nutrientes essenciais",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Bioestimulante Enraizador",
+   "Tipo de Formulação": "Líquido",
+   "Concentração": "XX",
+   "Registro MAPA": "Produto Livre de Registro",
+   "Fonte": "Fonte: https://www.valeourobiotec.com.br/."
+  }
+ },
+ "OURODATERRA": {
+  "nome": "OURO DA TERRA",
+  "campos": {
+   "Ingrediente ativo": "Extrato de algas, aminoácidos e nutrientes essenciais",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Condicionador de Solo",
+   "Tipo de Formulação": "Fluído - Suspensão",
+   "Concentração": "XX",
+   "Registro MAPA": "Produto Livre de Registro",
+   "Fonte": "Fonte: https://www.valeourobiotec.com.br/."
+  }
+ },
+ "CONDICIONA": {
+  "nome": "CONDICIONA",
+  "campos": {
+   "Ingrediente ativo": "XX",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Condicionar de Solo",
+   "Tipo de Formulação": "XX",
+   "Concentração": "XX",
+   "Registro MAPA": "Produto Livre de Registro",
+   "Fonte": "Fonte: XX"
+  }
+ },
+ "MELYRA": {
+  "nome": "MELYRA",
+  "campos": {
+   "Ingrediente ativo": "Mefentrifluconazol + Piraclostrobina",
+   "Grupo químico": "Triazol + Estrobilurina",
+   "Classe de uso": "Fungicida",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração i.a.": "200 + 200 g.L⁻¹",
+   "Classe toxicológica": "IV – Produto Pouco Tóxico",
+   "Registro MAPA": "27222",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "CARAVANSINONMIAGRABBER": {
+  "nome": "CARAVAN (Sinonímia: Grabber)",
+  "campos": {
+   "Ingrediente ativo": "Bacillus pumilus - isolado CNPSo 3203",
+   "Grupo químico": "n.a.",
+   "Classe de uso": "Fungicida Microbiológico",
+   "Tipo de Formulação": "Suspensão Concentrada (SC)",
+   "Concentração i.a.": "150 g.L⁻¹",
+   "Classe toxicológica": "V – Produto Improvável de Causar Dano Agudo",
+   "Registro MAPA": "04721",
+   "Fonte": "Fonte: Agrofit (2026)."
+  }
+ },
+ "KCL000060": {
+  "nome": "KCL (00-00-60)",
+  "campos": {
+   "Ingrediente ativo": "Cloreto de potássio (60% de K₂O)",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante mineral simples",
+   "Tipo de Formulação": "Granulado (GR)",
+   "Concentração": "60% K₂O",
+   "Registro MAPA": "XX",
+   "Fonte": "Fonte: XX."
+  }
+ }
+}

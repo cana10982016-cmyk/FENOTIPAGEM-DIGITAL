@@ -1791,6 +1791,71 @@ def report_pdf(tid: int, vars: list[str] | None = Query(None), teste: str = "sco
     return _pdf_resp(t, html_.replace(" contenteditable", ""))
 
 
+_CADERNO_MAX = 30 * 1024 * 1024
+
+
+def _ler_upload(f: UploadFile, maximo: int, nome: str) -> bytes:
+    dados = f.file.read(maximo + 1)
+    if len(dados) > maximo:
+        raise HTTPException(413, f"{nome} grande demais (máximo {maximo // (1024 * 1024)} MB).")
+    if not dados:
+        raise HTTPException(400, f"{nome} vazio.")
+    return dados
+
+
+@app.post("/api/ensaios/{tid}/laudo-caderno/ler")
+def laudo_caderno_ler(tid: int, caderno: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Lê o Caderno de campo e diz o que vai entrar no laudo em Word (e se os tratamentos batem com os do ensaio)."""
+    from . import laudo_word
+    t = get_trial(s, tid)
+    dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno")
+    try:
+        info = laudo_word.ler(dados)
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
+    info["aviso_trats"] = laudo_word.conferir_tratamentos(t, info["trats"])
+    info["voos"] = laudo_word.voos_drone(t)
+    ks = {k for v in info["voos"] for k in v["vars"]}
+    info["indices"] = [{"k": k, "nome": laudo_word.INDICES[k]["nome"]} for k in laudo_word.INDICES if k in ks]
+    return info
+
+
+@app.post("/api/ensaios/{tid}/laudo-caderno.docx")
+def laudo_caderno_docx(tid: int, caderno: UploadFile = File(...), teste: str = Form("scottknott"), alpha: float = Form(0.1),
+                       fenotipagem: bool = Form(False), vars: list[str] = Form([]), voos: list[int] = Form([]),
+                       mapa: str = Form(""), sem_mapa: bool = Form(False), emissao: str = Form(""), empresa: list[str] = Form([]),
+                       logo: UploadFile | None = File(None), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Relatório no modelo InovaAgro a partir do Caderno, com ou sem a seção de fenotipagem dos voos deste ensaio."""
+    from datetime import date as _date
+    from urllib.parse import quote
+
+    from . import laudo_word
+    if not 0 < alpha < 1:
+        raise HTTPException(422, "Significância inválida.")
+    t = get_trial(s, tid)
+    dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno")
+    lg = None
+    if logo is not None and logo.filename:
+        ext = Path(logo.filename).suffix.lower()
+        if ext not in (".png", ".jpg", ".jpeg"):
+            raise HTTPException(422, "O logo precisa ser PNG ou JPG.")
+        lg = (_ler_upload(logo, 5 * 1024 * 1024, "Logo"), ext)
+    try:
+        de = _date.fromisoformat(emissao) if emissao else None
+    except ValueError:
+        raise HTTPException(422, "Data de emissão inválida.")
+    try:
+        info = laudo_word.ler(dados)
+        docx_, pend = laudo_word.gerar(t, dados, teste, alpha, fenotipagem, vars, voos or None, mapa or None, de, empresa or None, lg,
+                                       mapas=not sem_mapa)
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
+    nome = laudo_word.nome_arquivo(info.get("mapa") or t.nome, fenotipagem)
+    return Response(docx_, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f"attachment; filename=\"laudo.docx\"; filename*=UTF-8''{quote(nome)}",
+                             "X-Pendencias": laudo_word.pendencias_header(pend), "X-Nome": quote(nome)})
+
+
 @app.get("/api/ensaios/{tid}/parcelas.geojson")
 def trial_geojson(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
     t = get_trial(s, tid)

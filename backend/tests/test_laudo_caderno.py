@@ -1,0 +1,88 @@
+"""Laudo em Word a partir do Caderno de campo, com e sem a seção de fenotipagem.
+
+Precisa de um Caderno real (.docx exportado do sistema de ensaios), que não fica no repositório:
+CADERNO_EXEMPLO=/caminho/Caderno.docx python -m pytest tests/test_laudo_caderno.py
+"""
+import io
+import json
+import os
+import tempfile
+import zipfile
+from pathlib import Path
+from urllib.parse import unquote
+
+import pytest
+
+os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="fenotipagem-laudo-"))
+os.environ.setdefault("ADMIN_EMAIL", "admin@teste.com")
+os.environ.setdefault("ADMIN_PASSWORD", "senha-teste")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import app  # noqa: E402
+
+CAD = os.environ.get("CADERNO_EXEMPLO", "")
+pytestmark = pytest.mark.skipif(not (CAD and Path(CAD).exists()), reason="defina CADERNO_EXEMPLO com um Caderno .docx")
+
+
+def _texto(docx: bytes) -> str:
+    with zipfile.ZipFile(io.BytesIO(docx)) as z:
+        return z.read("word/document.xml").decode("utf8")
+
+
+def test_laudo_com_e_sem_fenotipagem():
+    from PIL import Image
+
+    from app import main as M
+
+    cad = Path(CAD).read_bytes()
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        tid = c.post("/api/ensaios", json={"nome": "Laudo do Caderno"}).json()["id"]
+        info = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler", files={"caderno": ("c.docx", cad)}).json()
+        assert info["trats"] and info["aviso_trats"] and info["voos"] == []
+        nt, nr = len(info["trats"]), int(info["n_rep"] or 4)
+
+        # sem fenotipagem: só o Caderno
+        r = c.post(f"/api/ensaios/{tid}/laudo-caderno.docx", files={"caderno": ("c.docx", cad)},
+                   data={"teste": "scottknott", "alpha": "0.1"})
+        assert r.status_code == 200, r.text
+        assert "Fenotipagem digital" not in _texto(r.content)
+        assert isinstance(json.loads(unquote(r.headers["x-pendencias"])), list)
+
+        # com fenotipagem: ensaio com os mesmos tratamentos do Caderno, croqui e dois voos
+        trts = [{"code": str(x["t"]), "sigla": f"T{x['t']}", "nome": x["nome"], "ctrl": x["t"] == info["t_test"]} for x in info["trats"]]
+        letras = "ABCDEFGH"[:nr]
+        cells = [[f"{x['t']}{b}" for x in info["trats"]] for b in letras]
+        c.put(f"/api/ensaios/{tid}", json={"tratamentos": trts, "croqui": {"kind": "frac", "rows": nr, "cols": nt, "cells": cells,
+                                                                           "corners": [[.05, .05], [.95, .05], [.95, .95], [.05, .95]]}})
+        prev = Path(os.environ["DATA_DIR"]) / "previa-laudo.png"
+        Image.new("RGB", (600, 400), (90, 140, 60)).save(prev)
+        with M.SessionLocal() as s:
+            for d, k in (("2026-10-01", 0), ("2026-11-05", 8)):
+                res = {f"{x['t']}{b}": {"CC": 40 + 3 * x["t"] + k + i, "VARI": 0.1 + 0.01 * x["t"], "cells": []}
+                       for i, b in enumerate(letras) for x in info["trats"]}
+                s.add(M.Flight(ensaio_id=tid, rotulo=d, data_voo=d, status="processado", resultados=res, previa=str(prev),
+                               previa_w=600, previa_h=400, gsd_m=0.021))
+            s.commit()
+        info = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler", files={"caderno": ("c.docx", cad)}).json()
+        assert info["aviso_trats"] is None and len(info["voos"]) == 2 and "CC" in info["voos"][0]["vars"]
+        r = c.post(f"/api/ensaios/{tid}/laudo-caderno.docx", files={"caderno": ("c.docx", cad)},
+                   data={"teste": "tukey", "alpha": "0.05", "fenotipagem": "true", "vars": ["CC", "VARI"], "mapa": "CC",
+                         "emissao": "2026-12-15", "empresa": ["EMPRESA TESTE LTDA.", "Rua A, 1", "", ""]})
+        assert r.status_code == 200, r.text
+        x = _texto(r.content)
+        assert "Fenotipagem digital por imagens de drone" in x and "Tukey" in x and "EMPRESA TESTE LTDA." in x
+        assert "01/10/2026" in x and "05/11/2026" in x
+        with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+            assert sum(n.startswith("word/media/") for n in z.namelist()) >= 3  # gráfico + 2 mapas (além dos logos)
+        assert "com fenotipagem" in unquote(r.headers["x-nome"])
+
+        # tratamentos que não batem com o Caderno: avisa em vez de gerar um laudo errado
+        c.put(f"/api/ensaios/{tid}", json={"tratamentos": [{**t, "code": "9" + t["code"]} for t in trts]})
+        r = c.post(f"/api/ensaios/{tid}/laudo-caderno.docx", files={"caderno": ("c.docx", cad)}, data={"fenotipagem": "true", "vars": ["CC"]})
+        assert r.status_code == 422 and "não batem" in r.json()["detail"]
+        # arquivo que não é Caderno
+        r = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler", files={"caderno": ("x.docx", b"nada")})
+        assert r.status_code == 422

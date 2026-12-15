@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=36">
+<link rel="stylesheet" href="app.css?v=37">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -350,7 +350,7 @@
         <div class="field"><label for="rDate">Voo</label><select id="rDate"></select></div>
         <div class="field"><label for="rAlpha">Significância</label><select id="rAlpha"><option value="0.05">5%</option><option value="0.1" selected>10%</option></select></div>
         <div class="field"><label for="rTest">Teste de médias</label><select id="rTest"><option value="tukey" selected>Tukey</option><option value="scottknott">Scott-Knott</option><option value="duncan">Duncan</option><option value="snk">SNK (Student-Newman-Keuls)</option><option value="dms">DMS (t)</option><option value="bonferroni">Bonferroni</option><option value="dunnett">Dunnett (contra o controle)</option></select></div>
-        <div class="btns" style="margin:0"><button class="btn primary" id="expRel">Relatório do cliente</button><button class="btn" id="expXlsx">Exportar Excel</button><button class="btn" id="expCsv">Parcelas (CSV)</button><button class="btn" id="copyTsv">Copiar tabela</button></div>
+        <div class="btns" style="margin:0"><button class="btn primary" id="expRel">Relatório do cliente</button><button class="btn" id="expLaudo">Laudo do Caderno (Word)</button><button class="btn" id="expXlsx">Exportar Excel</button><button class="btn" id="expCsv">Parcelas (CSV)</button><button class="btn" id="copyTsv">Copiar tabela</button></div>
       </div>
       <div id="resBody"></div>
     </section>
@@ -391,8 +391,44 @@
     </div>
   </form>
 </dialog>
+<dialog id="lwDlg" class="card" aria-labelledby="lwTit">
+  <form id="lwForm" method="dialog">
+    <button type="button" class="dlg-x" id="lwX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
+    <h2 id="lwTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Laudo do Caderno (Word)</h2>
+    <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios). O laudo sai em Word no modelo da InovaAgro, com as avaliações de campo do Caderno. Com fenotipagem, entra também uma seção com os índices dos voos deste ensaio: tabelas com letras, gráfico e mapa.</p>
+    <div class="field"><label for="lwCad">Caderno de campo (.docx)</label><input type="file" id="lwCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+    <div id="lwResumo"></div>
+    <div id="lwOpts" hidden>
+      <div class="ctrls" style="margin:10px 0 0">
+        <div class="field"><label for="lwTest">Teste de médias</label><select id="lwTest"><option value="scottknott" selected>Scott-Knott</option><option value="tukey">Tukey</option><option value="duncan">Duncan</option><option value="snk">SNK</option><option value="dms">DMS (t)</option></select></div>
+        <div class="field"><label for="lwAlpha">Significância</label><select id="lwAlpha"><option value="0.05">5%</option><option value="0.1" selected>10%</option></select></div>
+        <div class="field"><label for="lwData">Data de emissão</label><input type="date" id="lwData"></div>
+      </div>
+      <label style="display:block;margin:12px 0 6px;font-weight:600">Fenotipagem</label>
+      <div class="chips"><label class="chip"><input type="radio" name="lwModo" value="sem" checked> Sem fenotipagem</label><label class="chip"><input type="radio" name="lwModo" value="com" id="lwCom"> Com fenotipagem (voos deste ensaio)</label></div>
+      <div id="lwFen" hidden>
+        <label style="display:block;margin:12px 0 6px;font-weight:600">Índices</label>
+        <div class="chips" id="lwVars"></div>
+        <label style="display:block;margin:12px 0 6px;font-weight:600">Voos</label>
+        <div class="chips" id="lwVoos"></div>
+        <div class="ctrls" style="margin:10px 0 0"><div class="field"><label for="lwMapa">Mapa colorido por</label><select id="lwMapa"></select></div></div>
+      </div>
+      <details class="ficha" id="lwEmp"><summary>Empresa requerente (capa)</summary>
+        <p class="hint" id="lwEmpNota" style="margin:6px 0"></p>
+        <div class="field"><label for="lwEmp0">Nome</label><input type="text" id="lwEmp0"></div>
+        <div class="field"><label for="lwEmp1">Endereço</label><input type="text" id="lwEmp1"></div>
+        <div class="field"><label for="lwEmp2">CEP e cidade</label><input type="text" id="lwEmp2"></div>
+        <div class="field"><label for="lwEmp3">Telefone</label><input type="text" id="lwEmp3"></div>
+        <div class="field"><label for="lwLogo">Logo (PNG ou JPG)</label><input type="file" id="lwLogo" accept=".png,.jpg,.jpeg,image/png,image/jpeg"></div>
+      </details>
+    </div>
+    <div class="err" id="lwErr"></div>
+    <div id="lwPend"></div>
+    <div class="btns"><button class="btn primary" id="lwOk" type="submit" disabled>Gerar Word</button><button class="btn" id="lwCancel" type="button">Fechar</button></div>
+  </form>
+</dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=46"></script>
+<script src="app.js?v=47"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

@@ -1,0 +1,554 @@
+[
+ {
+  "relatorio": "154",
+  "titulo": "EFEITO DA APLICAÇÃO DE PRODUTOS BIOESTIMULANTES SOBRE A MELHORIA DO DESENVOLVIMENTO, PERFORMANCE PRODUTIVA E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "FIPRONIL NORTOX 800 WG",
+   "OPERA",
+   "STIMULATE",
+   "STIMUTROP PREMIUM",
+   "FISION",
+   "BIOZYME",
+   "EVO",
+   "RAIZZ PLUS"
+  ],
+  "chaves": [
+   "FIPRONILNORTOX800WG",
+   "OPERA",
+   "STIMULATE",
+   "STIMUTROPPREMIUM",
+   "FISION",
+   "BIOZYME",
+   "EVO",
+   "RAIZZPLUS"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é uma cultura de grande importância socioeconômica para o Brasil, sendo um dos principais produtos agrícolas nacionais (ALFONSI et al., 1987). O país lidera o ranking dos maiores produtores mundiais, com 705,2 milhões de toneladas previstas para 2026/27 (CONAB, 2026). O volume ofertado é destinado tanto para o mercado interno quanto para o mercado externo, atendendo demandas dos segmentos alimentícios e energéticos (MONTOYA et al., 2023; COELHO; BRAGAGNOLO, 2024).",
+   "Mas apesar da grande expansão nos últimos anos, a produtividade canavieira ainda é capaz de atingir patamares ainda mais elevados, desde que sejam adotadas medidas eficientes de manejo (MARIN et al., 2008). É constante a busca por ferramentas que atenuam os fatores limitantes a produção e favoreçam o desempenho das plantas no campo, visando otimizar o aproveitamento dos recursos disponíveis, melhorar o desenvolvimento vegetativo e aumentar o potencial de rendimento da lavoura (GOES; ARAÚJO; MARRA, 2009).",
+   "Dentro desse cenário, o emprego de bioestimulantes é uma prática que tem crescido cada vez mais no setor canavieiro, com relatos de ampla utilização nas diferentes regiões brasileiras (COSTA; DAROS; MORAES, 2011). Esses se destacam por proporcionar um melhor equilíbrio vegetal, permitindo a aproximação do máximo potencial dos materiais genéticos. Quando aplicados junto as plantas, modificam ou alteram vários processos metabólicos e fisiológicos específicos, que refletem consequentemente, no aumento quantitativo e qualitativo da produção (SERCILOTO, 2002).",
+   "Normalmente são aplicados em baixas concentrações, sendo estas suficientes para impactar positivamente o crescimento por meio da estimulação da divisão celular, diferenciação e alongamento das células (CASTRO; VIEIRA, 2001). Sua composição é variável e pode incluir diferentes substâncias e bioativos, como por exemplo: reguladores vegetais, aminoácidos, nutrientes, vitaminas, extratos vegetais e também microrganismos, os quais atuam de forma isolada ou em conjunto (ROUPHAEL; COLLA, 2020; DU JARDIN, 2015).",
+   "Na cana-de-açúcar, são empregados via sulco de plantio, pulverizações foliares ou por fertirrigação, tendo a eficiência de cada modalidade variante de acordo com o produto, a dose e as condições de cultivo (LOPES et al., 2020). A literatura cita que canaviais tratados com bioestimulantes apresentam um melhor estabelecimento inicial, maior crescimento radicular e grande acúmulo de biomassa, com influência também na taxa de perfilhamento. Além disso, possibilitam incrementos no teor de sacarose, auxiliando na melhoria da qualidade tecnológica da matéria-prima e aumentando a produtividade de colmos e de açúcares (MARTINS; CASTRO, 1999; CAPUTO et al., 2007).",
+   "Contudo, o posicionamento desses compostos deve ser baseado em recomendações técnicas e critérios de compatibilidade, investigando qual seria seu real efeito de resposta quando utilizados em associação com outros produtos dentro do manejo do canavial (fungicidas, inseticidas e entre outros). Assim, pesquisas devem ser realizadas com o intuito de obter informações mais precisas sobre o assunto, contribuindo para a definição de estratégias eficientes e seguras, validando substâncias que sejam vantajosas e tragam melhorias para o desempenho agronômico e produtivo do canavial."
+  ],
+  "referencias": [
+   "ALFONSI, R. R. et al. Cana-de-açúcar: Cultivo e utilização. Fundão Cargill, v. 1, p. 42-55. 1987.",
+   "CAPUTO, M. M. et al. Acúmulo de sacarose, produtividade e florescimento de cana-de-açúcar sob reguladores vegetais. Interciência, v. 32, n. 12, p. 834-840. 2007.",
+   "CASTRO, P. R. C.; VIEIRA, E. L. Aplicação de reguladores vegetais na agricultura tropical. 131 p. 2001.",
+   "COELHO, L. F.; BRAGAGNOLO, C. Fatores determinantes da eficiência técnica da cana-de-açúcar nos polos de produção do sudeste e centro-oeste brasileiros. Estudos Econômicos, v. 54, n. 1, p. 167-204, 2024.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar (Safra 2026/27). Brasília: Conab, 2026. v. 14, n. 2, 51 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 23 de novembro de 2026.",
+   "COSTA, N. L.; DAROS, E.; MORAES, A. Utilização de bioestimulantes na cultura da cana-de-açúcar (Saccharum officinarum L.). PUBVET, v. 5, v. 22, Art. 1137, 2011.",
+   "DU JARDIN, P. Plant biostimulants: Definition, concept, main categories and regulation. Scientia Horticulturae, v. 196, p. 3–14, 2015.",
+   "GOES, T.; ARAÚJO, M.; MARRA, R. Novas fronteiras tecnológicas da cana-de-açúcar no Brasil. Revista de Política Agrícola, v. 18, n. 1, p. 50–59, 2009.",
+   "LOPES, I. et al. Formas de aplicação de bioestimulante na produção da cana-de-açúcar. Revista Brasileira de Agricultura Irrigada, v. 14, n. 1, p. 3823–3834, 2020.",
+   "MARIN, F. R. et al. Eficiência da produção de cana‑de‑açúcar em duas safras no Estado de São Paulo. Pesquisa Agropecuária Brasileira, v. 43, n. 11, p. 1449-1455. 2008.",
+   "MARTINS, M.B.G.; CASTRO, P.R.C. Efeito da giberelina e ethefon na anatomia de plantas da cana-de-açúcar. Pesquisa Agropecuária Brasileira, v. 34, p. 1855-1863, 1999.",
+   "MONTOYA, M. A. et al. Dimensão econômica e ambiental da cadeia da cana-de-açúcar brasileira: Uma abordagem insumo-produto (2000, 2005, 2010 e 2014). Economia Aplicada, v. 27, n. 2, p. 141-171. 2023.",
+   "ROUPHAEL, Y.; COLLA, G. Plant biostimulants: Rationale, state of the art and evolution. Frontiers in Plant Science, v. 11, p. 40-60, 2020.",
+   "SERCILOTO, C. M. Mais produção: Os bioativadores são capazes de aumentar a qualidade dos frutos. Cultivar HF, v. 2, n. 13, p 20-21, 2002.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch.pdf>. Acesso em: 23 de novembro de 2026."
+  ]
+ },
+ {
+  "relatorio": "155",
+  "titulo": "EFEITO DA APLICAÇÃO DE AURAS (inoculante bioativador) SOBRE A MELHORIA DO DESENVOLVIMENTO E PERFORMANCE AGRONÔMICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "FIPRONIL NORTOX 800 WG",
+   "OPERA",
+   "AURAS",
+   "ROADSTER",
+   "ETHREL"
+  ],
+  "chaves": [
+   "FIPRONILNORTOX800WG",
+   "OPERA",
+   "AURAS",
+   "ROADSTER",
+   "ETHREL"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é pertencente à tribo Andropogoneae, ordem Poales, família Poaceae e a subfamília Panicoideae (CHEAVEGATTI-GIANOTTO et al., 2011). Caracteriza-se como uma cultura herbácea, perene e de porte alto, sendo facilmente reconhecida por seus colmos robustos e segmentados, que são a parte de interesse econômico da planta (SANTOS; BORÉM, 2013).",
+   "Seu cultivo e processamento estão presentes no território brasileiro desde o período colonial, quando foi introduzida pelos portugueses. Foi se expandindo cada vez mais ao longo do tempo, tornando-se atualmente, uma das principais atividades do setor agrícola do país (ARAÚJO; SOBRINHO, 2020). A produção abastece o mercado interno e externo, sendo destinada principalmente para a fabricação de açúcar e etanol (VIAN, 2026).",
+   "Nos últimos anos, o setor canavieiro vem passando por constantes transformações, sendo estas impulsionadas pelo avanço tecnológico e pela busca por sistemas mais sustentáveis e eficientes. É de interesse o desenvolvimento de um ambiente mais equilibrado e ambientalmente correto, cujo foco é o aumento de produtividade juntamente ao uso racional dos recursos naturais (RAMOS et al., 2024).",
+   "Nesse contexto, os insumos microbiológicos apresentam-se como uma estratégia promissora para aprimorar o desempenho das lavouras e contribuir com a sustentabilidade da produção, sendo fundamental dentro da agricultura moderna (SILVA et al., 2009). Sua utilização está associada à introdução de microrganismos benéficos, que quando presentes em uma determinada área, são capazes de estabelecer interações positivas com as plantas, promovendo melhores condições para o seu crescimento (OLIVEIRA-PAIVA et al., 2024).",
+   "Na cana-de-açúcar, é comum a utilização de produtos com ação bioativadora. Quando formulados a partir de rizobactérias estimulantes, estes atuam por meio da associação benéfica com a cultura, desencadeando respostas bioquímicas e moleculares que auxiliam no desenvolvimento dos vegetais. Produzem ativos que agem sobre os processos da divisão e alongamento celular, influenciando tanto no tamanho aéreo quanto no tamanho radicular. Adicionalmente, podem apresentar a capacidade de auxiliar na disponibilidade de nutrientes, promovendo a fixação biológica no nitrogênio e a solubilização de fósforo. Também ajudam na proteção contra determinados fitopatógenos e aumentam a tolerância das plantas a condições de estresse, garantindo a boa performance do canavial mesmo que as condições ambientais sejam inadequadas (LUGTENBERG; KAMILOVA, 2009; GLICK, 2012; FARIA, 2020). Há relatos da maximização do rendimento em função da aplicação desse tipo de composto, havendo aumentos na produtividade de colmos e na produtividade de açúcar (FONSECA et al., 2025).",
+   "Se destacam pela versatilidade de utilização, sendo empregados no sulco de plantio, sobre a soqueira após o corte ou via foliar, com possibilidade de associação com outros produtos dentro do manejo do canavial (fertilizantes, fungicidas, inseticidas e entre outros) (LOPES, 2020). O posicionamento deve ser baseado em recomendações técnicas e critérios de compatibilidade, tendo em vista que o uso inadequado pode resultar em efeitos indesejados ou não esperados. Assim, pesquisas devem ser realizadas com o intuito de obter informações mais precisas sobre o assunto, contribuindo para a definição de estratégias eficientes e seguras, validando substâncias que sejam vantajosas e tragam melhorias para o desempenho agronômico e produtivo da cana-de-açúcar."
+  ],
+  "referencias": [
+   "ARAÚJO, D. F. C.; SOBRINHO, F. L. A. A cultura agrícola da cana-de-açúcar no Brasil: Contribuição ao estudo dos territórios rurais e suas contradições e conflitos. Geopauta, v. 4, n. 1, p. 162-183. 2020.",
+   "CHEAVEGATTI-GIANOTTO, A. et al. Sugarcane (Saccharum X officinarum): A reference study for the regulation of genetically modified cultivars in Brazil. Tropical Plant Biology, v. 4, n. 1, p. 62-89. 2011.",
+   "FARIA, L. O. Adubação potássica e bioativadores sobre microbiota do solo e produtividade da soja. 34 f. 2020. Dissertação (Mestrado em Produção Vegetal) – Universidade Estadual de Goiás, Anápolis, GO. 2020.",
+   "FONCESA, M. et al. Combining plant growth-promoting bacteria as a tool to improve the metabolism and productivity of sugarcane. Plant Physiology and Biochemistry, v. 225, e109980. 2025.",
+   "GLICK, B. R. Plant growth-promoting bacteria: mechanisms and applications. Scientifica, v. 87, e963401. 2012.",
+   "LOPES, I. et al. Formas de aplicação de bioestimulante na produção da cana-de-açúcar. Revista Brasileira de Agricultura Irrigada, v. 14, n. 1, p. 3823–3834, 2020.",
+   "LUGTENBERG, B.; KAMILOVA, F. Plant-growth-promoting rhizobacteria. Annual Review of Microbiology, v. 63, p. 541–556, 2009.",
+   "OLIVEIRA-PAIVA, C. A. et al. Microrganismos promotores de crescimento vegetal em cana-de-açúcar e outras gramíneas. In: SILVA, F. C. da; FREIRE, F. J. (ed.). Inovação e desenvolvimento em cana-de-açúcar: Manejo, nutrição, bioinsumos, recomendação de corretivos e fertilizantes. Brasília, DF: Embrapa; Recife: Universidade Federal Rural de Pernambuco, cap. 11, p. 387-412. 2024.",
+   "RAMOS, N. P. et al. Práticas sustentáveis na produção da cana-de-açúcar. In: MORANDI, M. A. B.; PACKER, A. P.; MENDES, R.; TANURE, J. P. M.; ANDRADE, C. A. de; MENEZES, C. (ed.). Agricultura & Meio Ambiente: A busca pela sustentabilidade. Brasília, DF: Embrapa, 1010 p. 2024.",
+   "SANTOS, F.; BORÉM, A. Cana-de-açúcar: do plantio à colheita. Viçosa, MG: Universidade Federal de Viçosa, 257 p. 2013.",
+   "SILVA, M. F. et al. Inoculantes formulados com polímeros e bactérias endofíticas para a cultura da cana‑de‑açúcar. Pesquida Agropecuária Brasileira, v. 44, n. 11, p. 1437-1443, 2009.",
+   "VIAN, C. E. F. Cana-de-açúcar: Socioeconomia. Brasília: Embrapa. 2026. Disponível em: <https://www.embrapa.br/>. Acesso em: 22 de novembro de 2026.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch.pdf>. Acesso em: 22 de novembro de 2026."
+  ]
+ },
+ {
+  "relatorio": "179",
+  "titulo": "EFICIÊNCIA AGRONÔMICA DA APLICAÇÃO DE VESSARYA (Picoxistrobina, 100 g.L-1 + Benzovindiflupir, 50 g.L-1) PARA O CONTROLE DE DOENÇAS E MELHORIA DO DESEMPENHO PRODUTIVO DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "VESSARYA",
+   "BONEVILLE",
+   "INVICT",
+   "CARAVAN"
+  ],
+  "chaves": [
+   "VESSARYA",
+   "BONEVILLE",
+   "INVICT",
+   "CARAVAN"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é uma planta pertencente à família Poaceae, sendo amplamente cultivada nas áreas tropicais e subtropicais do mundo (GRIVET et al., 2004). Passou de uma planta com uso limitado para uma das principais culturas agrícolas do planeta, contribuindo significativamente para o desenvolvimento socioeconômico de inúmeros países (MORAIS et al., 2015). O Brasil é considerado o maior produtor mundial, com uma estimativa de 705,2 milhões de toneladas para a safra de 2026/27 (CONAB, 2026).",
+   "Para manter a boa performance, é essencial que os agricultores se atentem por cada detalhe dentro do sistema de produção. A realização de práticas fitossanitárias é extremamente importante para o sucesso canavieiro, impedindo ou amenizando os impactos provocados por pragas, doenças e/ou plantas daninhas (PENATTI, 2013).",
+   "Pela grande extensão de área plantada e longevidade de cultivo, a cana-de-açúcar é extremamente suscetível a ocorrência de patógenos, sendo este um dos principais fatores limitantes ao máximo desempenho das plantas (SANTANA; SILVA; SILVEIRA, 2010). Estes podem surgir em qualquer fase de desenvolvimento da lavoura, afetando diferentes órgãos e comprometendo tanto a produtividade quanto a qualidade da matéria-prima (VERISSIMO, 2012). Seus danos estão associados a redução do estande, queda do vigor e menor crescimento aéreo e radicular, culminando consequentemente, na diminuição do rendimento de colmos e acúmulo de fotoassimilados (SIMON et al., 2016; MOHANRAJ et al., 2002).",
+   "Atualmente, as principais doenças relacionadas aos canaviais brasileiros são: ferrugem-marrom (Puccinia melanocephala), ferrugem-alaranjada (Puccinia kuehnii), mancha-carvão (Sporisorium scitamineum), escaldadura-das-folhas (Xanthomonas albilineans), estria-vermelha (Acidovorax avenae subsp. avenae), raquitismo-da-soqueira (Leifsonia xyli subsp. xyli) e mancha-parda (Cercospora longipes) (ROSSETO; SANTIAGO, 2022). A existência de Colletotrichum falcatum também merece atenção, sendo reconhecido como o causador da podridão-vermelha e da síndrome do murchamento da cana (SMC), duas enfermidades de grande carácter danoso e destrutivo (COSTA et al., 2021). Plantas acometidas pela SMC apresentam alterações estruturais e fisiológicas, que rapidamente se manifestam em murcha, seca e morte de plantas, culminando em perdas acima de 25% no rendimento (MARINS et al., 2022).",
+   "No campo, a ocorrência de enfermidades não se restringe necessariamente a episódios isolados, podendo diferentes agentes ocorrer de forma simultânea ou em períodos distintos ao longo do ciclo. Essa dinâmica reforça a necessidade de monitoramento contínuo, permitindo a identificação precoce dos sintomas, o acompanhamento da evolução e a adoção oportuna de medidas de manejo (LEITE et al., 2012).",
+   "Dentre as práticas de controle disponíveis, destaca-se o uso de fungicidas químicos. Estes se caracterizam como importantes ferramentas na redução da pressão dos fitopatógenos e supressão dos danos causados, ganhando destaque pela rápida capacidade de ação e facilidade de aplicação (NASCIMENTO et al., 2024). Podem ser utilizados de isolada ou em conjunto, necessitando de estudos que avaliem sua eficiência, compatibilidade e potencial de aplicação integrada, disponibilizando estratégias de controle mais seguras e sustentáveis dentro dos canaviais."
+  ],
+  "referencias": [
+   "CAMPBELL, C. L.; MADDEN, L. V. Introduction to plant disease epidemiology. New York. John Wiley Camp; Sons. 1990.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2026/27. Brasília: Conab, 2026. v. 14, n. 2, 51 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 28 de setembro de 2026.",
+   "COSTA, M. M. et al. Colletotrichum falcatum and Fusarium species induce symptoms of red rot in sugarcane in Brazil. Plant Pathology, v. 70, n. 8, p. 1807-1818. 2021.",
+   "GRIVET, L. et al. A review of recent molecular genetics evidence for sugarcane evolution and domestication. Ethnobotany Research & Appl., v. 2, p. 9-17. 2004.",
+   "LEITE, J. P. et al. Sistema especialista para diagnóstico de desordens nutricionais e fitopatológica em cana-de-açúcar. In: 6º Congresso Interinstitucional de Iniciação Científica, 2012, Jaguariúna. Anais... Jaguariúna: Embrapa; ITAL, 2012.",
+   "MARINS, E. F. C. et al. Colletotrichum species associated with sugarcane red rot in Brazil. Fungal Biology, v. 126, n. 4, p. 290-299. 2022.",
+   "MOHANRAJ, D. et al. Biological control of sugarcane diseases. In: GNANAMANICKAN, S. S. (Ed.). Biological control of crop diseases. Chennai: CRC Press, p.161-78. 2002.",
+   "MORAIS, L. K. et al. Melhoramento genético da cana-de-açúcar. Aracaju: Embrapa Tabuleiros Costeiros, 40 p. 2015.",
+   "NASCIMENTO, M. A. et al. Eficiência do uso de fungicidas químicos e biológicos na cana-de-açúcar. Revista de Gestão e Secretariado, v. 15, n. 10, 2024.",
+   "PENATTI, C. P. Adubação da cana-de-açúcar – 30 anos de experiências. Itu: Ottoni Editora, 347 p. 2013.",
+   "ROSSETO, R.; SANTIAGO, A. D. Doenças da cana-de-açúcar. AGEITEC Embrapa, 2022. Disponível em: <https://www.embrapa.br/>. Acesso em: 28 de setembro de 2026.",
+   "SANTANA, J. P. E.; SILVA, P. J. S.; SILVEIRA, M. C. Pragas e doenças da cana de açúcar. 41 f. 2010. Trabalho de Conclusão de Curso (Técnico em Produção de Cana-de-açúcar) -  ETEC “Frei Arnaldo Maria de Itaporanga”, Votuporanga, SP. 2010.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v.30, n.3, p.507-512, 1974.",
+   "SIMON, E. D. T. et al. Doenças da cana-de-açúcar. In: SILVA, S. D. dos A. e; MONTERO, C. R. S.; SANTOS, R. C. dos.; NAVA, D. E.; GOMES, C. B.; ALMEIDA, I. R. de (Ed.). Sistema de produção de cana-de-açúcar no Rio Grande do Sul. Pelotas: Embrapa Clima Temperado, 247 p. 2016.",
+   "VERISSIMO, M. A. A. Desempenho agronômico de genótipos de cana-de-açúcar no Estado do Rio Grande do Sul. 78 f. 2012. Dissertação (Mestrado em Fitotecnia) - Universidade Federal de Pelotas, Pelotas, RS. 2012.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch. pdf>. Acesso em: 28 de setembro de 2026."
+  ]
+ },
+ {
+  "relatorio": "138",
+  "titulo": "EFICIÊNCIA E PRATICABILIDADE DE DIFERENTES INSETICIDAS NO MANEJO DO BICUDO-DA-CANA-DE-AÇÚCAR (Sphenophorus levis) NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "CURBIX 200 SC",
+   "DIAMANTE BR",
+   "ENGEO PLENO S",
+   "FIPRONIL NORTOX 800 WG",
+   "GALES",
+   "KAISO MAX",
+   "ORSA",
+   "TALSTAR 100 EC",
+   "TRINCA CAPS"
+  ],
+  "chaves": [
+   "CURBIX200SC",
+   "DIAMANTEBR",
+   "ENGEOPLENOS",
+   "FIPRONILNORTOX800WG",
+   "GALES",
+   "KAISOMAX",
+   "ORSA",
+   "TALSTAR100EC",
+   "TRINCACAPS"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é uma planta monocotiledônea, perene, herbácea,  pertencente à família Poaceae e típica de climas tropicais e subtropicais (AMARAL, SANTOS; BARBOSA, 2015). É tida como uma das mais importantes culturas do Brasil, compondo um dos principais segmentos do agronegócio nacional. O país se configura como o maior produtor e exportador do produto, sendo estimado para a safra de 2026/27, um volume ofertado de aproximadamente 709,1 milhões de toneladas (CONAB, 2026).",
+   "Mas mesmo diante do bom desempenho, o sucesso canavieiro pode ser comprometido por diversos fatores, entre os quais se enfatizam os problemas de origem fitossanitária. Sabe-se que a cultura abriga um complexo significativo de insetos, que atacam as plantas desde o plantio até o momento da colheita, causando sérios prejuízos aos produtores (MACEDO et al., 2012).",
+   "O bicudo-da-cana-de-açúcar (Sphenophorus levis) (Coleoptera: Curculionidae) é uma das pragas mais limitantes a produtividade dos canaviais, se destacando dentro do sistema devido a sua elevada capacidade danosa, podendo levar a perdas de até 30 ton.ha-1 ao ano (DINARDO-MIRANDA, 2014; LEITE et al., 2012).",
+   "Está disseminado pelas principais regiões canavieiras do país, havendo uma maior concentração nos estados de Minas Gerais, São Paulo, Paraná, Santa Catarina e Mato Grosso do Sul (GIOMETTI, 2009; MORAES; ÁVILA, 2013). Ocorre durante todo o ano, apresentando picos populacionais distintos conforme a fase de desenvolvimento. A dinâmica de vida do inseto é influenciada pelas condições edafoclimáticas, tendo a temperatura e a umidade como fatores essenciais para seu estabelecimento na lavoura (PRECETTI; ARRIGONI, 1990; IZEPPI, 2015).",
+   "Os adultos possuem hábito noturno e posicionam-se geralmente abaixo do solo ou entre os perfilhos na base das plantas (DINARDO-MIRANDA, 2018). A postura é feita pelas fêmeas, que perfuram os tecidos dos rizomas para depositar os ovos (BARRETO-TRINA et al., 2007). As larvas são ápodas, de coloração branco-creme e corpo curvado em um formato característico de “C”. Próximo do período de pupa, constroem uma câmara no interior dos tecidos vegetais, mantendo-se nesse local até a emergência dos novos indivíduos (DEGASPARI et al., 1987). O ciclo completo dura cerca de 70 a 90 dias, podendo ser observado sobreposição de gerações.",
+   "Os danos são causados principalmente por sua forma imatura, que se alimenta da parte basal dos colmos e abrem galerias longitudinais, permanecendo em seu interior até atingirem a fase adulta (GALLO et al., 2002). Plantas afetadas apresentam desenvolvimento reduzido com amarelecimento e secamento das folhas, havendo em casos mais severos, morte das touceiras (ALMEIDA, 2005; ALMEIDA, 2020). Os danos estão relacionados a redução da produtividade, diminuição da longevidade do canavial e depreciação da qualidade do produto final, que apresenta baixo teor de sacarose e alta quantidade de fibras (CASTELIANI et al., 2020).",
+   "O controle de S. levis envolve estratégias integradas, incluindo a destruição mecânica das soqueiras infestadas, aplicação de inseticidas e uso de mudas sadias. O monitoramento deve ser realizado entre maio e setembro, período crítico para a detecção da praga e adoção da intervenção (FREITAS, 2024). O método químico inclui a utilização de produtos sintéticos com aplicações preventivas no sulco de plantio ou na soqueira logo após a colheita (EVANGELISTA et al., 2017), destacando-se ingredientes ativos como fipronil, tiametoxam, imidacloprido e lambda-cialotrina.",
+   "Considerando que existem no mercado diversos inseticidas, torna-se relevante a realização de pesquisas para a validação de técnicas contra o bicudo-da-cana, buscando identificar opções de manejo que proporcionem mais eficácia, persistência e capacidade de proteção das plantas, contribuindo ao máximo, com a redução das injúrias ocasionados pela praga nas áreas canavieiras."
+  ],
+  "referencias": [
+   "ABBOTT, W. S. A method of computing the effectiveness of an insecticide. Journal of Economy Entomology, v. 18, n. 1, p. 265-267, 1925.",
+   "AGROFIT - SISTEMA DE AGROTÓXICOS FITOSSANITÁRIOS. Consulta de produtos formulados. 2026. Disponível em: <http://agrofit.agricultura.gov.br>. Acessado em: 28 de agosto de 2026.",
+   "ALMEIDA, L. C. Bicudo da cana-de-açúcar. Piracicaba: Centro de Tecnologia Canavieira, 3 p. 2005.",
+   "ALMEIDA, L. C. Monitoramento e controle do bicudo da cana-de-açúcar, Sphenophorus levis Vaurie, 1978. Curitiba: SENAR AR PR, 30 p. 2020.",
+   "AMARAL, A. L.; SANTOS, J. M.; BARBOSA, G. V. S. Denominação de cultivares de cana-de-açúcar como suporte à documentação e utilização de germoplasma conservado. Documentos: Embrapa Tabuleiros Costeiros, v. 196. p. 1-31. 2015.",
+   "BARRETO-TRIANA, N. et al. Aspectos reprodutivos de Sphenophorus levis Vaurie (Coleoptera: Curculionidae) em cana-de-açúcar. In: 10º Reunião Brasileira de Pragas de Solo, 2007, Londrina. Anais... Londrina: EMBRAPA, p. 110-113. 2007.",
+   "CASTELIANI, A. et al. Behavioral aspects of Sphenophorus levis (Coleoptera: Curculionidae), damage to sugarcane and its natural infection by Steinernema carpocapsae (Nematoda: Rhabditidae). Crop Protection, v. 137, e105262. 2020.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2026/27. Brasília: Conab, 2026. v. 13, n. 1, 55 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 28 de agosto de 2026.",
+   "DEGASPARI, N. et al. Biologia de Sphenophorus levis Vaurie, 1978 (Col.: Curculionidae), em dieta artificial. Pesquisa Agropecuária Brasileira, v. 22, n. 6, p. 553–558, 1987.",
+   "DINARDO-MIRANDA, L. L. Introdução ao manejo integrado de pragas. In: DINARDO-MIRANDA, L. L. Nematóides e pragas da cana-de-açúcar. 2. ed. Campinas: Instituto Agronômico de Campinas, Cap. 1, p. 13-18. 2018.",
+   "DINARDO-MIRANDA, L. L. Manejo de pragas da cana-de-açúcar. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, 1005 p. 2014.",
+   "EVANGELISTA, E. F. D. et al. Controle químico de Sphenophorus levis Vaurie (Coleoptera: Curculionidae) na cultura da cana-de-açúcar. Entomologia Mexicana. 56 p. 2017.",
+   "FREITAS, P. A. F. Manejo de Sphenophorus levis em cana-de-açúcar com aplicação de vinhaça dirigida associado a inseticida com interação de palhiço. 37 f. 2024. Dissertação (Mestrado em Agronomia) – Universidade Estadual Paulista “Júlio de Mesquita Filho”, Ilha Solteira, SP. 2024.",
+   "GALLO, D. et al. Entomologia agrícola. Piracicaba: FEALQ, p. 275-457, 2002.",
+   "GIOMETTI, F. H. C. Avaliação de nematoides entomopatogênicos para o controle de Sphenophorus levis Vaurie, 1978 (Coleoptera: Curculionidae). 41 f. 2009.  Dissertação (Mestrado em Sanidade, Segurança Alimentar e Ambiental no Agronegócio) – Instituto Biológico, São Paulo, SP. 2009.",
+   "IZEPPI, T. S. Distribuição espacial e dinâmica populacional de Sphenophorus levis (Coleoptera: Curculionidae) em cana-de-açúcar. 2015. Dissertação (Mestrado em Agronomia: Entomologia Agrícola) - Faculdade de Ciências Agrárias e Veterinárias, Jaboticabal, SP. 2015.",
+   "LEITE, L. G. et al. Eficiência de nematoides entomopatogênicos e inseticidas químicos contra Sphenophorus levis e Leucothyreus sp. em cana-de-açúcar. Pesquisa Agropecuária Tropical, v. 42, n. 1, p. 40–48, 2012.",
+   "MACEDO, N. et al. Manejo de pragas e nematoides. (2 Ed.) Viçosa: Editora UFV, p. 120-143, 2012.",
+   "MORAES, G. C.; ÁVILA, C. J. Sphenophorus levis detected in Mato Grosso do Sul, Brazil. Agricultura Science Research Journals, [s. l.], v. 3, p. 36-37, 2013.",
+   "PRECETTI, A. A. C. M.; ARRIGONI, E. B. Aspectos biológicos e controle do besouro Sphenophorus levis Vaurie, 1978 (Coleoptera: Curculionidae) em cana- de-açúcar. Boletim Técnico Coopersucar, Edição Especial, 15 p. 1990.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v. 30, n. 3, p. 507-512, 1974.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala.spanisch.pdf>. Acesso em: 28 de agosto de 2026."
+  ]
+ },
+ {
+  "relatorio": "181",
+  "titulo": "EFICIÊNCIA E PRATICABILIDADE AGRONÔMICA DO INSETICIDA MICROBIOLÓGICO OCTANE (Isaria fumosorosea – cepa ESALQ-1296, 85 g.L-1) NO CONTROLE DA BROCA-DA-CANA (Diatraea saccharalis) E CIGARRINHA-DAS-RAÍZES (Mahanarva fimbriolata) NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "OCTANE",
+   "CURBIX 200 SC",
+   "REVOLUX"
+  ],
+  "chaves": [
+   "OCTANE",
+   "CURBIX200SC",
+   "REVOLUX"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é amplamente cultivada a nível global, se configurando como uma das culturas agrícolas de maior importância para a humanidade (VIEIRA, 2002). A planta é utilizada como fonte de matéria prima para a fabricação de açúcar, etanol e bioenergia, além de diversos subprodutos de relevância industrial, como o melaço e o bagaço (SANTOS; BORÉM; CALDAS, 2012).",
+   "Atualmente ocupa um lugar de destaque no cenário brasileiro, auxiliando na geração de empregos e servindo como fonte de renda para o trabalhador do campo (CARVALHO, 2007). Sua cadeia abastece tanto o mercado interno quanto externo, colocando o Brasil entre os maiores países produtores e exportadores de cana-de-açúcar (CONAB, 2026).",
+   "Apesar do bom desempenho, o setor canavieiro enfrenta uma série de problemas fitossanitários, que diminuem drasticamente seu rendimento, acarretando em sérios prejuízos aos produtores (BOIÇA JUNIOR et al., 1997). A incidência de insetos-praga está entre os principais fatores limitantes ao máximo potencial produtivo das plantas, podendo atacar os plantios durante os seus vários estágios de desenvolvimento (MENDONÇA, 2005).",
+   "A broca-da-cana (Diatraea saccharalis) é considerada uma praga-chave da cana-de-açúcar, ocasionando perdas de até 1,5% na produtividade para cada 1% de intensidade de infestação (DINARDO-MIRANDA et al., 2013). Os danos são causados pela fase larval, que se alimentam do parênquima foliar e penetram nos colmos pela região próxima a bainha, abrindo galerias que comprometem a integridade dos mesmos (GALLO et al., 2002). Como consequência, podem ser observadas plantas tombadas, secas e de crescimento reduzido, com reflexos diretos sobre os componentes de rentabilidade do produto colhido (BOIÇA JUNIOR et al., 2011).",
+   "Considerando a dinâmica dos insetos no campo, é comum a ocorrência simultânea de diferentes espécies na cultura, as quais apresentam distintos hábitos e podem afetar diferentes estruturas das plantas. A cigarrinha-das-raízes (Mahanarva Fimbriolata) também é reconhecida como uma importante praga dos canaviais, podendo levar a perdas de até 50% no rendimento (GARCIA et al., 2006). É responsável pela sucção de seiva da parte aérea e das raízes, alterando sensivelmente a quantidade e qualidade dos colmos, inviabilizando sua utilização pelas indústrias (DINARDO-MIRANDA et al., 2000; COSTA LIMA, 1942). Os maiores prejuízos são atribuídos as ninfas, que apresentaram maior capacidade de alimentação e permanecem abrigadas na região basal, envoltas por uma espuma branca que tem a função de proteção (TONELLI, 2019).",
+   "Estudos afirmam que o uso de inseticidas biológicos é altamente viável no combate ao complexo de pragas na cana-de-açúcar, representando uma alternativa de manejo sustentável e ambientalmente correta (BETTIOL; MORANDI, 2009; FREITAS et al., 2012; GRAVENA et al., 1980). Normalmente são compostos por microrganismos (em sua maioria fungos e/ou bactérias) ou seus metabólitos, podendo ser utilizados em diferentes estratégias de manejo, de forma isolada ou em associação a substâncias químicas, ampliando as possibilidades de controle e contribuindo para o equilíbrio do agroecossistema (BORGES, VILA NOVA, 2011).",
+   "Sendo assim, há necessidade do desenvolvimento de pesquisas voltadas à utilização desse tipo de produto nos programas de aplicação dentro dos canaviais, confirmando sua possibilidade de atuação sobre diferentes espécies de pragas e validando sua incorporação ao manejo integrado (MIP)."
+  ],
+  "referencias": [
+   "ABBOTT, W. S. A method of computing the effectiveness of an insecticide. Journal of Economy Entomology, v. 18, n. 1, p. 265-267, 1925.",
+   "AGROFIT - SISTEMA DE AGROTÓXICOS FITOSSANITÁRIOS. Consulta de produtos formulados. 2026. Disponível em: <http://agrofit.agricultura.gov.br>. Acessado em: 19 de agosto de 2026.",
+   "BETTIOL, W.; MORANDI, M. A. B. Biocontrole de doenças de plantas: Uso e perspectivas. Jaguariúna: Embrapa Meio Ambiente, 341 p. 2009.",
+   "BOIÇA JUNIOR, A. L. Influência de variedades de cana-de-açúcar, incorporadas em dieta artificial, no desenvolvimento de Diatraea saccharalis (Fabr.) e no seu parasitismo por Cotesia flavipes (Cam.). Sociedade Entomológica Brasileira, v. 26, n. 3, p. 537-542. 1997.",
+   "BOIÇA JUNIOR, A. L. et al. Addition of shredded stem of sugar cane varieties to artificial diets on the biology of Diatraea saccharalis (F.) (Lepidoptera: Crambidae). Semina: Ciências Agrárias, v. 32, n. 1, 39–48. 2011.",
+   "BORGES, L. R.; VILA NOVA, M. X. Associação de inseticidas químicos e fungos entomopatogênicos no Manejo Integrado de Pragas – uma revisão. Ambiência, v. 7, n. 1, p. 179–190. 2011.",
+   "CARVALHO, L. W. T. Controle de Mahanarva fimbriolata (Stal, 1854) (Hemiptera: Cercopidae) em duas variedades de cana-de-açúcar no estado do Alagoas. 62 f. 2007. Dissertação (Mestrado em Ciências) – Universidade Federal de Alagoas, Rio Largo, AL. 2007.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2025/26. Brasília: Conab, 2026. v. 13, n. 1, 55 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 19 de agosto de 2026.",
+   "COSTA LIMA, A. Insetos no Brasil. Rio de Janeiro: Escola Nacional de Agronomia, v. 3, p. 68-80. 1942.",
+   "DINARDO-MIRANDA, L. L. et al. Influência das cigarrinhas das raízes (Mahanarva frimbiolata) sobre a qualidade tecnológica da cana-de-açúcar. STAB, v. 12, n. 2, p. 34-35. 2000.",
+   "DINARDO-MIRANDA, L. L. et al. Reação de cultivares de cana-de-açúcar à broca do colmo. Bragantia, v. 72, n. 1, p.29-34, 2013.",
+   "FREITAS, A. F. et al. Seleção de isolados de Metarhizium anisopliae (Metsch.) Sorok. (Deuteromycotina: Hyphomycetes) para o controle de Mahanarva fimbriolata (Stal, 1854) (Hemiptera: Cercopidae) em cana-de-açúcar. Arquivos do Instituto Biológico, v. 79, n. 2, p. 247-254, 2012.",
+   "GALLO, D. et al. Entomologia Agrícola, Piracicaba: FEALQ, 920p. 2002.",
+   "GARCIA, J. F. et al. Biology and fertlity life table of Mahanarva fimbriolata (Stal) (Hem: Cercopidae) in sugarcane. Scientia Agricola, v. 63, n. 4, p. 317-320. 2006.",
+   "GRAVENA, S. et al. Controle biológico da broca da cana Diatraea saccharalis (Fabricius, 1794) por predadores de ovos e Bacillus thuringiensis Berliner. Sociedade Entomológica do Brasil, n. 9, v. 1, p. 87–95. 1980.",
+   "MENDONÇA, A. F. Cigarrinhas da cana-de-açúcar. In: MENDONÇA, A. F. (Ed) Controle Biológico. Maceió: Insetos & Cia, 317 p. 2005.",
+   "SANTOS, F.; BORÉM, A.; CALDAS, C. Sugarcane - bioenergy, sugar and ethanol: technology and prospects. Brasília: MAPA; Viçosa: UFV, 568 p. 2012.",
+   "TONELLI, M. A cigarrinha Mahanarva fimbriolata (Stål) produz espuma como estratégia termorregulatória e defensiva. 80 f. 2019. Tese (Doutorado em Entomologia) – Escola Superior de Agricultura “Luiz de Queiroz”, Piracicaba, SP. 2019.",
+   "TUKEY, J. W. The problem of multiple comparisons. Mimeographs Princeton University, Princeton, N.J., 1953.",
+   "VIEIRA, A. História da cana-de-açúcar e o meio ambiente. Portugal: Centro de Estudos de História do Atlântico, 77 p. 2002.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala.spanisch.pdf>. Acesso em: 19 de agosto de 2026."
+  ]
+ },
+ {
+  "relatorio": "162",
+  "titulo": "EFICIÊNCIA E PRATICABILIDADE DE DIFERENTES INSETICIDAS PARA O CONTROLE DO BICUDO-DA-CANA-DE-AÇÚCAR (Sphenophorus levis) NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "BOVERIL CANA",
+   "CURBIX 200 SC",
+   "ENGEO PLENO S",
+   "FIPRONIL NORTOX 800 WG",
+   "IMIDAGOLD 700 WG",
+   "ORSA",
+   "TERRANEM"
+  ],
+  "chaves": [
+   "BOVERILCANA",
+   "CURBIX200SC",
+   "ENGEOPLENOS",
+   "FIPRONILNORTOX800WG",
+   "IMIDAGOLD700WG",
+   "ORSA",
+   "TERRANEM"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é uma planta monocotiledônea, perene, herbácea, pertencente à família Poaceae e típica de climas tropicais e subtropicais (AMARAL; SANTOS; BARBOSA, 2015). Faz parte de um complexo de grande relevância para o Brasil, compondo um sistema agroindustrial altamente eficiente e rentável (ALVES et al., 2021).",
+   "É cultivada principalmente nas regiões Nordeste e Centro-Sul, abrangendo em maior escala, os estados de São Paulo, Minas Gerais, Goiás, Paraná, Pernambuco e Alagoas (MAIS AGRO, 2024). O país se destaca como o maior produtor e exportador de cana-de-açúcar, com uma quantidade de 673,2 milhões de toneladas na safra de 2025/26 (CONAB, 2026). Estima-se que para 2026/27 o volume ofertado seja 5,3% superior, com um total de 709,1 milhões de toneladas em uma área de aproximadamente 9,1 milhões de hectares (CONAB, 2026).",
+   "Além de fatores genéticos, ambientais e culturais, o sucesso canavieiro é fortemente influenciado por problemas de origem fitossanitária, tendo a ocorrência de pragas como um dos principais contribuintes para o declínio do seu rendimento (MACEDO; BOTELHO, 1988). Sabe-se que a cultura abriga um complexo significativo de insetos, que atacam as plantas desde o plantio até o momento da colheita, causando sérios prejuízos aos produtores (MACEDO et al., 2012).",
+   "O bicudo-da-cana-de-açúcar (Sphenophorus levis) (Coleoptera: Curculionidae) é uma das pragas mais incidentes nos canaviais (POLANCZYK et al., 2004). Seu primeiro relato em território brasileiro foi em 1977, infestando lavouras do município de Piracicaba, SP. Hoje já se encontra presente por praticamente todas as unidades produtoras, sendo motivo de grandes preocupações (STINGEL et al., 2010; GARCIA, 2013).",
+   "Apresenta baixo potencial de dispersão e limitada capacidade de voo, sendo sua propagação na área realizada pelo deslocamento no solo e, sobretudo, pelo transporte de material vegetal contaminado (PRECETTI; ARRIGONI, 1990). Ocorre com grande frequência nas épocas mais secas do ano, onde encontra condições ideais para a sua reprodução e desenvolvimento (CANASSA, 2014).",
+   "Os principais danos são ocasionados pela fase imatura do inseto, que abrem galerias nos rizomas e base dos colmos, comprometendo a condução de seiva. Esse ataque resulta no amarelecimento das folhas seguido pelo secamento e morte dos perfilhos, comprometendo drasticamente o estande de plantas, a produtividade, a qualidade da matéria-prima e a longevidade dos canaviais. Estudos demonstram uma queda de rendimento na ordem de 20 a 30 toneladas/ha/ano em função da infestação de S. levis na cana-de-açúcar, podendo esse número ser bem maior caso medidas de manejo não sejam adotadas (GARCIA; BOTELHO, 2016; CASTELIANI, 2019).",
+   "As intervenções são baseadas no monitoramento da lavoura, adotando-se como nível de controle a quantidade de 5-6% de tocos atacados, dependendo do tipo de sistema empregado (sequeiro ou irrigado). Tradicionalmente, o manejo da espécie é feito pela utilização de produtos químicos, os quais são posicionados no sulco de plantio ou na base das soqueiras (EVANGELISTA et al., 2017). Normalmente as aplicações são feitas de forma preventiva, cujo objetivo é reduzir o índice de infestação inicial e prevenir sintomas como o “coração morto” (morte do broto central) (LEITE et al., 2012).",
+   "Considerando que existem no mercado inseticidas pertencentes a diferentes grupos químicos e modos de ação, torna-se relevante a realização de pesquisas para a validação de técnicas contra o bicudo-da-cana, buscando identificar opções de manejo que proporcionem alta eficácia, persistência e capacidade de proteção das plantas, contribuindo com a redução das injúrias ocasionados pela praga nas áreas canavieiras."
+  ],
+  "referencias": [
+   "ABBOTT, W. S. A method of computing the effectiveness of an insecticide. Journal of Economy Entomology, v. 18, n. 1, p. 265-267, 1925.",
+   "AGROFIT - SISTEMA DE AGROTÓXICOS FITOSSANITÁRIOS. Consulta de produtos formulados. 2026. Disponível em: <http://agrofit.agricultura.gov.br>. Acessado em: 15 de agosto de 2026.",
+   "ALVES, L. Q. et al. Desempenho da produção da cultura de cana-de-açúcar nos principais estados produtores. Revista Brasileira de Eng. e Biossistemas. v. 15, n. 2, p. 303-317. 2021.",
+   "AMARAL, A. L.; SANTOS, J. M.; BARBOSA, G. V. S. Denominação de cultivares de cana-de-açúcar como suporte à documentação e utilização de germoplasma conservado. Documentos: Embrapa Tabuleiros Costeiros, v. 196. p. 1-31. 2015.",
+   "CANASSA, F. Distribuição espacial, efeito do manejo da palha pós-colheita e da aplicação de Beauveria bassiana (Balsamo) Vuillemin (Hypocreales: Cordycipitaceae) na ocorrência de Sphenophorus levis Vaurie, 1978 (Coleoptera: Curculionidae) em cana-de-açúcar. 99 f. 2014. Dissertação (Mestrado em Ciências) – Universidade de São Paulo, Piracicaba, SP. 2014.",
+   "CASTELIANI, A. Aspectos comportamentais de Sphenophorus levis Vaurie, 1978 (Coleoptera: Curculionidae) em cana-de-açúcar e ocorrência natural de nematoides entomopatogênicos na população do inseto. 2019. Dissertação (Mestrado em Segurança Alimentar e Ambiental no Agronegócio) – Instituto Biológico, Agência Paulista de Tecnologia dos Agronegócios, São Paulo, SP. 2019.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2024/25. Brasília: Conab, 2026. v. 12, n. 4, 53 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 15 de agosto de 2026.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2025/26. Brasília: Conab, 2026. v. 13, n. 1, 55 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 15 de agosto de 2026.",
+   "EVANGELISTA, E. F. D. et al. Controle químico de Sphenophorus levis Vaurie (Coleoptera: Curculionidae) na cultura da cana-de-açúcar. Entomologia Mexicana. 56 p. 2017.",
+   "GARCIA, J. F. Manual de identificação de pragas da cana. Campinas: FMC, 219 p. 2013.",
+   "GARCIA, J. F.; BOTELHO, P. S. M. Cana-de-açúcar: Desafios fitossanitários e Manejo sustentável. Jaboticabal: Gráfica Multipress Ltda, p. 65-76, 2016.",
+   "LEITE, L. G. et al. Eficiência de nematoides entomopatogênicos e inseticidas químicos contra Sphenophorus levis e Leucothyreus sp. em cana-de-açúcar. Pesquisa Agropecuária Tropical, v. 42, n. 1, p. 40–48, 2012.",
+   "MACEDO, N. et al. Manejo de pragas e nematoides. (2 Ed.) Viçosa: Editora UFV, p. 120-143, 2012.",
+   "MACEDO, N.; BOTELHO, P. S. M. Controle integrado da broca cana-de-açúcar Diatraea saccharalis (Fabr. 1794) (Lepidoptera: Pyralidae). Brasil Açucareiro, v. 106, p. 2-12, 1988.",
+   "MAIS AGRO. Produção de cana-de-açúcar no Brasil: Historia, economia e manejo. 2024. Disponível em: <https://maisagro.syngenta.com.br>. Acesso em: 15 de agosto de 2026.",
+   "PRECETTI, A. A. C. M.; ARRIGONI, E. B. Aspectos biológicos e controle do besouro Sphenophorus levis Vaurie, 1978 (Coleoptera: Curculionidae) em cana- de-açúcar. Boletim Técnico Coopersucar, Edição Especial, 15 p. 1990.",
+   "POLANCZYN, R. A. et al. Pragas de cana-de-açúcar x métodos alternativos de controle. Revista Biotecnologia, Ciência e Desenvolvimento, n. 33, p. 14-17. 2004.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v. 30, n. 3, p. 507-512, 1974.",
+   "STINGEL, E. et al. Distribuição geográfica de Sphenophorus levis (Coleoptera: Curculionidae) em cana-de-açúcar, evolução dos registros de ocorrência e estimativa de área infestada, por município, em 2009. Sociedade Entomológica do Brasil, n. 23, p. 1, 2010.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala.spanisch.pdf>. Acesso em: 15 de agosto de 2026."
+  ]
+ },
+ {
+  "relatorio": "158",
+  "titulo": "USO DE Azospirillum brasilense PARA A REDUÇÃO DA ADUBAÇÃO NITROGENADA NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "AZOKOP"
+  ],
+  "chaves": [
+   "AZOKOP"
+  ],
+  "introducao": [
+   "Pertencente à família Poaceae e ao gênero Saccharum (CRONQUIST, 1981), a cana-de-açúcar é uma cultura de elevada importância econômica e agrícola, amplamente cultivada em regiões tropicais e subtropicais de diferentes partes do globo (MOZAMBANI et al., 2006). Foi trazida para o Brasil no período da colonização, sendo utilizada como um grande recurso dentro dos engenhos (PEIXOTO, 1985). Desde então vem se expandindo cada vez mais pelo território brasileiro,  desempenhando importante papel na fabricação de açúcar, etanol e energia (MUNIZ, 2025).",
+   "O país se configura como o maior produtor mundial de cana-de-açúcar, com uma quantidade total de 673,2 milhões de toneladas na safra de 2025/26 (CONAB, 2026). Para 2026/27, estima-se que a produção seja 5,3% superior que a do ano anterior, com um volume de 709,1 milhões de toneladas, em uma área plantada de aproximadamente 9,1 milhões de hectares (CONAB, 2026).",
+   "Sabe-se que o sucesso canavieiro está diretamente relacionado com a adoção de práticas de manejo que favoreçam o adequado desempenho das plantas no campo (LAZARINI, 2022). Nesse cenário, a manutenção nutricional da cultura assume um papel de destaque, uma vez que o fornecimento balanceado de nutrientes é essencial para o desenvolvimento vegetativo, acúmulo de biomassa e, consequentemente, aumento do rendimento e melhoria da qualidade dos colmos (ORTOLANI FILHO, 1983; FREIRE et al., 2024).",
+   "De acordo com Casoti (2008), a cana-de-açúcar é uma planta exigente em termos nutricionais, demandando quantidades significativas de macro e micronutrientes. O Nitrogênio (N) é o segundo elemento mais requerido pela cultura, participando da síntese de proteínas, enzimas e clorofila, compostos estes fundamentais para a realização da fotossíntese, formação de tecidos e acúmulo de matéria seca (CREGAN; BERKUM, 1984; MAE, 1997).",
+   "Apesar de ser fornecido predominantemente por meio da adubação mineral, acredita-se que parte da demanda de nitrogênio da cana-de-açúcar pode ser suprida pela Fixação Biológica de Nitrogênio (FBN). Esse é um processo realizado por microrganismos diazotróficos, capazes de converter o nitrogênio atmosférico (N₂) em formas nitrogenadas assimiláveis pelas plantas, favorecendo sua disponibilidade e utilização pelo metabolismo vegetal (MOREIRA et al., 2010; SCUDELETTI, 2016).",
+   "O gênero Azospirillum é um dos mais estudados entre as bactérias diazotróficas e vem sendo amplamente utilizado em inoculantes para culturas como a da cana-de-açúcar (LINO, 2018). Além da capacidade de melhorar o estado nutricional da lavoura, essa também pode apresentar efeitos bioestimulantes, com relatos positivos sobre o crescimento radicular, absorção de água e/ou nutrientes, altura de plantas, diâmetro de colmos, número de entrenós, produtividade e qualidade tecnológica da matéria prima (DOBBELAERE; CROONENBORGHS, 2002; BASHAN; BASHAN, 2005; GOVINDARAJAN et al., 2006; REIS JÚNIOR et al. 2000).",
+   "Para atingir uma boa eficácia de seu uso, são necessárias recomendações técnicas quanto à dose, ao momento e à forma de aplicação. Espera-se que a inoculação via foliar seja mais efetiva, visto que as bactérias podem entrar em contato direto com o tecido vegetal e multiplicar-se rapidamente, invadindo a câmara subestomática e, por conseguinte, os espaços intercelulares das células do mesófilo (KAKU, 2004). Seu uso com fertilizantes também pode favorecer a eficiência do manejo nutricional, complementando o fornecimento de nitrogênio,  com potencial de redução do emprego de fontes minerais e consequente queda dos custos de produção (SOUZA et al., 2025).",
+   "Contudo, os resultados obtidos ainda são inconsistentes, necessitando de pesquisas com o intuito de se obter informações mais precisas sobre o assunto, disponibilizando no mercado programas de manejo cada vez mais eficientes, seguros e confiáveis para a mitigação de deficiências nutricionais na cana-de-açúcar e melhoria do potencial agronômico das plantas cultivadas (CAMPO et al., 2009; ZILLI et al., 2009)."
+  ],
+  "referencias": [
+   "BASHAN, Y.; BASHAN, L. E. Plant Growth-Promoting In: HILLEL, D. (1 Ed.) Encyclopedia of soils in the environment, v. 1, p. 103-115. 2005.",
+   "CAMPO, R.J. et al. Nitrogen fixation with the soybean crop in Brazil: Compatibility between seed treatment with fungicides and bradyrhizobial inoculants. Symbiosis, v. 48, p. 154-163, 2009.",
+   "CASOTI, R. O. Adubação nitrogenada e potássica na cultura da cana-de-açúcar e seus efeitos na produção e qualidade nutricional. 57 f. 2008. Dissertação (Mestrado em Ciência Animal) – Universidade Estadual Paulista “Júlio de Mesquita Filho”, Araçatuba, SP. 2008.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2024/25. Brasília: Conab, 2026. v. 12, n. 4, 53 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 13 de agosto de 2026.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2025/26. Brasília: Conab, 2026. v. 13, n. 1, 55 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 13 de agosto de 2026.",
+   "CREGAN, P.B., BERKUM, P. Genetics of nitrogen metabolism and physiological/biochemical selection for increased grain crop productivity. Theoretical and Applied Genetics, v. 67, p. 97-111, 1984.",
+   "CRONQUIST, A. An integrated system of classification of flowering plants. New York: Columbia University Press, 1262 p. 1981.",
+   "DOBBELAERE, S.; CROONENBORGHS, A. Effect of inoculation with wild type Azospirillum brasilense an A. irakense strains on development and nitrogen uptake of spring wheat and grain maize. Biology and Fertility of Soils, v. 36, p. 284-297, 2002.",
+   "FREIRE, F. J. et al. Fertilidade do solo e adubação em cana-de-açúcar. In: SILVA, F. C. da; FREIRE, F. J. (ed.). Inovação e desenvolvimento em cana-de-açúcar: Manejo, nutrição, bioinsumos, recomendação de corretivos e fertilizantes. Brasília, DF: Embrapa; Recife: Universidade Federal Rural de Pernambuco, cap. 8, p. 253-287. 2024.",
+   "GOVINDARAJAN M. et al. Improved yield of micropropagated sugarcane following inoculation by endophytic Burkholderia vietnamiensis. Plant and Soil, v. 280, n. 1/2, p. 239-252, 2006.",
+   "KAKU, H. Histopathology of red stripe of rice. Plant Disease, v. 88, p. 1304-1309, 2004.",
+   "LAZARINI, M. A. Marcha de absorção de nutrientes e crescimento da cana-de-açúcar em função dos diferentes métodos de plantio. 49 f. 2022. Dissertação (Mestrado em Agricultura Tropical e Subtropical) – Instituto Agronômico, Campinas, SP. 2022.",
+   "LINO, A. C. M. Fixação biológica de nitrogênio em soqueira de cana-deaçúcar com Azospirillum brasilense e na compatibilidade com agroquímicos. 79 f. 2018. Dissertação (Mestrado em Agronomia) – Universidade Federal de Uberlândia, Uberlândia, MG. 2018.",
+   "MAE, T. Physiological nitrogen efficiency in rice: nitrogen utilization, photosynthesis and yield potential. Plant and Soil, v. 196, p. 201-210, 1997.",
+   "MOREIRA, F. M. S. et al. Bactérias diazotróficas associativas: Diversidade, ecologia e potencial de aplicações. Comunicata Scientiae, v. 1, n. 2, p. 74-99, 2010.",
+   "MOZAMBANI, A. E. et al. História e morfologia de cana-de-açúcar. In: SEGATO, S. V.; PINTO, A. S.; JENDIROBA, E.; NÓBREGA, J. C. M. Atualização em produção de cana-de-açúcar. Piracicaba, cap. 2, p. 11-18, 2006.",
+   "MUNIZ, L. F. Desenvolvimento e crescimento de cana-de-açúcar em função do tipo de muda. 147 f. 2025. Tese (Doutorado em Ciências) – Universidade de São Paulo, Piracicaba, SP. 2025.",
+   "ORTOLANI FILHO, J. Nutrição e adubação de cana-de-açúcar no Brasil. Piracicaba: Instituto do Açúcar e Álcool/PLANALSUCAR, 389 p. 1983.",
+   "PEIXOTO, A. M. A cana-de-açúcar como recurso forrageiro. In: GARDNER, A. L.; ALVIM, M. J. Manejo de pastagem. Coronel Pacheco: Embrapa, 54 p. 1985.",
+   "REIS JÚNIOR, F. B. et al. Ocorrência de bactérias diazotróficas em diferentes genótipos de cana-de-açúcar. Pesquisa Agropecuária Brasileira, v. 35, n. 5, p. 985-994, 2000.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v. 30, n. 3, p. 507-512, 1974.",
+   "SCUDELETTI, D. Modos de inoculação de Azospirillum brasilense em canade-açúcar. 54 f. 2016. Dissertação (Mestrado em Agronomia) – Universidade Estadual Paulista “Júlio de Mesquita Filho”, Botucatu, SP. 2016.",
+   "SOUZA, J. A. L. et al. Azospirillum brasilense in the planting furrow of sugarcane to minimize the use of N fertilizer. Plants, v. 14, n. 11, p. 1599-1610. 2025.;",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch. pdf>. Acesso em: 13 de agosto de 2026.",
+   "ZILLI, J. E. et al. Influence of fungicide seed treatment on soybean nodulation and grain yield. Revista Brasileira de Ciência do Solo, v. 33, p. 917-923, 2009."
+  ]
+ },
+ {
+  "relatorio": "164",
+  "titulo": "EFICIÊNCIA AGRONÔMICA DA APLICAÇÃO DE COMPOSTOS ORGÂNICOS PARA A MELHORIA DO DESENVOLVIMENTO E DESEMPENHO PRODUTIVO DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [],
+  "chaves": [],
+  "introducao": [
+   "Dentre os diferentes segmentos que compõem o setor agrícola brasileiro, o cultivo da cana-de-açúcar (Saccharum officinarum L.) merece especial relevância, apresentando expressiva importância econômica, social e ambiental (PRADO FILHO, 2019). Desde que foi introduzida no país vem se destacando por sua elevada capacidade produtiva, ampla adaptação edafoclimática e grande versatilidade de utilização, sendo uma fonte responsável por intensa geração de renda e empregos ao trabalhador do campo (SIQUEIRA, 2014).",
+   "Pode ser plantada por praticamente todo o território nacional, abrangendo áreas tanto de clima tropical como de clima subtropical. Na safra de 2024/25, a produção nacional de cana-de-açúcar foi de 676,96 milhões de toneladas, em uma área colhida de 8,72 milhões de hectares (CONAB, 2026). Estima-se que para 2025/26 o volume ofertado seja 1,2% inferior que o do ano anterior, com uma quantidade de 668,80 milhões de toneladas, em uma área de aproximadamente 8,85 milhões de hectares (CONAB, 2026).",
+   "Para que a cultura atinja altos patamares de rendimento, é necessário o emprego de práticas eficientes de manejo, capazes de atender às demandas da planta ao longo do ciclo e proporcionar condições adequadas para o seu crescimento e acúmulo de biomassa (MARIN; NASSIF, 2013). Sabe-se que a cana-de-açúcar é altamente exigente em fertilidade, necessitando da realização de um adequado programa de nutrição (ROSSETO; DIAS, 2010).",
+   "A maioria das unidades canavieiras utilizam a adubação mineral como fonte de macro e micronutrientes. Contudo, tem-se observado uma crescente preocupação quanto à sustentabilidade dos sistemas agrícolas, buscando estratégias que favoreçam a conservação dos recursos naturais, reduzam os custos associados à fertilização e aumentem a eficiência dos sistemas produtivos de uma maneira racional, equilibrada e economicamente viável (NASCIMENTO FILHO, 2015).",
+   "Nesse contexto, os compostos orgânicos destacam-se como uma alternativa promissora para o manejo nutricional das culturas, sendo seu uso cada vez mais frequente dentro dos canaviais brasileiros (DEMATTÊ, 2005;  WUTKE; ARÉVALO, 2006). A técnica consiste na aplicação de materiais de origem orgânica, constituídos por compostos naturais ou provenientes de processos de decomposição e transformação de resíduos, com o objetivo de fornecer nutrientes, melhorar as condições do solo e estimular processos biológicos associados ao desenvolvimento e desempenho agronômico das plantas (KIEHL, 1985). Há relatos de que seu empregado é extremamente benéfico para a cana, interferindo positivamente no número de perfilhos, altura de plantas, aspecto sanitário, qualidade dos colmos, produtividade e rentabilidade (GOMES et al., 2019; DANIEL; PELIZARI; HOMMA, 2022; RODRIGUES et al., 2016).",
+   "Apresentam inúmeras formulações e grande versatilidade de utilização, podendo ser empregados de forma isolada ou em associação a outras categorias de compostos (ZONTA; STAFANATO; PEREIRA, 2021). Podem ser posicionados via solo ou em pulverizações foliares, causando efeitos tanto nas propriedades químicas e físicas do solo como nas características biométricas e fisiológicas das plantas (OLIVEIRA et al., 2007).",
+   "No entanto, esses produtos devem ser utilizados de forma bastante cuidadosa e criteriosa, estando atento as boas práticas agrícolas para um melhor aproveitando e eficiência dos mesmos. A condução de pesquisas auxilia na compreensão dos mecanismos de ação desses compostos e na definição das melhores estratégias de aplicação, validando um manejo altamente capaz de contribuir com o aprimoramento dos sistemas de cultivo de cana-de-açúcar."
+  ],
+  "referencias": [
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2024/25. Brasília: Conab, 2026. v. 12, n. 4, 53 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 07 de agosto de 2026.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2025/26. Brasília: Conab, 2026. v. 13, n. 1, 55 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 07 de agosto de 2026.",
+   "DANIEL, Y. R.; PELIZARI, D.; HOMMA, S. Uso do Embiotic Compostagem na Cana-de-Açúcar promove melhora na fertilidade do solo e maior produtividade. Sociedade Nacional da Agricultura, 2022. Disponível em: < https://sna.agr.br>. Acesso em: 07 de agosto de 2026.",
+   "DEMATTÊ, J. L. I. Recuperação e manutenção da fertilidade dos solos. Informações Agronômicas, n. 111, p. 1-24, 2005.",
+   "GOMES, T. C. A. et al. Recomendações para o uso de composto orgânico adicionado de vinhaça em cultivo de cana-de-açúcar. Aracaju: Embrapa, 13 p. 2019.",
+   "KIEHL, E. J. Fertilizantes orgânicos. Piracicaba: Agronômica Ceres, 492 p. 1985.",
+   "MARIN, F.; NASSIF, D. S. P. Mudanças climáticas e a cana-de-açúcar no Brasil: fisiologia, conjuntura e cenário futuro. Revista Brasileira de Engenharia Agrícola e Ambiental, v. 17, n. 2, p. 232-239, 2013.",
+   "NASCIMENTO FILHO, A. H. Manejo da adubação orgânica da cana de açúcar (Saccarum officinarum L.). 41 f. 2015. Trabalho de Conclusão de Curso (Graduação em Agronomia) – Universidade Federal da Paraíba, Areia, PB. 2015.",
+   "OLIVEIRA, M. W. et al. Nutrição mineral e adubação da cana-de-açúcar. Informe Agropecuário, v. 28, n. 239, p. 30-43, 2007.",
+   "PRADO FILHO, A. P. A. Aplicação foliar de nutrientes e hormônios na cana-de-açúcar em início de safra: Produção e qualidade da matéria prima. 101 f. 2019. Dissertação (Mestrado em Agronomia) – Universidade Estadual Paulista “Júlio de Mesquita Filho”, Botucatu, SP. 2019.",
+   "RODRIGUES, L. A. et al. Qualidade de mudas de Moringa oleifera Lam. cultivadas em substratos com fibra de coco verde e compostos orgânicos. Revista Ceres, v. 63, n. 4, p. 545-552, 2016.",
+   "ROSSETTO, R.; DIAS, F. L. F. Nutrição e adubação da cana-de-açúcar: indutores de produtividade. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, p. 221-237. 2010.",
+   "SIQUEIRA, G. F. Aplicação de boro e maturadores na pré-colheita da cana-de-açúcar em início e final de safra. 149 f. 2014. Tese (Doutorado em Agricultura) – Universidade Estadual Paulista, Botucatu, SP. 2014.",
+   "TUKEY, J.W. The problem of multiple comparisons. Mimeographs Princeton University, Princeton, N.J., 1953.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch. pdf>. Acesso em: 07 de agosto de 2026.",
+   "WUTKE, E. B.; ARÉVALO, R. A. Adubação verde com leguminosas no rendimento da cana-de-açúcar e no manejo de plantas infestantes. Campinas: Instituto Agronômico. 37 p. 2006.",
+   "ZONTA, E.; STAFANATO, J. B.; PEREIRA, M. G. Fertilizantes minerais, orgânicos e organominerais. In: BORGES, A. L. (Ed). Recomendações de calagem e adubação para abacaxi, acerola, banana, citros, mamão, mandioca, manga e maracujá. Brasília: Embrapa, 306 p. 2021."
+  ]
+ },
+ {
+  "relatorio": "203",
+  "titulo": "EFICIÊNCIA E PRATICABILIDADE AGRONÔMICA DE PRODUTOS DA LINHA GRAN 7 APLICADOS COMO AGENTES PRÉ-MATURADORES NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "BORO 10",
+   "BRAVE K",
+   "FORT K",
+   "FOSFOUR",
+   "MAGMILL",
+   "SET-IN FLOW",
+   "MODDUS"
+  ],
+  "chaves": [
+   "BORO10",
+   "BRAVEK",
+   "FORTK",
+   "FOSFOUR",
+   "MAGMILL",
+   "SETINFLOW",
+   "MODDUS"
+  ],
+  "introducao": [
+   "Sabe-se que a cana-de-açúcar (Saccharum officinarum L.) é uma cultura de grande valor comercial, desempenhando papel estratégico na economia devido à sua elevada produtividade e à ampla versatilidade de utilização, podendo ser empregada nos setores sucroenergético, alimentício, farmacêutico, químico e de biocombustíveis (SILVA et al., 2014).",
+   "Compõe um dos sistemas agrícolas mais antigos do Brasil, sendo cultivada em grande escala desde o período colonial (BRUNINI, 2016). O país ocupa a primeira posição entre os maiores produtores globais de cana-de-açúcar, com um total de 673,2 milhões de toneladas na safra de 2025/26 (CONAB, 2026). Estima-se que para 2026/27 o volume ofertado seja ainda maior que o do ano anterior, com uma quantidade de 709,1 milhões de toneladas (CONAB, 2026).",
+   "A boa performance canavieira está associada à interação entre o potencial genético das cultivares, as condições edafoclimáticas e o manejo agronômico adotado pelos produtores (SEGATO et al., 2006). Um dos aspectos mais importantes do sistema é a maturação das plantas, tendo em vista que este processo está  diretamente relacionado com a qualidade tecnológica dos colmos, determinando o seu aproveitamento e rendimento industrial (GHELLER, 2001).",
+   "Define-se maturação como a fase fisiológica de carregamento e armazenamento de sacarose nas células do parênquima da cana-de-açúcar, sendo o momento de acumulação máxima de fotoassimilados nos órgãos de reservas das plantas (LAVANHOLI, 2008; DIOLA; SANTOS, 2010). Pode ser induzido naturalmente pela redução da disponibilidade hídrica e temperatura, que retardam o crescimento vegetativo e favorecem a translocação de açúcar (MARAFON, 2012). Em regiões em que as condições não são favoráveis, tal processo pode ser estimulado por meio da aplicação de maturadores químicos, cuja função é alterar a morfologia e fisiologia da cultura, levando ao incremento do teor de sacarose, aumento da produção de açúcares, maior eficiência da colheita e melhoria da qualidade do caldo (CAPUTO et al., 2008; LAVANHOLI et al., 2002; CASTRO, 1999).",
+   "Pesquisas afirmam que a ação desses compostos pode ser potencializada pelos emprego de pré-maturadores, que agem sobre as plantas e preparam a cana para a etapa de maturação. Estes podem ser de origem nutricional ou bioestimulante, permitindo que a cultura atinja o ponto ideal de colheita em um período reduzido, sem comprometer seu crescimento e sua capacidade produtiva pelas próximas safras. Sua aplicação é capaz de modular hormônios vegetais como auxinas, giberelinas e citocininas, além de fornecer elementos (como magnésio, boro, zinco, manganês) envolvidos na síntese de compostos orgânicos, no transporte de fotoassimilados e na ativação de processos relacionados a deposição de reservas (RUV, 2025; SIQUEIRA, 2014). Possuem como principais vantagens o aumento do rendimento agroindustrial, a redução de impurezas e maior sustentabilidade ambiental, representando uma estratégia complementar de manejo, capaz de favorecer a qualidade tecnológica da matéria-prima e otimizar a aptidão do setor sucroenergético (LEITE et al., 2009; CAMILO, 2020; BET, 2015).",
+   "Mas apesar dos grandes benefícios, o sucesso dos pré-maturadores é dependente de diversos fatores, necessitando da realização de estudos para a obtenção de informações mais precisas, que permitam estabelecer recomendações mais adequadas e efetivas, aprimorando de forma segura os parâmetros quantitativos e qualitativos dos canaviais."
+  ],
+  "referencias": [
+   "BET, J. A. Indutores de maturação e a qualidade tecnológica da cana-de-açúcar. 112 f. 2015. Dissertação (Mestrado em Ciências) – Universidade de São Paulo, Pirassununga, SP. 2015.",
+   "BRUNINI, R. G. Índice de estresse hídrico na cultura de cana-de-açúcar, em superfícies irrigadas sobre diferentes exposições e declividades. 60 f. 2016. Dissertação (Mestrado em Agronomia) – Universidade Estadual Paulista, Jaboticabal, SP. 2016.",
+   "CAMILO, L. J. Uso de maturador e adubo foliar (como pré-maturador) em cana-de-açúcar. 41 f. 2020. Dissertação (Mestrado em Agronomia) – Universidade Federal do Mato Grosso do Sul, Chapadão do Sul, MS. 2020.",
+   "CAPUTO, M. M et al. Resposta de genótipos de cana-de-açúcar à aplicação de indutores de maturação. Bragantia, v.67, n.1, p.15-23, 2008.",
+   "CASTRO, P. R. C. Maturadores químicos em cana-de-açúcar. Saccharum, v.1, p.12-16. 1999.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar (Safra 2025/26). Brasília: Conab, 2026. v. 13, n. 4, 65 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 29 de julho de 2026.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar (Safra 2026/27). Brasília: Conab, 2026. v. 14, n. 1, 50 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 29 de julho de 2026.",
+   "DIOLA, V.; SANTOS, F. Cana-de-açúcar: Bioenergia, açúcar e álcool. In: Tecnologias e Perspectivas. Viçosa: Editora UFV, p. 25-50. 2010.",
+   "GHELLER, A. C. A. Resultados da aplicação de maturadores vegetais em cana-de-açúcar, variedades RB72454 e RB835486 na região de Araras, SP. In: 4ª Jornada Científica da UFSCAR, 4. 2001, São Carlos. Anais [...] São Carlos: UFSCar, 2001.",
+   "LAVANHOLI, M. G. D. P. Qualidade da cana-de-açúcar como matéria prima para produção de açúcar e álcool. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Ed.) Cana-de-açúcar. Campinas: Instituto Agronômico e Fundação IAC, p. 697-722. 2008.",
+   "LAVANHOLI, M. G. D. P. et al. Aplicação de Ethephon e Imazapyr em cana-de-açúcar em diferentes épocas e sua influência no florescimento, acidez do caldo e teores de açúcares nos colmos – variedade SP70-1143. STAB, v.20, v.5, p.42-45. 2002.",
+   "LEITE, G. H. P. et al. Qualidade tecnológica, produtividade e margem de contribuição agrícola da cana-de-açúcar em função da aplicação de reguladores vegetais no início da safra. Ciência Rural, v. 39, n. 3, p.726-732, 2009.",
+   "MARAFON, A. C. Análise quantitativa de crescimento em cana-de-açúcar: Uma introdução ao procedimento prático. Aracajú: Embrapa Tabuleiros Costeiro, 29 p. 2012.",
+   "RUV, C. Pré-maturadores nutricionais: Estratégia sustentável para o aumento da qualidade e produtividade da cana-de-açúcar. UnionAgro. 2025. Disponível em: <https://www.unionagro.com.br>. Acesso em: 29 de julho de 2026.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v. 30, n. 3, p. 507-512, 1974.",
+   "SEGATO, S. V. et al. Atualização em produção de Cana de Açúcar. Piracicaba: Livroceres, 415 p. 2006.",
+   "SILVA, V. P. R. et al. Necessidades hídricas da cana-de-açúcar cultivada em clima tropical. Semina: Ciências Agrárias, v. 35, n. 2, p. 625-632, 2014.",
+   "SIQUEIRA, G. F. Aplicação de boro e maturadores na pré-colheita da cana-de-açúcar em início e final de safra. 149 f. 2014. Tese (Doutorado em Agronomia) – Universidade Estadual Paulista “Júlio de Mesquita Filho”, Botucatu, SP. 2014.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch.pdf>. Acesso em: 29 de julho de 2026."
+  ]
+ },
+ {
+  "relatorio": "141",
+  "titulo": "EFEITO DE PRODUTOS MICROBIOLÓGICOS VALEOURO SOBRE A MELHORIA DO DESENVOLVIMENTO, PERFORMANCE PRODUTIVA E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "FIPRONIL NORTOX 800 WG",
+   "OPERA",
+   "NEMAVALE",
+   "OUROTRICK",
+   "AUBA",
+   "TROPICUS",
+   "OURO DA TERRA",
+   "STIMULATE",
+   "CONDICIONA"
+  ],
+  "chaves": [
+   "FIPRONILNORTOX800WG",
+   "OPERA",
+   "NEMAVALE",
+   "OUROTRICK",
+   "AUBA",
+   "TROPICUS",
+   "OURODATERRA",
+   "STIMULATE",
+   "CONDICIONA"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) é uma planta pertencente à família Poaceae, sendo amplamente cultivada nas áreas tropicais e subtropicais do mundo. Originária do sudeste asiático, foi difundida globalmente devido ao seu alto potencial produtivo, se expandindo em função da crescente demanda por seus produtos e subprodutos (GRIVET et al., 2004). Ao longo dos séculos, passou de uma planta com uso limitado para uma das principais culturas agrícolas do planeta, auxiliando no desenvolvimento socioeconômico de inúmeros países (MORAIS et al., 2015).",
+   "No Brasil, seu cultivo se concentra principalmente na região Centro-Sul, tendo os estados de São Paulo, Goiás, Minas Gerais, Mato Grosso do Sul e Paraná como os maiores produtores. Na safra de 2025/26, a produção nacional de cana-de-açúcar totalizou 673,2 milhões de toneladas (CONAB, 2026). Estima-se que para 2026/27 o volume ofertado fique em torno de 709,1 milhões de toneladas, o que representa um aumento de 5,33% em comparação ao ano anterior (CONAB, 2026).",
+   "Mas mesmo diante do bom desempenho, o cultivo canavieiro ainda é considerado de alto risco, visto que seu sucesso é dependente de fatores ambientais, genéticos, fitossanitários, nutricionais e culturais. Em função disso, os agricultores tem investido cada vez mais em práticas/produtos que melhorem a resposta produtiva das plantas, maximizando a qualidade do produto colhido, diminuindo os prejuízos e aumentando a rentabilidade do sistema (MAZARON, 2019; SILVA; SILVA, 2012).",
+   "Nesse contexto, a utilização de produtos microbiológicos representa um marco na agricultura moderna, trazendo inúmeros benefícios para as plantas cultivadas (MITTER et al., 2021). Aplicados via solo, tratamento de sementes ou pulverização foliar, estes compostos apresentam em sua composição a mistura de um ou mais organismos vivos, atuando de maneira direta e/ou indireta na performance da cultura no campo e na obtenção de maiores rendimentos (KUMAWAT et al., 2022).",
+   "Na cana-de-açúcar, essas substâncias são amplamente empregadas no controle de pragas e doenças (biodefensivos), se configurando como um método sustentável para a supressão de problemas fitossanitários (UDOP, 2022). Além disso, também podem atuar na fertilidade, nutrição e desempenho das plantas (inoculantes, biofertilizantes, bioestimulantes), potencializando os processos fisiológicos e metabólicos da lavoura, melhorando as propriedades físico-químicas do solo,  regenerando os sistemas de produção e aumentando a produtividade dos canaviais (ENTRE SOLOS, 2022).",
+   "No entanto, embora os benefícios dos microbiológicos estejam amplamente descritos na literatura, ainda são limitadas informações sobre o comportamento de diferentes microrganismos e seus efeitos dentro do manejo da cana-de-açúcar. A variabilidade de respostas em diferentes condições edafoclimáticas, aliada à diversidade de produtos disponíveis no mercado, torna necessária a realização de estudos mais aprofundados e regionais. Esses estudos são fundamentais para validar protocolos de aplicação e promover práticas de manejo mais seguras, eficientes, sustentáveis e economicamente viáveis."
+  ],
+  "referencias": [
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2025/26. Brasília: Conab, 2026. v. 13, n. 4, 60 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 05 de setembro de 2026.",
+   "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2026/27. Brasília: Conab, 2026. v. 14, n. 1, 52 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 05 de setembro de 2026.",
+   "ENTRE SOLOS. Microbiologia e inovações tecnológicas ganham cada vez mais força no agronegócio. 2022. Disponível em: <https://www.entresolos.org.br>. Acesso em: 05 de setembro de 2026.",
+   "GRIVET, L. et al. A review of recent molecular genetics evidence for sugarcane evolution and domestication. Ethnobotany Research & Applications, v. 2, p. 9-17. 2004.",
+   "KUMAWAT, K. C. et al. Rhizospheric microbiome: Bio-based emerging strategies for sustainable agriculture development and future perspectives. Microbiological Research, v. 254, p. 126901. 2022.",
+   "MAZARON, B. H. S. Preparo do solo para a cultura da cana-de-açúcar: alternativas e persistência. 55 f. 2019. Tese (Doutorado em Agronomia/Ciência do Solo) – Universidade Estadual Paulista, Jaboticabal, SP. 2019.",
+   "MITTER, E. K. et al. Rethinking crop nutrition in times of modern microbiology: Innovative biofertilizer technologies. Sec. Crop Biology and Sustainability. v. 5, p. 606815. 2021.",
+   "MORAIS, L. K. et al. Melhoramento genético da cana-de-açúcar. Aracaju: Embrapa Tabuleiros Costeiros, 40 p. 2015.",
+   "SILVA, J. P. N.; SILVA, M. R. G. Noções da cultura da cana-de-açúcar. Inhumas: Rede E-Tec Brasil, 106 p. 2012.",
+   "UDOP – União Nacional da Bioenergia. Controle biológico já é tradicional no manejo da cana-de-açúcar. 2022. Disponível em: <https://www.udop.com.br>. Acesso em: 05 de setembro de 2026.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch.pdf>. Acesso em: 05 de setembro de 2026."
+  ]
+ },
+ {
+  "relatorio": "169",
+  "titulo": "EFICIÊNCIA AGRONÔMICA DA APLICAÇÃO DE DIFERENTES FUNGICIDAS PARA O CONTROLE DE DOENÇAS E MELHORIA DO DESEMPENHO PRODUTIVO DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "INVICT",
+   "MELYRA",
+   "VESSARYA",
+   "OPERA"
+  ],
+  "chaves": [
+   "INVICT",
+   "MELYRA",
+   "VESSARYA",
+   "OPERA"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) foi registrada inicialmente na Nova Guiné, onde teve seu processo de domesticação há milhares de anos. Se disseminou para a Ásia, África e outras áreas do continente, passando por técnicas de seleção e melhoramento que contribuíram para sua expansão e importância econômica (MACHADO, 2003). Caracterizada como uma planta essencialmente tropical, se adaptou muito bem as condições brasileiras, estando distribuída pelas diferentes regiões agrícolas do país (GUIMARÃES, 2017).",
+   "É cultivada especialmente no Sudeste e Centro-Oeste, onde destacam-se os estados de São Paulo, Minas Gerais e Goiás (AGRO CONTEXTO, 2024). Só no ano de 2025/26, o setor canavieiro gerou mais de 102 bilhões de reais para a balança comercial do Brasil, apresentando expressiva participação tanto do mercado nacional quanto internacional (CNA, 2026).",
+   "Ao longo de cada safra, os produtores lidam constantemente com problemas de origem fitossanitária, tendo a ocorrência de doenças um dos principais desafios para a manutenção do potencial produtivo e da qualidade da cana-de-açúcar (BARBOSA, 2019). Estudos afirmam que a cultura é extremamente sensível a presença de patógenos, os quais surgem em qualquer estádio de desenvolvimento das plantas e atacam os mais variados órgãos vegetais (TOKESHI, 1997).",
+   "Doenças causadas por fungos e bactérias são frequentemente encontradas nos canaviais (TORRES, 2025). As perdas podem ocorrer tanto pela redução do crescimento e desenvolvimento das plantas quanto pelo comprometimento da formação, do número e da qualidade dos colmos, refletindo diretamente no rendimento agrícola e industrial da lavoura (SIMON et al., 2016). A intensidade dos prejuízos é variável e depende do agente causal, da cultivar utilizada, das condições ambientais e do nível de intensidade do patógeno, podendo quando em situações favoráveis, ocasionar reduções de mais de 25% na produtividade e rentabilidade do produto colhido (MOHANRAJ et al., 2002).",
+   "Atualmente, as principais enfermidades relacionadas a cultura da cana-de-açúcar são: ferrugem-marrom (Puccinia melanocephala), ferrugem-alaranjada (Puccinia kuehnii), mancha-carvão (Sporisorium scitamineum), escaldadura-das-folhas (Xanthomonas albilineans), estria-vermelha (Acidovorax avenae subsp. avenae), raquitismo-da-soqueira (Leifsonia xyli subsp. xyli) e mancha-parda (Cercospora longipes) (ROSSETO; SANTIAGO, 2022). A existência de Colletotrichum falcatum também merece atenção, sendo reconhecido como o causador da podridão-vermelha e da síndrome do murchamento da cana (SMC), duas importantes doenças de grande carácter danoso e destrutivo (COSTA et al., 2021).",
+   "Reconhecer cada agente fitopatogênico é fundamental, possibilitando maior precisão na tomada de decisão e contribuindo para a prevenção da disseminação das doenças no campo. O manejo é realizado pela integração de diversas estratégias, incluindo a adoção de mudas sadias, preparo adequado do solo, nutrição equilibrada e uso de cultivares resistentes (LEITE et al., 2012). A aplicação de produtos químicos também é uma prática que pode ser adotada, possuindo como principais características o rápido efeito de ação, a facilidade de aplicação em grandes áreas e a alta eficiência (CHAPOLA et al., 2014).",
+   "Por existirem inúmeros fungicidas registrados para a cultura da cana-de-açúcar (AGROFIT, 2026),  é necessário a realização de estudos que permitam identificar os melhores compostos, doses, épocas e posicionamentos de aplicação, disponibilizando e validando programas de manejo cada vez mais efetivos, capazes de manter o bom estado fitossanitário da lavoura de maneira consistente, segura e politicamente correta."
+  ],
+  "referencias": [
+   "ABBOTT, W.S. A method of computing the effectiveness of an insecticide. Journal of Economy Entomology, v. 18, n. 1, p. 265-267, 1925.",
+   "AGROFIT - SISTEMA DE AGROTÓXICOS FITOSSANITÁRIOS. Consulta de produtos formulados. 2026. Disponível em: <http://agrofit.agricultura.gov.br>. Acessado em: 08 de setembro de 2026.",
+   "AGRO CONTEXTO. Maiores produtores de cana-de-Açúcar do Brasil e do mundo. 2024. Disponível em: < https://agrocontexto.com.br/agronegocio/maiores-produtores-cana-de-acucar-brasil/>. Acesso em: 08 de setembro de 2026.",
+   "BARBOSA, A. M. Manejo varietal em cana-de-açúcar. 2019. Disponível em: http://alexandriusmb.blogspot.com>. Acesso em 08 de setembro de 2026.",
+   "CHAPOLA, R. G. et al. Controle da podridão abacaxi da cana-de-açúcar por meio da pulverização de fungicidas em rebolos no sulco de plantio. Ciência Rural, v. 44, n. 2, p. 197-202. 2014.",
+   "CNA - CONFEDERAÇÃO DA AGRICULTURA E PECUÁRIA DO BRASIL. Panorama do Agro. 2026. Disponível em: < https://cnabrasil.org.br/cna/panorama-do-agro>. Acesso em: 08 de setembro de 2026.",
+   "COSTA, M. M. et al. Colletotrichum falcatum and Fusarium species induce symptoms of red rot in sugarcane in Brazil. Plant Pathology, v. 70, n. 8, p. 1807-1818. 2021.",
+   "GUIMARÃES, D. Produtividade e qualidade do caldo de cultivares de cana de cana-de-açúcar em arranjos de espaçamentos entre fileiras no Cerrado. 33 f. 2017. Monografia (Graduação em Engenharia Agronômica) - Universidade de Brasília, Brasília, DF. 2017.",
+   "LEITE, J. P. et al. Sistema especialista para diagnóstico de desordens nutricionais e fitopatológica em cana-de-açúcar. In: 6º Congresso Interinstitucional de Iniciação Científica, 2012, Jaguariúna. Anais... Jaguariúna: Embrapa; ITAL, 2012.",
+   "MACHADO, F. B. P. Brasil, a doce terra - História do Setor. Embrapa, 2003. Disponível em: <http://www.agencia.cnptia.embrapa.br/>. Acessado em: 08 de setembro de 2026.",
+   "MOHANRAJ, D. et al. Biological control of sugarcane diseases. In: GNANAMANICKAN, S. S. (Ed.). Biological control of crop diseases. Chennai: CRC Press, p.161-78. 2002.",
+   "ROSSETO, R.; SANTIAGO, A. D. Doenças da cana-de-açúcar. AGEITEC Embrapa, 2022. Disponível em: <https://www.embrapa.br/>. Acesso em: 08 de setembro de 2026.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v.30, n.3, p.507-512, 1974.",
+   "SIMON, E. D. T. et al. Doenças da cana-de-açúcar. In: SILVA, S. D. dos A. e; MONTERO, C. R. S.; SANTOS, R. C. dos.; NAVA, D. E.; GOMES, C. B.; ALMEIDA, I. R. de (Ed.). Sistema de produção de cana-de-açúcar no Rio Grande do Sul. Pelotas: Embrapa Clima Temperado, 247 p. 2016.",
+   "TOKESHI, H. Doenças da cana-de-açúcar. In: KIMATI, H.; AMORIM, L.; BERGAMIN FILHO, A.; CAMARGO, L. E. A.; REZENDE, J. A. M. (Ed.) Manual de fitopatologia: Doenças das plantas cultivadas. São Paulo: Agronômica Ceres, 706 p. 1997.",
+   "TORRES, A. G. Manejo de doenças bacterinas e de nematoides na cultura da cana-de-açúcar (Saccharum spp.). 54 f. 2025. Tese (Doutorado em Ciências) – Escala Superior de Agricultura “Luiz de Queiroz”, Piracicaba, SP. 2025.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch. pdf>. Acesso em: 08 de setembro de 2026."
+  ]
+ },
+ {
+  "relatorio": "170",
+  "titulo": "EFICIÊNCIA AGRONÔMICA DE DIFERENTES POSICIONAMENTOS DE FUNGICIDAS PARA O CONTROLE DE DOENÇAS E MELHORIA DO DESEMPENHO PRODUTIVO DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+  "produtos": [
+   "MELYRA",
+   "CARAVAN (Sinonímia: Grabber)"
+  ],
+  "chaves": [
+   "MELYRA",
+   "CARAVANSINONMIAGRABBER"
+  ],
+  "introducao": [
+   "A cana-de-açúcar (Saccharum officinarum L.) destaca-se como uma das culturas mais relevantes para a economia global, desempenhando um papel fundamental no agronegócio brasileiro (SILVEIRA et al., 2025). Seu cultivo está diretamente ligado à produção de açúcar, etanol e outros derivados, sendo um dos pilares da matriz energética sustentável do Brasil (GOES et al., 2011). Só no ano de 2025/26, o setor canavieiro gerou mais de 102 bilhões de reais para a balança comercial do país, apresentando expressiva participação tanto do mercado nacional quanto internacional. Além disso, contribuiu com a geração de milhões de empregos, fortalecendo o desenvolvimento socioeconômico de várias regiões (CNA, 2026).",
+   "Para que a cultura mantenha altos patamares de rendimento, é necessário conhecer os problemas que podem surgir ao longo do ciclo, compreendendo seus impactos sobre o desenvolvimento das plantas (SANTOS; BORÉM, 2013). Sabe-se que a ocorrência de doenças é um dos principais fatores limitantes ao sucesso dos canaviais, impedindo que a cultura expresse seu máximo potencial (ALARCON; CARNIEL, 2007).",
+   "Segundo Rosseto e Santiago (2022) já foram descritas mais de 216 espécies de patógenos associadas a cana-de-açúcar, sendo cerca de 58 encontradas dentro do território brasileiro. Essas podem provocar diferentes tipos de danos, afetando o crescimento e o estabelecimento das plantas, comprometendo a formação dos colmos, reduzindo a produção e alterando a qualidade tecnológica da matéria-prima. Em casos mais severos, algumas podem ocasionar perdas excessivas e inviabilizar totalmente o sistema, impedindo que o produto tenha os padrões necessários para um bom aproveitamento industrial  (SIMON et al., 2016; MOHANRAJ et al., 2002).",
+   "Atualmente, as principais enfermidades relacionadas a cultura são: ferrugem-marrom (Puccinia melanocephala), ferrugem-alaranjada (Puccinia kuehnii), mancha-carvão (Sporisorium scitamineum), escaldadura-das-folhas (Xanthomonas albilineans), estria-vermelha (Acidovorax avenae subsp. avenae), raquitismo-da-soqueira (Leifsonia xyli subsp. xyli) e mancha-parda (Cercospora longipes) (ROSSETO; SANTIAGO, 2022). A existência de Colletotrichum falcatum também merece atenção, sendo reconhecido como o causador da podridão-vermelha e da síndrome do murchamento da cana (SMC), duas importantes doenças de grande carácter danoso e destrutivo (COSTA et al., 2021).",
+   "No campo, a ocorrência dessas doenças não se restringe necessariamente a episódios isolados, podendo diferentes agentes ocorrer de forma simultânea ou em períodos distintos ao longo do ciclo. Essa dinâmica reforça a necessidade de monitoramento fitossanitário contínuo, permitindo a identificação precoce dos sintomas, o acompanhamento da evolução e a adoção oportuna de medidas de manejo (LEITE et al., 2012).",
+   "Dentre as práticas de controle disponíveis, destaca-se o uso de fungicidas químicos e biológicos. Estes podem contribuir com a redução da pressão dos fitopatógenos e auxiliar na manutenção do desempenho da cana-de-açúcar, se caracterizando como ferramentas importantes para a supressão ou retenção das injúrias ocasionadas (BETTIOL, 2024; NASCIMENTO et al., 2024). Podem ser utilizados de forma isolada ou em conjunto, necessitando de estudos que avaliem sua eficiência, compatibilidade e potencial de aplicação integrada, disponibilizando estratégias de controle mais seguras e sustentáveis dentro dos canaviais."
+  ],
+  "referencias": [
+   "ABBOTT, W.S. A method of computing the effectiveness of an insecticide. Journal of Economy Entomology, v. 18, n. 1, p. 265-267, 1925.",
+   "ALARCON, D. S.; CARNIEL, E. A. Tratamento fitossanitário para implantação de canavial. In: SEGATO, S. V.; FERNANDES, C.; PINTO, A. S. Expansão e Renovação de canavial, p. 246-252, 2007.",
+   "BETTIOL, W. Fungos e o controle biológico: relatos de uma revolução em andamento. X Congresso Brasileiro de Micologia, Belo Horizonte, Anais.... p. 902. 2024.",
+   "CNA - CONFEDERAÇÃO DA AGRICULTURA E PECUÁRIA DO BRASIL. Panorama do Agro. 2026. Disponível em: < https://cnabrasil.org.br/cna/panorama-do-agro>. Acesso em: 09 de setembro de 2026.",
+   "COSTA, M. M. et al. Colletotrichum falcatum and Fusarium species induce symptoms of red rot in sugarcane in Brazil. Plant Pathology, v. 70, n. 8, p. 1807-1818. 2021.",
+   "GOES, T. et al. Sugarcane in Brazil current technologic stage and perspectives. Revista de Política Agrícola, v. 20, n. 1, p. 52–65. 2011.",
+   "LEITE, J. P. et al. Sistema especialista para diagnóstico de desordens nutricionais e fitopatológica em cana-de-açúcar. In: 6º Congresso Interinstitucional de Iniciação Científica, 2012, Jaguariúna. Anais... Jaguariúna: Embrapa; ITAL, 2012.",
+   "MOHANRAJ, D. et al. Biological control of sugarcane diseases. In: GNANAMANICKAN, S. S. (Ed.). Biological control of crop diseases. Chennai: CRC Press, p.161-78. 2002.",
+   "NASCIMENTO, M. A. et al. Eficiência do uso de fungicidas químicos e biológicos na cana-de-açúcar. Revista de Gestão e Secretariado, v. 15, n. 10, 2024.",
+   "ROSSETO, R.; SANTIAGO, A. D. Doenças da cana-de-açúcar. AGEITEC Embrapa, 2022. Disponível em: <https://www.embrapa.br/>. Acesso em: 09 de setembro de 2026.",
+   "SANTOS, F.; BORÉM, A. Cana-de-açúcar: do plantio à colheita. Viçosa: Editora UFV, 257 p. 2013.",
+   "SCOTT, A.; KNOTT, M. Cluster-analysis method for grouping means in analysis of variance. Biometrics, v.30, n.3, p.507-512, 1974.",
+   "SILVEIRA, D. F. et al. Controle de pragas e doenças da cana de açúcar. 37 f. 2025. Trabalho de Conclusão de Curso (Tecnólogo em Açúcar e Álcool) – Centro Estadual de educação Tecnológica Paula Souza, Quatá, SP. 2025.",
+   "SIMON, E. D. T. et al. Doenças da cana-de-açúcar. In: SILVA, S. D. dos A. e; MONTERO, C. R. S.; SANTOS, R. C. dos.; NAVA, D. E.; GOMES, C. B.; ALMEIDA, I. R. de (Ed.). Sistema de produção de cana-de-açúcar no Rio Grande do Sul. Pelotas: Embrapa Clima Temperado, 247 p. 2016.",
+   "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch. pdf>. Acesso em: 09 de setembro de 2026."
+  ]
+ }
+]
