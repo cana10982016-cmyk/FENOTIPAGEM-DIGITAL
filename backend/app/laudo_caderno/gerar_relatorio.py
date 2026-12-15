@@ -19,7 +19,7 @@ import docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt, Cm, Emu
+from docx.shared import Pt, Cm, Emu, RGBColor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
@@ -38,6 +38,9 @@ NOMES_CIENTIFICOS = ['Saccharum officinarum', 'Colletotrichum falcatum', 'C. fal
                      'M. fimbriolata', 'Sphenophorus levis', 'S. levis', 'Isaria fumosorosea', 'Beauveria bassiana',
                      'Metarhizium anisopliae', 'Azospirillum', 'Cordyceps fumosorosea', 'Azospirillum brasilense', 'Pratylenchus zeae', 'Meloidogyne']
 SC = 'cana-de-açúcar (Saccharum officinarum L.)'
+# identidade visual InovaAgro (cores do logo). VIS['on'] = False volta ao visual simples (preto e cinza).
+VIS = {'on': True, 'verde': '4E7A0B', 'verde2': '8CC63F', 'claro': 'EEF5E1', 'zebra': 'F5F9EE', 'cinza': '404040'}
+COR_BARRA = '#5E8C12'
 
 
 # =====================================================================
@@ -135,10 +138,31 @@ class Doc:
             pf.space_before = Pt(antes)
         if depois is not None and estilo not in ('corpo', 'nota'):
             pf.space_after = Pt(depois)
-        self.runs(p, texto, negrito=negrito, tam=tam, italico=italico)
+        self.runs(p, texto, negrito=negrito, tam=tam, italico=italico,
+                  cor_negrito=VIS['verde'] if (VIS['on'] and estilo in ('legenda', 'nota') and texto.startswith('**')) else None)
         return p
 
-    def runs(self, p, texto, negrito=False, tam=None, italico=False):
+    def caixa(self, p, fill=None, borda=None):
+        """Fundo colorido + barra à esquerda (resumo, título da capa)."""
+        if not VIS['on']:
+            return p
+        pPr = p._p.get_or_add_pPr()
+        bd = OxmlElement('w:pBdr')
+        for side in ('top', 'left', 'bottom', 'right'):
+            e = OxmlElement(f'w:{side}')
+            if side == 'left':
+                e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '24'); e.set(qn('w:space'), '8')
+                e.set(qn('w:color'), borda or VIS['verde'])
+            else:
+                e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '2'); e.set(qn('w:space'), '4')
+                e.set(qn('w:color'), fill or VIS['claro'])
+            bd.append(e)
+        pPr.append(bd)
+        shd = OxmlElement('w:shd'); shd.set(qn('w:val'), 'clear'); shd.set(qn('w:color'), 'auto')
+        shd.set(qn('w:fill'), fill or VIS['claro']); pPr.append(shd)
+        return p
+
+    def runs(self, p, texto, negrito=False, tam=None, italico=False, cor=None, cor_negrito=None):
         # divide por **negrito**
         partes = re.split(r'(\*\*.*?\*\*)', texto)
         for parte in partes:
@@ -162,6 +186,9 @@ class Doc:
                     r.italic = True
                 if tam:
                     r.font.size = Pt(tam)
+                c_ = cor_negrito if (b and cor_negrito) else cor
+                if c_:
+                    r.font.color.rgb = RGBColor.from_string(c_)
                 if re.fullmatch(pad, tk):
                     r.italic = True
                 if tk.startswith('XX') or tk.startswith('[XX'):
@@ -188,7 +215,14 @@ class Doc:
         p.paragraph_format.keep_with_next = True
         if nivel > 0:
             p.paragraph_format.left_indent = Cm(0.9 * nivel)
-        p.add_run(texto)
+        r = p.add_run(texto)
+        if VIS['on']:
+            r.font.color.rgb = RGBColor.from_string(VIS['verde'] if nivel < 2 else VIS['cinza'])
+            if nivel == 0:
+                r.font.size = Pt(13)
+                bd = OxmlElement('w:pBdr'); e = OxmlElement('w:bottom')
+                e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), '8'); e.set(qn('w:space'), '2'); e.set(qn('w:color'), VIS['verde2'])
+                bd.append(e); pPr.append(bd)
         return p
 
     def quebra_pagina(self):
@@ -229,13 +263,16 @@ class Doc:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 if j == 0 and i >= cab and alin_primeira == 'left':
                     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-                self.runs(p, txt, negrito=(i < cab or i in linhas_negrito), tam=tam)
+                cab_verde = VIS['on'] and i < cab and sombra_cab
+                self.runs(p, txt, negrito=(i < cab or i in linhas_negrito), tam=tam, cor='FFFFFF' if cab_verde else None)
                 c.vertical_alignment = 1
                 # mantém só o cabeçalho junto (e tabelas curtas inteiras); tabelas longas podem quebrar
                 if i < nl - 1 and (i < cab or nl <= 14):
                     p.paragraph_format.keep_with_next = True
                 if i < cab and sombra_cab:
-                    self._shade(c, 'DBDBDB')
+                    self._shade(c, VIS['verde'] if VIS['on'] else 'DBDBDB')
+                elif VIS['on'] and i >= cab and (i - cab) % 2 == 1:
+                    self._shade(c, VIS['zebra'])
         for i, row in enumerate(t.rows):
             trPr = row._tr.get_or_add_trPr()
             cs = OxmlElement('w:cantSplit'); trPr.append(cs)
@@ -283,7 +320,8 @@ class Doc:
         for side in ('top', 'left', 'bottom', 'right'):
             e = OxmlElement(f'w:{side}')
             if side in b:
-                e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), str(b[side])); e.set(qn('w:color'), '000000')
+                e.set(qn('w:val'), 'single'); e.set(qn('w:sz'), str(b[side]))
+                e.set(qn('w:color'), VIS['verde'] if VIS['on'] else '000000')
             else:
                 e.set(qn('w:val'), 'nil')
             tb.append(e)
@@ -1157,33 +1195,77 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         E.pend('Empresa requerente não identificada no Caderno: preencher nome e endereço na capa.')
 
     # ================= CAPA =================
-    D.par('TÍTULO:', estilo='livre', negrito=True, tam=12, depois=6)
-    D.par(titulo, estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, tam=12, depois=18)
     import glob
     logo_emp = tx.get('logo_empresa')
     if not logo_emp and emp_key:
         achados = glob.glob(os.path.join(AQUI, 'logos', emp_key + '.*'))
         logo_emp = achados[0] if achados else None
-    if logo_emp and os.path.exists(logo_emp):
-        D.imagem(open(logo_emp, 'rb').read(), largura_cm=6, altura_max_cm=4)
-    else:
-        D.par('[XX – inserir logo da empresa requerente]', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, tam=10, depois=10)
+    if not (logo_emp and os.path.exists(logo_emp)):
         E.pend('Logo da empresa requerente não cadastrado (pasta logos/): inserir na capa.')
-    logo = os.path.join(AQUI, 'logos', '_inovaagro_capa.png')
-    if os.path.exists(logo):
-        D.imagem(open(logo, 'rb').read(), largura_cm=7, altura_max_cm=4)
-    D.par('INSTITUIÇÃO:', estilo='livre', negrito=True, antes=18, depois=4)
-    D.par('INOVAAGRO CONSULTORIA E EXPERIMENTAÇÃO AGRÍCOLA LTDA.', estilo='livre', negrito=True, depois=6)
-    for l in ['Rua Agostinho José da Costa, nº 52 – Nainor Alcebíades Ferreira', 'CEP: 38130-000 – Campo Florido/MG',
-              'Contatos: (34) 99961-9424 – e-mail: inovaagro@yahoo.com']:
-        D.par(l, estilo='livre', tam=11, depois=0)
-    D.par('EMPRESA REQUERENTE:', estilo='livre', negrito=True, antes=14, depois=4)
-    D.par(emp[0], estilo='livre', negrito=True, depois=6)
-    for l in emp[1:]:
-        D.par(l, estilo='livre', tam=11, depois=0)
-    D.par(f'Relatório emitido em {mun}, MG em {data_extenso(hoje)}.', estilo='livre', antes=30,
-          alin=WD_ALIGN_PARAGRAPH.CENTER)
-    D.quebra_pagina()
+    n_ens = re.sub(r'\D.*', '', (cad.get('mapa') or '').strip()) or 'XX'
+    safra = cad.get('safra') or ano
+    if VIS['on']:
+        import visual
+        visual.aplicar_fonte(D.d)
+        visual.aplicar_cabecalho_rodape(D.d, f'InovaAgro Consultoria e Experimentação Agrícola  |  Ensaio {n_ens}  |  '
+                                              f'Safra {safra}  |  {mun}/MG  |  inovaagro@yahoo.com')
+        p0 = D.par('RELATÓRIO TÉCNICO DE EFICIÊNCIA E PRATICABILIDADE AGRONÔMICA', estilo='livre', negrito=True, tam=9.5,
+                   alin=WD_ALIGN_PARAGRAPH.CENTER, antes=255, depois=14)
+        for r in p0.runs:
+            r.font.color.rgb = RGBColor(0x8C, 0xC6, 0x3F)
+        visual.ancorar(p0.add_run(), visual.fundo_capa(logo_emp), 21.0, 29.7, 0, 0)
+        pt = D.par(titulo, estilo='livre', negrito=True, tam=14, alin=WD_ALIGN_PARAGRAPH.CENTER, depois=16)
+        pt.paragraph_format.left_indent = Cm(0.8); pt.paragraph_format.right_indent = Cm(0.8)
+        pt.paragraph_format.line_spacing = 1.15
+        ps = D.par(f'ENSAIO Nº {n_ens}  •  SAFRA {safra}', estilo='livre', negrito=True, tam=12, alin=WD_ALIGN_PARAGRAPH.CENTER)
+        for p_ in (pt, ps):
+            for r in p_.runs:
+                r.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        D.quebra_pagina()
+        # ficha de identificação (página 2)
+        D.par('IDENTIFICAÇÃO DO ESTUDO', estilo='livre', negrito=True, tam=13, depois=14).runs[0].font.color.rgb = \
+            RGBColor.from_string(VIS['verde'])
+        blocos_id = [
+            ('TÍTULO', [titulo]),
+            ('INSTITUIÇÃO EXECUTORA', ['**INOVAAGRO CONSULTORIA E EXPERIMENTAÇÃO AGRÍCOLA LTDA.**',
+                                       'Rua Agostinho José da Costa, nº 52 – Nainor Alcebíades Ferreira',
+                                       'CEP: 38130-000 – Campo Florido/MG',
+                                       'Contatos: (34) 99961-9424 – e-mail: inovaagro@yahoo.com']),
+            ('EMPRESA REQUERENTE', [f'**{emp[0]}**'] + emp[1:]),
+            ('RESPONSÁVEL TÉCNICO', [f'Eng. Agr. {cad.get("responsavel") or "Leandro Nascimento"}']),
+            ('LOCAL E PERÍODO', [f'{mun}/MG – Ensaio nº {n_ens} – Safra {safra}']),
+        ]
+        for rot_, linhas_ in blocos_id:
+            pr = D.par(rot_, estilo='livre', negrito=True, tam=9, antes=10, depois=0)
+            pr.runs[0].font.color.rgb = RGBColor.from_string(VIS['verde'])
+            for k_, l_ in enumerate(linhas_):
+                q = D.par(l_, estilo='livre', tam=10.5, depois=0)
+                D.caixa(q)
+        D.par(f'Relatório emitido em {mun}, MG em {data_extenso(hoje)}.', estilo='livre', antes=40, tam=10.5,
+              alin=WD_ALIGN_PARAGRAPH.CENTER)
+        D.quebra_pagina()
+    if not VIS['on']:  # capa simples (visual antigo)
+        D.par('TÍTULO:', estilo='livre', negrito=True, tam=12, depois=6)
+        D.par(titulo, estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, tam=12, depois=18)
+        if logo_emp and os.path.exists(logo_emp):
+            D.imagem(open(logo_emp, 'rb').read(), largura_cm=6, altura_max_cm=4)
+        else:
+            D.par('[XX – inserir logo da empresa requerente]', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, tam=10, depois=10)
+        logo = os.path.join(AQUI, 'logos', '_inovaagro_capa.png')
+        if os.path.exists(logo):
+            D.imagem(open(logo, 'rb').read(), largura_cm=7, altura_max_cm=4)
+        D.par('INSTITUIÇÃO:', estilo='livre', negrito=True, antes=18, depois=4)
+        D.par('INOVAAGRO CONSULTORIA E EXPERIMENTAÇÃO AGRÍCOLA LTDA.', estilo='livre', negrito=True, depois=6)
+        for l in ['Rua Agostinho José da Costa, nº 52 – Nainor Alcebíades Ferreira', 'CEP: 38130-000 – Campo Florido/MG',
+                  'Contatos: (34) 99961-9424 – e-mail: inovaagro@yahoo.com']:
+            D.par(l, estilo='livre', tam=11, depois=0)
+        D.par('EMPRESA REQUERENTE:', estilo='livre', negrito=True, antes=14, depois=4)
+        D.par(emp[0], estilo='livre', negrito=True, depois=6)
+        for l in emp[1:]:
+            D.par(l, estilo='livre', tam=11, depois=0)
+        D.par(f'Relatório emitido em {mun}, MG em {data_extenso(hoje)}.', estilo='livre', antes=30,
+              alin=WD_ALIGN_PARAGRAPH.CENTER)
+        D.quebra_pagina()
 
     # ================= ÍNDICE =================
     secs_presentes = [s for s in SECOES if any(b['secao'] == s for b in E.blocos)]
@@ -1235,7 +1317,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         f'avaliando-se: {aval}. Os dados brutos das avaliações foram submetidos à análise de variância e as médias '
         f'comparadas pelo teste de {teste} (p≤{nivel if nivel == "XX" else fmt(int(nivel) / 100, 2)}). Com base nos resultados obtidos, conclui-se que: '
         + ' '.join(re.sub(r'^[a-z]\)\s*', '', c) for c in conclusoes))
-    D.par(resumo, recuo=False, tam=11, entrelinhas=1.0, depois=10)
+    D.caixa(D.par(resumo, recuo=False, tam=10.5, entrelinhas=1.15, depois=10))
     D.par(f'**Responsável Técnico:** {cad.get("responsavel") or "Leandro Nascimento"}', recuo=False, tam=11, depois=6)
 
     # ================= 1. INTRODUÇÃO =================
@@ -1414,8 +1496,13 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         if s == 'fito' and not disc.get(s):
             D.par('As condições experimentais foram favoráveis à ocorrência de doenças na cana-de-açúcar, tendo em vista '
                   'que foram identificadas plantas sintomáticas nas parcelas do ensaio. [XX – revisar]')
+        disc_b = tx.get('discussao_blocos', {})  # textos escritos por tipo de bloco (ex.: 'perfilhos'), antes da tabela
         for b in [b for b in E.blocos if b['secao'] == s]:
-            if disc.get(s) is None:
+            chave = b['tipo'] if b['tipo'] in disc_b else (b.get('nome') if b.get('nome') in disc_b else None)
+            if chave:
+                for p in disc_b[chave]:
+                    D.par(p.replace('{TAB}', str(ntab)).replace('{FIG}', str(nfig)))
+            elif disc.get(s) is None:
                 for p in texto_bloco(E, b, ntab):
                     D.par(p)
             tabela_resultado(D, E, b, ntab, local_cap, ano)
@@ -1804,7 +1891,7 @@ def grafico_barras(rotulos, valores, textos, titulo, ylabel=''):
     n = len(valores)
     fig, ax = plt.subplots(figsize=(max(6.5, 1.35 * n + 2), 3.9), dpi=150)
     xs = list(range(n))
-    ax.bar(xs, valores, color='#4472C4', width=0.55, zorder=2)
+    ax.bar(xs, valores, color=COR_BARRA if VIS['on'] else '#4472C4', width=0.55, zorder=2)
     top = max([v for v in valores if v is not None] + [1])
     for x, v, t in zip(xs, valores, textos):
         ax.text(x, v + top * 0.02, t, ha='center', va='bottom', fontsize=8.5, color='#404040')
@@ -1905,7 +1992,7 @@ def grafico_clima(clima):
     tmed = [(c['tmin'] + c['tmax']) / 2 for c in clima]
     ur = [c['ur'] for c in clima]
     fig, ax = plt.subplots(figsize=(9, 4.2), dpi=150)
-    ax.bar(xs, prec, color='#2E5B9A', width=0.8, label='Precipitação (mm)')
+    ax.bar(xs, prec, color=COR_BARRA if VIS['on'] else '#2E5B9A', width=0.8, label='Precipitação (mm)')
     ax.plot(xs, tmed, color='#C00000', lw=1.4, label='Temp. Média (ºC)')
     ax.set_ylabel('Precipitação (mm) e Temperatura (ºC)')
     ax2 = ax.twinx()
