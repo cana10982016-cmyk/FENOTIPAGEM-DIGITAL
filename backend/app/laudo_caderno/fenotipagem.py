@@ -191,7 +191,7 @@ def grafico(fen, E):
     info = _idx(fen).get(k) or fen['indices'][0]
     trats = list(E.T.keys())
     datas = fen['datas']
-    cores = ['#2E5B9A', '#70AD47', '#C00000', '#ED7D31', '#7F7F7F', '#4BACC6', '#8064A2']
+    cores = ['#4E7A0B', '#8CC63F', '#2F5D16', '#B5D98A', '#7F7F7F', '#5E8C12', '#A6A6A6']  # paleta InovaAgro
     nd = len(datas)
     larg = 0.8 / max(nd, 1)
     fig, ax = plt.subplots(figsize=(9, 4.2), dpi=150)
