@@ -353,3 +353,15 @@ body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}
 .qual.ok b{color:var(--green)} .qual.atencao{border-color:var(--warn)} .qual.atencao b{color:var(--warn)} .qual.ruim{border-color:var(--neg)} .qual.ruim b{color:var(--neg)}
 .qual ul{margin:4px 0 0 16px;padding:0} .qual li{margin:2px 0}
 .qual .mut{color:var(--muted)}
+/* laudo do Caderno (Word) */
+dialog#lwDlg{color:var(--fg);max-width:640px;width:calc(100% - 32px);box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+dialog#lwDlg::backdrop{background:rgba(0,0,0,.45)}
+#lwForm{position:relative}
+#lwForm input[type=file]{font:inherit;font-size:13px;width:100%}
+#lwResumo table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+#lwResumo th{text-align:left;color:var(--muted);font-weight:500;padding:3px 10px 3px 0;vertical-align:top;white-space:nowrap}
+#lwResumo td{padding:3px 0;overflow-wrap:anywhere}
+#lwResumo .aviso,#lwPend .aviso{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fde8c8;color:#8a4b00;font-size:12.5px}
+#lwPend ul{margin:6px 0 0;padding-left:18px;font-size:12.5px}
+#lwVoos .chip small,#lwVars .chip small{color:var(--muted);margin-left:4px}
+@media (max-width:600px){dialog#lwDlg{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:16px}dialog#lwDlg .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px}dialog#lwDlg .ctrls .field{min-width:0}dialog#lwDlg .btns .btn{flex:1 1 auto}}

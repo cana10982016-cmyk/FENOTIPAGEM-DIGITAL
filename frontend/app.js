@@ -1740,6 +1740,94 @@ $("relForm").onsubmit = async ev => {
   } catch (e) { if (w) w.close(); $("relErr").textContent = e.message; }
 };
 
+/* ---------------------------------------------------------------- laudo do Caderno (Word) */
+const LW = { info: null, seq: 0 };
+const LW_PADRAO = ["CC", "VARI", "GLI", "NGRDI", "ExG", "ALT", "FALHA"];
+function lwModoCom() { return $("lwCom").checked; }
+function lwFecha() { $("lwDlg").close(); }
+$("expLaudo").onclick = () => {
+  $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
+  if (!$("lwData").value) $("lwData").value = new Date().toISOString().slice(0, 10);
+  $("lwDlg").showModal(); $("lwDlg").scrollTop = 0;
+  if (LW.info && LW.tid !== S.trial.id) { LW.info = null; $("lwCad").value = ""; lwRender(); }
+};
+$("lwCancel").onclick = lwFecha; $("lwX").onclick = lwFecha;
+$("lwDlg").addEventListener("click", e => {
+  if (e.target !== $("lwDlg")) return;
+  const r = $("lwDlg").getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lwFecha();
+});
+$("lwCad").onchange = async () => {
+  const f = $("lwCad").files[0]; LW.info = null; lwRender(); if (!f) return;
+  const seq = ++LW.seq;
+  $("lwResumo").innerHTML = '<p class="hint">Lendo o Caderno…</p>'; $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
+  try {
+    await flushSave();
+    const fd = new FormData(); fd.append("caderno", f);
+    const info = await API.upload(`/api/ensaios/${S.trial.id}/laudo-caderno/ler`, fd);
+    if (seq !== LW.seq) return;
+    LW.info = info; LW.tid = S.trial.id;
+    if (info.teste && info.teste.k) { $("lwTest").value = info.teste.k; const a = String(info.teste.nivel / 100); if ([...$("lwAlpha").options].some(o => o.value === a)) $("lwAlpha").value = a; }
+    const e = info.empresa || [];
+    ["lwEmp0", "lwEmp1", "lwEmp2", "lwEmp3"].forEach((id, i) => $(id).value = e[i] || "");
+    $("lwEmpNota").textContent = info.empresa ? (info.logo ? "Identificada no cadastro do gerador, com logo. Só mude se quiser outra." : "Identificada no cadastro do gerador, mas sem logo: envie o logo abaixo.")
+      : "O Caderno não identifica a empresa. Preencha para sair na capa (senão fica XX em amarelo).";
+    $("lwEmp").open = !info.empresa || !info.logo;
+    $("lwVars").innerHTML = info.indices.map(v => `<label class="chip"><input type="checkbox" value="${esc(v.k)}"${LW_PADRAO.includes(v.k) ? " checked" : ""}> ${esc(v.nome)}</label>`).join("")
+      || '<span class="hint">Nenhum voo processado neste ensaio.</span>';
+    $("lwVoos").innerHTML = info.voos.map(v => `<label class="chip"><input type="checkbox" value="${v.id}" checked> ${esc(v.rotulo)}<small>${v.vars.length} índices</small></label>`).join("");
+    $("lwMapa").innerHTML = '<option value="">Primeiro índice marcado</option><option value="-">Sem mapa</option>' + info.indices.map(v => `<option value="${esc(v.k)}">${esc(v.nome)}</option>`).join("");
+    if (info.indices.some(v => v.k === "CC")) $("lwMapa").value = "CC";
+  } catch (err) { if (seq === LW.seq) { $("lwResumo").innerHTML = ""; $("lwErr").textContent = err.message; } }
+  lwRender();
+};
+document.querySelectorAll('input[name="lwModo"]').forEach(r => r.onchange = lwRender);
+function lwRender() {
+  const I = LW.info, com = lwModoCom();
+  $("lwOpts").hidden = !I; $("lwOk").disabled = !I; $("lwFen").hidden = !com;
+  if (!I) { if (!$("lwCad").files.length) $("lwResumo").innerHTML = ""; return; }
+  const linhas = [["Ensaio", I.mapa], ["Empresa", I.empresa ? I.empresa[0] : "não identificada no Caderno"], ["Cultura", [I.cultura, I.cultivar].filter(Boolean).join(" · ")],
+    ["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
+    ["Tratamentos", I.trats.map(t => `T${t.t} ${t.nome}${t.dose && t.dose !== "-" ? " (" + t.dose + ")" : ""}`).join("; ")],
+    ["Avaliações", I.aval.join("; ") || "–"], ["Teste no Caderno", I.teste ? `${I.teste.nome} a ${I.teste.nivel}%` : "não informado (escolha abaixo)"],
+    ["Clima", I.clima ? I.clima + " dias" : "sem dados"]];
+  let h = `<table><tbody>${linhas.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`;
+  if (com && I.aviso_trats) h += `<div class="aviso">${esc(I.aviso_trats)}</div>`;
+  else if (com && !I.voos.length) h += '<div class="aviso">Este ensaio ainda não tem voo processado. Processe um voo ou gere sem fenotipagem.</div>';
+  $("lwResumo").innerHTML = h;
+}
+$("lwForm").onsubmit = async ev => {
+  ev.preventDefault();
+  const I = LW.info, f = $("lwCad").files[0]; if (!I || !f) return;
+  const com = lwModoCom(), fd = new FormData();
+  fd.append("caderno", f); fd.append("teste", $("lwTest").value); fd.append("alpha", $("lwAlpha").value);
+  fd.append("fenotipagem", com ? "true" : "false"); fd.append("emissao", $("lwData").value || "");
+  if (com) {
+    const ks = [...$("lwVars").querySelectorAll("input:checked")].map(x => x.value), vs = [...$("lwVoos").querySelectorAll("input:checked")].map(x => x.value);
+    if (!ks.length) { $("lwErr").textContent = "Escolha pelo menos um índice."; return; }
+    if (!vs.length) { $("lwErr").textContent = "Escolha pelo menos um voo."; return; }
+    ks.forEach(k => fd.append("vars", k)); vs.forEach(v => fd.append("voos", v));
+    const m = $("lwMapa").value; fd.append("mapa", m === "-" ? "" : m);
+    if (m === "-") fd.append("sem_mapa", "true");
+  }
+  const emp = ["lwEmp0", "lwEmp1", "lwEmp2", "lwEmp3"].map(id => $(id).value.trim());
+  if (emp[0] && JSON.stringify(emp) !== JSON.stringify((I.empresa || []).concat(["", "", "", ""]).slice(0, 4))) emp.forEach(x => fd.append("empresa", x));
+  if ($("lwLogo").files[0]) fd.append("logo", $("lwLogo").files[0]);
+  const b = $("lwOk"); b.disabled = true; b.textContent = "Gerando o Word…"; $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
+  try {
+    await flushSave();
+    const r = await API.req("POST", `/api/ensaios/${S.trial.id}/laudo-caderno.docx`, fd, true);
+    let nome = "Relatorio (RASCUNHO).docx", pend = [];
+    try { nome = decodeURIComponent(r.headers.get("X-Nome") || "") || nome; pend = JSON.parse(decodeURIComponent(r.headers.get("X-Pendencias") || "[]")); } catch (_) { }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $("lwPend").innerHTML = pend.length ? `<div class="aviso"><b>Laudo baixado.</b> Ficou XX em amarelo no Word para completar:<ul>${pend.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`
+      : '<div class="aviso" style="background:var(--surface-2);color:var(--fg)">Laudo baixado, sem pendências.</div>';
+    toast("Laudo em Word baixado");
+  } catch (e) { $("lwErr").textContent = e.message; }
+  b.disabled = false; b.textContent = "Gerar Word";
+};
+
 // instalação como aplicativo (precisa de HTTPS ou localhost)
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 
