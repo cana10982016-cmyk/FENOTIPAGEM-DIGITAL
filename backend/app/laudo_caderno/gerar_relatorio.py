@@ -46,6 +46,9 @@ COR_BARRA = '#5E8C12'
 # =====================================================================
 # Utilidades de formatação
 # =====================================================================
+CASAS_IR = 2  # IR (%) com 2 casas decimais (decisão do Leandro, 16/12/2026)
+
+
 def fmt(v, casas=1):
     if v is None:
         return '-'
@@ -917,13 +920,13 @@ def texto_bloco(E, b, ntab):
                 partes.append(f'Para {nome}, houve diferença significativa entre os tratamentos, com destaque para '
                               f'{lista_pt(["T" + str(t) for t in sup])}, que compuseram o grupo de maior rendimento. '
                               f'O maior valor absoluto foi obtido por {E.ref_trat(b_)}, com {fv(vb, c)} ton.ha⁻¹, '
-                              f'{fmt(inc)}% acima da testemunha (T{T1}).')
+                              f'{fmt(inc, CASAS_IR)}% acima da testemunha (T{T1}).')
             else:
                 acima = [t for t in trats if t != T1 and c['vals'][t]['v'] > v1]
                 partes.append(f'Para {nome}, os tratamentos foram estatisticamente semelhantes entre si, com média geral '
                               f'de {m} ton.ha⁻¹. Numericamente, {ext(len(acima))} '
                               f'{"tratamento superou" if len(acima) == 1 else "tratamentos superaram"} a testemunha (T{T1}), '
-                              f'com destaque para {E.ref_trat(b_)}, que proporcionou incremento de {fmt(inc)}% '
+                              f'com destaque para {E.ref_trat(b_)}, que proporcionou incremento de {fmt(inc, CASAS_IR)}% '
                               f'({fv(vb, c)} ton.ha⁻¹).' if b_ != T1 else
                               f'Para {nome}, os tratamentos foram estatisticamente semelhantes entre si, com média geral '
                               f'de {m} ton.ha⁻¹, sendo o maior valor absoluto observado na testemunha (T{T1}).')
@@ -1772,7 +1775,7 @@ def tabela_resultado(D, E, b, ntab, local_cap, ano):
                 row.append('-' if (t == T1 or val is None) else fmt(val))
             elif c['ir']:
                 v1 = c['vals'][T1]['v'] if c['vals'].get(T1) else None
-                row.append('-' if (t == T1 or not val or not v1) else fmt(max(0.0, (val['v'] / v1 - 1) * 100)))
+                row.append('-' if (t == T1 or not val or not v1) else fmt(max(0.0, (val['v'] / v1 - 1) * 100), CASAS_IR))
             else:
                 zerada = all((x and x['v'] == 0) for x in c['vals'].values() if x is not None)
                 row.append('-' if not val else (val['txt'] if zerada else
