@@ -115,8 +115,8 @@ def fundo_capa(logo_parceiro=None):
     return _png(im)
 
 
-def faixa_cabecalho():
-    W, H = _cm(21.0), _cm(2.3)
+def faixa_cabecalho(larg_cm=21.0):
+    W, H = _cm(larg_cm), _cm(2.3)
     im = Image.new('RGBA', (W, H), (255, 255, 255, 0))
     d = ImageDraw.Draw(im)
     xb = int(W * 0.56)
@@ -134,8 +134,8 @@ def faixa_cabecalho():
     return _png(im)
 
 
-def linha_rodape():
-    W, H = _cm(21.0), _cm(1.3)
+def linha_rodape(larg_cm=21.0):
+    W, H = _cm(larg_cm), _cm(1.3)
     im = Image.new('RGBA', (W, H), (255, 255, 255, 0))
     d = ImageDraw.Draw(im)
     x0, y0, r = _cm(1.6), _cm(0.25), _cm(0.7)
@@ -220,12 +220,16 @@ def aplicar_cabecalho_rodape(doc, texto_rodape, ajustar_margens=True):
             s.right_margin = Cm(2.0)
         else:
             s.top_margin = max(s.top_margin, Cm(2.8))
-            s.bottom_margin = max(s.bottom_margin, Cm(2.4))
+            s.bottom_margin = max(s.bottom_margin, Cm(1.8))
         if i > 0:
             s.header.is_linked_to_previous = False
             s.footer.is_linked_to_previous = False
         hp = _limpar(s.header)
-        ancorar(hp.add_run(), cab, 21.0, None, 0, 0)
+        larg = round(s.page_width.cm, 2) if s.page_width else 21.0
+        if abs(larg - 21.0) < 0.2:
+            ancorar(hp.add_run(), cab, 21.0, None, 0, 0)
+        else:  # seção paisagem: faixa e linha desenhadas na largura da página
+            ancorar(hp.add_run(), faixa_cabecalho(larg), larg, None, 0, 0)
         fp = _limpar(s.footer)
         fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         fp.paragraph_format.space_after = Pt(2)
@@ -234,7 +238,11 @@ def aplicar_cabecalho_rodape(doc, texto_rodape, ajustar_margens=True):
         ft.alignment = WD_ALIGN_PARAGRAPH.CENTER
         r = ft.add_run(texto_rodape)
         r.font.size = Pt(7.5); r.font.color.rgb = RGBColor(110, 140, 90)
-        ancorar(fp.add_run(), rod, 21.0, None, 0, 29.7 - 1.75)
+        alt_pg = round(s.page_height.cm, 2) if s.page_height else 29.7
+        if abs(larg - 21.0) < 0.2:
+            ancorar(fp.add_run(), rod, 21.0, None, 0, alt_pg - 1.75)
+        else:
+            ancorar(fp.add_run(), linha_rodape(larg), larg, None, 0, alt_pg - 1.75)
         if i == 0:
             s.different_first_page_header_footer = True
             _limpar(s.first_page_header)
