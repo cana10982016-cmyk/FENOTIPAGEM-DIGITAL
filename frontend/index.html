@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=37">
+<link rel="stylesheet" href="app.css?v=38">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -58,6 +58,7 @@
         <a href="#" data-s="mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5.5 2v14L9 18l6 2 5.5-2V4L15 6 9 4Z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></a>
         <a href="#" data-s="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9"/><path d="M12 13c-3 0-5-2-5-5 3 0 5 2 5 5Z"/><path d="M12 11c0-3 2-5 5-5 0 3-2 5-5 5Z"/><path d="M5 21h14"/></svg><span>Campo</span></a>
         <a href="#" data-s="resultados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Resultados</span></a>
+        <a href="#" data-s="laudos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span>Laudos</span></a>
       </div>
     </div>
   </nav>
@@ -342,6 +343,14 @@
       </div>
     </section>
 
+    <section class="results" id="laudosView" hidden>
+      <h2>Laudos</h2>
+      <p class="hint" style="color:var(--muted)">Gere o relatório do ensaio para o cliente. As opções de teste, significância e variáveis ficam na janela de cada um.</p>
+      <div class="card lauGrid">
+        <div class="lau"><b>Relatório do cliente</b><p class="hint">Laudo com os voos e as avaliações de campo deste ensaio: tabelas com letras, gráficos, mapa e link para o cliente. Abre no navegador e baixa em PDF.</p><button class="btn primary" id="expRel">Relatório do cliente</button></div>
+        <div class="lau"><b>Laudo do Caderno (Word)</b><p class="hint">Relatório no modelo da InovaAgro a partir do Caderno de campo, com ou sem a fenotipagem dos voos deste ensaio.</p><button class="btn primary" id="expLaudo">Laudo do Caderno (Word)</button></div>
+      </div>
+    </section>
     <section class="results" id="results" hidden>
       <h2>Resultados</h2>
       <p class="hint" style="color:var(--muted)">Médias por tratamento, análise de variância (DBC quando todos os tratamentos aparecem em todos os blocos), pressupostos e teste de médias à escolha.</p>
@@ -350,7 +359,7 @@
         <div class="field"><label for="rDate">Voo</label><select id="rDate"></select></div>
         <div class="field"><label for="rAlpha">Significância</label><select id="rAlpha"><option value="0.05">5%</option><option value="0.1" selected>10%</option></select></div>
         <div class="field"><label for="rTest">Teste de médias</label><select id="rTest"><option value="tukey" selected>Tukey</option><option value="scottknott">Scott-Knott</option><option value="duncan">Duncan</option><option value="snk">SNK (Student-Newman-Keuls)</option><option value="dms">DMS (t)</option><option value="bonferroni">Bonferroni</option><option value="dunnett">Dunnett (contra o controle)</option></select></div>
-        <div class="btns" style="margin:0"><button class="btn primary" id="expRel">Relatório do cliente</button><button class="btn" id="expLaudo">Laudo do Caderno (Word)</button><button class="btn" id="expXlsx">Exportar Excel</button><button class="btn" id="expCsv">Parcelas (CSV)</button><button class="btn" id="copyTsv">Copiar tabela</button></div>
+        <div class="btns" style="margin:0"><button class="btn" id="expXlsx">Exportar Excel</button><button class="btn" id="expCsv">Parcelas (CSV)</button><button class="btn" id="copyTsv">Copiar tabela</button></div>
       </div>
       <div id="resBody"></div>
     </section>
@@ -428,7 +437,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=47"></script>
+<script src="app.js?v=48"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
