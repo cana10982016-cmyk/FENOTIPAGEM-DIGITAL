@@ -365,3 +365,7 @@ dialog#lwDlg::backdrop{background:rgba(0,0,0,.45)}
 #lwPend ul{margin:6px 0 0;padding-left:18px;font-size:12.5px}
 #lwVoos .chip small,#lwVars .chip small{color:var(--muted);margin-left:4px}
 @media (max-width:600px){dialog#lwDlg{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:16px}dialog#lwDlg .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px}dialog#lwDlg .ctrls .field{min-width:0}dialog#lwDlg .btns .btn{flex:1 1 auto}}
+/* tela Laudos */
+.lauGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 20px}
+.lau{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.lau .hint{margin:0 0 6px;font-size:12.5px;color:var(--muted);flex:1}

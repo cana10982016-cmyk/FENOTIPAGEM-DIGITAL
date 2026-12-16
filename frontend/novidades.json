@@ -7,7 +7,7 @@
       "tipo": "novidade",
       "titulo": "Laudo em Word a partir do Caderno de campo, com ou sem fenotipagem",
       "texto": "Envie o Caderno de campo (.docx do sistema de ensaios) e baixe o Relatório no modelo da InovaAgro em Word. Com fenotipagem, entra uma seção com os índices dos voos do ensaio: tabelas com letras pelo mesmo teste de médias, gráfico e mapa colorido. O que o Caderno não traz sai como XX em amarelo e aparece listado na tela.",
-      "onde": "Resultados › Laudo do Caderno (Word)"
+      "onde": "Laudos (menu do ensaio) › Laudo do Caderno (Word)"
     },
     {
       "id": "2026-12-13-odm-nitido",

@@ -241,12 +241,12 @@ function go(step) {
   document.querySelectorAll("#steps a").forEach(b => b.setAttribute("aria-current", b.dataset.s === step ? "page" : "false"));
   document.body.classList.remove("nav-open");
   document.querySelectorAll("#side section").forEach(s => s.hidden = s.dataset.p !== step);
-  const res = step === "resultados", cmp = step === "campo", pv = step === "voo", full = res || cmp || pv;
-  $("results").hidden = !res; $("campoView").hidden = !cmp; $("vooView").hidden = !pv; $("view").hidden = full; $("side").hidden = full;
+  const res = step === "resultados", cmp = step === "campo", pv = step === "voo", lau = step === "laudos", full = res || cmp || pv || lau;
+  $("results").hidden = !res; $("laudosView").hidden = !lau; $("campoView").hidden = !cmp; $("vooView").hidden = !pv; $("view").hidden = full; $("side").hidden = full;
   $("work").style.gridTemplateColumns = full ? "1fr" : ""; $("work").dataset.step = step;
   if (step !== "mapa" && step !== "croqui") setFull(false);
   if (step === "mapa" && S.procSet !== S.trial.id) { S.procSet = S.trial.id; $("procBox").open = !S.flights.some(f => f.tem_resultados); }
-  if (res) { flushSave(); renderResults(); } else if (cmp) { renderCampo(); } else if (pv) { if (window.renderPlanoVoo) window.renderPlanoVoo(); } else { resize(); draw(); }
+  if (lau) { flushSave(); } else if (res) { flushSave(); renderResults(); } else if (cmp) { renderCampo(); } else if (pv) { if (window.renderPlanoVoo) window.renderPlanoVoo(); } else { resize(); draw(); }
   if (step !== "croqui") { setPick(null); if (S.pcModo) { S.pcModo = null; pcBadge(); } }
   markDone();
 }
@@ -256,7 +256,7 @@ function markDone() {
   document.querySelectorAll("#steps a").forEach(b => b.classList.toggle("done", !!ok[b.dataset.s]));
   syncMSteps();
   $("trialName").textContent = S.trial.nome || "Ensaio";
-  crumb(S.trial.nome || "Ensaio", { ensaio: "Ensaio", voo: "Plano de voo", imagens: "Voos", croqui: "Croqui", mapa: "Mapa", campo: "Campo", resultados: "Resultados" }[S.step] || "");
+  crumb(S.trial.nome || "Ensaio", { ensaio: "Ensaio", voo: "Plano de voo", imagens: "Voos", croqui: "Croqui", mapa: "Mapa", campo: "Campo", resultados: "Resultados", laudos: "Laudos" }[S.step] || "");
 }
 document.querySelectorAll("#steps a").forEach(b => b.addEventListener("click", e => { e.preventDefault(); go(b.dataset.s); }));
 /* barra de etapas no celular: espelho do menu lateral, sempre à vista */
