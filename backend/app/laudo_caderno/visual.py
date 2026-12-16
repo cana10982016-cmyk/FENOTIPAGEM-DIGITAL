@@ -206,17 +206,21 @@ def _campo_pagina(p, cor, tam=10):
             r.add_text(txt)
 
 
-def aplicar_cabecalho_rodape(doc, texto_rodape):
+def aplicar_cabecalho_rodape(doc, texto_rodape, ajustar_margens=True):
     """Faixa verde + logo no cabeçalho; linha curva, texto e nº de página no rodapé (todas as seções).
     A 1ª página (capa) fica sem cabeçalho/rodapé."""
     cab, rod = faixa_cabecalho(), linha_rodape()
     for i, s in enumerate(doc.sections):
         s.header_distance = Cm(0.6)
         s.footer_distance = Cm(0.4)
-        s.top_margin = Cm(3.0)
-        s.bottom_margin = Cm(2.4)
-        s.left_margin = Cm(2.0)
-        s.right_margin = Cm(2.0)
+        if ajustar_margens:
+            s.top_margin = Cm(3.0)
+            s.bottom_margin = Cm(2.4)
+            s.left_margin = Cm(2.0)
+            s.right_margin = Cm(2.0)
+        else:
+            s.top_margin = max(s.top_margin, Cm(2.8))
+            s.bottom_margin = max(s.bottom_margin, Cm(2.4))
         if i > 0:
             s.header.is_linked_to_previous = False
             s.footer.is_linked_to_previous = False
