@@ -50,6 +50,18 @@ def _gerador():
     return importlib.import_module("gerar_relatorio")
 
 
+def textos_ensaio(mapa: str) -> dict:
+    """Textos escritos para o ensaio (introdução, discussão, conclusões, empresa...): laudo_caderno/textos_ensaios/<nº>.json."""
+    m = re.match(r"\s*(\d+)", mapa or "")
+    p = GERADOR / "textos_ensaios" / f"{m.group(1)}.json" if m else None
+    if not p or not p.exists():
+        return {}
+    try:
+        return json.loads(p.read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def _tmp_docx(dados: bytes, pasta: str) -> str:
     p = Path(pasta) / "caderno.docx"
     p.write_bytes(dados)
@@ -71,6 +83,9 @@ def ler(dados: bytes) -> dict:
     emp = g.carregar_json("empresas.json")
     alvo = (c["mapa"] + " " + c["protocolo"].get("Nº DO PROTOCOLO", "")).upper()
     ek = next((k for k in emp if k in alvo), None)
+    tx = textos_ensaio(c["mapa"])
+    if tx.get("empresa"):
+        ek = next((k for k in emp if emp[k][0] == tx["empresa"][0]), ek)
     teste = None
     if m:
         nome = m.group(1).lower().replace("-", "")
@@ -78,7 +93,7 @@ def ler(dados: bytes) -> dict:
                  "nome": m.group(1), "nivel": int(m.group(2))}
     return {"mapa": c["mapa"], "cultura": c["cultura"], "cultivar": c["cultivar"], "local": c["local"], "municipio": c["municipio"],
             "n_rep": c["n_rep"], "delineamento": c["delineamento"], "parcela": c["tamanho_parcela"], "teste": teste,
-            "empresa": emp.get(ek) if ek else None, "logo": bool(ek and any((GERADOR / "logos").glob(ek + ".*"))),
+            "empresa": tx.get("empresa") or (emp.get(ek) if ek else None), "textos": bool(tx), "logo": bool(ek and any((GERADOR / "logos").glob(ek + ".*"))),
             "t_test": E.t_test, "trats": [{"t": t, "nome": d_["nome"], "dose": d_["dose"]} for t, d_ in E.T.items()],
             "aval": [r["variavel"] for r in c["resultados"]], "clima": len(c["clima"])}
 
@@ -259,9 +274,10 @@ def gerar(t, caderno: bytes, teste: str, alpha: float, com_fen: bool, ks: list[s
     """Relatório .docx e a lista de pendências (itens que ficaram XX em amarelo)."""
     g = _gerador()
     teste = teste if teste in TESTES_LAUDO else "scottknott"
-    tx: dict = {"teste": [TESTES_LAUDO[teste], f"{alpha * 100:g}"]}
+    info = ler(caderno)
+    tx: dict = dict(textos_ensaio(info["mapa"]))
+    tx["teste"] = [TESTES_LAUDO[teste], f"{alpha * 100:g}"]
     if com_fen:
-        info = ler(caderno)
         msg = conferir_tratamentos(t, info["trats"])
         if msg:
             raise ValueError(msg)

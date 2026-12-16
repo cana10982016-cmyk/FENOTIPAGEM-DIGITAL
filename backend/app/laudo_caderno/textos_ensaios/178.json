@@ -1,0 +1,41 @@
+{
+ "titulo": "EFICIÊNCIA AGRONÔMICA DE BV BOOSTER E EUROTRIX ASSOCIADOS À ADUBAÇÃO COM 16-16-16 E SEUS EFEITOS SOBRE O DESENVOLVIMENTO, PRODUTIVIDADE E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+ "empresa": [
+  "EUROFORTE [XX – razão social]",
+  "Endereço: XX",
+  "CEP: XX – CIDADE/UF",
+  "Tel.: XX"
+ ],
+ "objetivo": "Avaliar a eficiência e praticabilidade de BV Booster (11 L.ha⁻¹) e EUROTRIX (8 L.ha⁻¹), aplicados em associação à adubação com 16-16-16 (600 kg.ha⁻¹) na brotação das soqueiras de cana-de-açúcar (Saccharum officinarum L.), comparativamente à adubação isolada e à testemunha sem adubação, visando a melhoria do desenvolvimento, performance produtiva e qualidade tecnológica das plantas cultivadas.",
+ "conclusoes": [
+  "a) Nas condições do ensaio, os tratamentos não diferiram estatisticamente entre si para número de perfilhos, altura de plantas, diâmetro de colmos, TCH e TAH, sendo as diferenças observadas apenas numéricas;",
+  "b) Todos os tratamentos adubados superaram numericamente a testemunha absoluta em produtividade de colmos (TCH de 87,9 a 88,0 ton.ha⁻¹, frente a 86,2 ton.ha⁻¹) e de açúcar (TAH de 14,2 a 15,1 ton.ha⁻¹, frente a 13,9 ton.ha⁻¹);",
+  "c) A adubação com 16-16-16 isolada proporcionou o maior ATR (171,7 Kg.ton⁻¹), estatisticamente superior aos demais tratamentos, e o maior TAH absoluto (15,1 ton.ha⁻¹);",
+  "d) A associação de BV Booster ou EUROTRIX ao 16-16-16 não proporcionou ganhos produtivos ou tecnológicos adicionais em relação à adubação isolada nas condições deste ensaio. [XX – revisar conclusões]"
+ ],
+ "discussao_blocos": {
+  "perfilhos": [
+   "Na Tabela {TAB} estão apresentados os dados de número de perfilhos por metro linear. Na avaliação prévia, as parcelas foram estatisticamente semelhantes, com 23,5 a 24,5 perfilhos/m e coeficiente de variação de 5,5%, o que confirma a uniformidade da área antes da aplicação dos tratamentos.",
+   "Ao longo das avaliações, o número de perfilhos diminuiu de forma semelhante em todos os tratamentos, chegando a 7,7 a 8,1 colmos/m aos 180 DA1A, sem diferença estatística em nenhuma época. Essa redução é natural na cana-de-açúcar: depois do pico de perfilhamento, a competição por luz, água e nutrientes provoca a morte dos perfilhos mais jovens, até a estabilização da população de colmos que serão colhidos (MARIN; NASSIF, 2013). Como a aplicação foi realizada com a soqueira já em fase avançada de perfilhamento (plantas com cerca de 80 cm), a população de colmos já estava praticamente definida, o que explica a ausência de efeito dos tratamentos sobre essa variável (Figura {FIG})."
+  ],
+  "altura": [
+   "Os resultados de altura de plantas estão dispostos na Tabela {TAB}. O crescimento foi intenso até os 90 DA1A, com as plantas passando de cerca de 80 cm para 205 a 216 cm, favorecido pelas chuvas regulares de janeiro (110,1 mm) e fevereiro (120,8 mm). Não houve diferença estatística entre os tratamentos, mas todos os adubados apresentaram plantas numericamente mais altas que a testemunha a partir dos 60 DA1A.",
+   "Destacou-se a associação de 16-16-16 com EUROTRIX (T4), que apresentou as maiores alturas absolutas entre 30 e 150 DA1A, chegando a 216,2 cm aos 90 DA1A e 228,9 cm aos 150 DA1A, valores de 5,7% e 4,1% superiores aos da testemunha. Ao final das avaliações (180 DA1A), a adubação com 16-16-16 isolada (T2) e a associação com EUROTRIX (T4) apresentaram as maiores alturas, com 233,9 e 232,1 cm, respectivamente (Figura {FIG}). Já a associação com BV Booster (T3) praticamente estabilizou o crescimento entre 150 e 180 DA1A (de 221,2 para 222,6 cm), terminando o ciclo com a menor altura entre os tratamentos adubados."
+  ],
+  "diametro": [
+   "O diâmetro de colmos (Tabela {TAB}) foi estatisticamente semelhante entre os tratamentos, com valores de 2,5 a 2,7 cm aos 150 DA1A e de 2,6 a 2,7 cm aos 180 DA1A. Ainda assim, todos os tratamentos adubados apresentaram colmos ligeiramente mais grossos que a testemunha nas duas avaliações. Por ser uma característica fortemente ligada à variedade, o diâmetro costuma responder pouco ao manejo nutricional em um único ciclo (Figura {FIG})."
+  ],
+  "tch": [
+   "Os dados de produtividade de colmos (TCH) e de açúcar (TAH) estão apresentados na Tabela {TAB}. A produtividade de colmos foi muito semelhante entre os tratamentos adubados (87,9 a 88,0 ton.ha⁻¹), todos superiores numericamente à testemunha (86,2 ton.ha⁻¹), com incrementos próximos de 2,0%. Com coeficiente de variação de 7,6%, essas diferenças não foram significativas.",
+   "Na produtividade de açúcar, as diferenças foram mais evidentes. A adubação com 16-16-16 isolada (T2) obteve o maior TAH (15,1 ton.ha⁻¹), 8,6% acima da testemunha (13,9 ton.ha⁻¹), seguida pela associação com BV Booster (T3), com 14,7 ton.ha⁻¹ (+5,8%), e com EUROTRIX (T4), com 14,2 ton.ha⁻¹ (+2,2%). Como a produtividade de colmos foi praticamente igual entre os tratamentos adubados, a vantagem de T2 em açúcar está diretamente ligada à melhor qualidade da matéria-prima, discutida a seguir (Figura {FIG})."
+  ],
+  "atr": [
+   "A qualidade tecnológica da matéria-prima foi a única variável com diferença estatística no ensaio (Tabela {TAB}). A adubação com 16-16-16 isolada (T2) proporcionou o maior ATR, com 171,7 Kg.ton⁻¹, valor 6,6% superior ao da testemunha (161,1 Kg.ton⁻¹) e estatisticamente superior a todos os demais tratamentos. As associações com BV Booster (T3, 166,3 Kg.ton⁻¹) e EUROTRIX (T4, 163,3 Kg.ton⁻¹) ficaram no mesmo grupo estatístico da testemunha (Figura {FIG}).",
+   "Uma possível explicação é que os produtos associados tenham estimulado o crescimento vegetativo das plantas por mais tempo, como sugerem as maiores alturas de T4 ao longo do ciclo, adiando o acúmulo de sacarose nos colmos no momento da colheita. Essa hipótese deve ser confirmada em novos estudos, avaliando-se a qualidade da matéria-prima em diferentes épocas de colheita. Do ponto de vista prático, nas condições deste ensaio, a adubação com 16-16-16 isolada foi o manejo que melhor combinou produtividade de colmos e qualidade tecnológica."
+  ]
+ },
+ "referencias_extra": [
+  "MARIN, F.; NASSIF, D. S. P. Mudanças climáticas e a cana-de-açúcar no Brasil: fisiologia, conjuntura e cenário futuro. Revista Brasileira de Engenharia Agrícola e Ambiental, v. 17, n. 2, p. 232-239, 2013.",
+  "ROSSETTO, R.; DIAS, F. L. F. Nutrição e adubação da cana-de-açúcar: indutores de produtividade. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, p. 221-237. 2010."
+ ]
+}
