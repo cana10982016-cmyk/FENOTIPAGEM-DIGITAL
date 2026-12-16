@@ -604,6 +604,7 @@ class Ensaio:
         self.t_test = min(self.T) if self.T else 1
         nm = self.T[self.t_test]['nome'].lower() if self.T else ''
         self.test_absoluta = 'testemunha' in nm
+        self.termo_t1 = 'testemunha' if self.test_absoluta else 'padrão'
         # manejo base: produtos presentes em todos os tratamentos (com mesma dose)
         conj = None
         for t, d in self.T.items():
@@ -1438,9 +1439,9 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     if E.base_prods:
         D.par(f'Obs.: {"Os produtos" if len(E.base_prods) > 1 else "O produto"} {lista_pt(E.base_prods)} '
               f'{"fizeram" if len(E.base_prods) > 1 else "fez"} parte do manejo base da cultura, sendo '
-              f'{"aplicados" if len(E.base_prods) > 1 else "aplicado"} em todos os tratamentos, inclusive na testemunha – T{T1}.',
+              f'{"aplicados" if len(E.base_prods) > 1 else "aplicado"} em todos os tratamentos, inclusive no tratamento {E.termo_t1} – T{T1}.',
               estilo='nota', depois=2)
-    D.par(f'O tratamento T{T1} foi considerado como a testemunha.', estilo='nota')
+    D.par(f'O tratamento T{T1} foi considerado como {"a testemunha" if E.test_absoluta else "o padrão de comparação"}.', estilo='nota')
 
     D.titulo('Aplicação dos produtos', 1)
     D.titulo('Tecnologia de aplicação', 2)
@@ -1580,6 +1581,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     # ================= 6. REFERÊNCIAS =================
     D.titulo('REFERÊNCIAS BIBLIOGRÁFICAS', 0)
     refs = tx.get('referencias') or (ref_txt or {}).get('referencias') or base_txt.get(tipo, {}).get('referencias') or []
+    refs = refs + [r for r in tx.get('referencias_extra', []) if r not in refs]  # citadas na discussão escrita
     if not any('WEBER' in r for r in refs):
         refs = refs + ['WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001.']
     if not any('SCOTT' in r.upper() for r in refs) and teste == 'Scott-Knott':
@@ -1852,13 +1854,13 @@ def tabela_resultado(D, E, b, ntab, local_cap, ano):
     if any(c.get('e') for c in cols):
         partes.append('E (%): eficiência calculada por Abbott (1925)')
     if b.get('ir'):
-        partes.append(f'IR (%): incremento de rendimento em relação ao tratamento T{T1} (testemunha)')
+        partes.append(f'IR (%): incremento de rendimento em relação ao tratamento T{T1} ({E.termo_t1})')
     txt = '; '.join(partes) + '.'
     if E.base_prods:
         txt += (f' Obs.: {lista_pt(E.base_prods)} {"fizeram" if len(E.base_prods) > 1 else "fez"} parte do manejo base, '
-                f'aplicado(s) em todos os tratamentos, inclusive na testemunha – T{T1}.')
+                f'aplicado(s) em todos os tratamentos, inclusive no tratamento {E.termo_t1} – T{T1}.')
     else:
-        txt += f' Obs.: O tratamento T{T1} foi considerado como testemunha.'
+        txt += f' Obs.: O tratamento T{T1} foi considerado como {"testemunha" if E.test_absoluta else "padrão de comparação"}.'
     D.par(txt, estilo='nota')
 
 
