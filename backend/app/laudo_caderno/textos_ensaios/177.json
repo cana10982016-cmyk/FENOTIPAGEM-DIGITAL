@@ -1,0 +1,43 @@
+{
+ "titulo": "EFICIÊNCIA AGRONÔMICA DO PROGRAMA BV BOOSTER + EUROTRIX + KCL NA ADUBAÇÃO DE SOQUEIRAS E SEUS EFEITOS SOBRE O DESENVOLVIMENTO, PRODUTIVIDADE E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+ "empresa": [
+  "EUROFORTE [XX – razão social]",
+  "Endereço: XX",
+  "CEP: XX – CIDADE/UF",
+  "Tel.: XX"
+ ],
+ "objetivo": "Avaliar a eficiência e praticabilidade do programa nutricional composto por BV Booster, EUROTRIX e KCL (00-00-60), em duas doses de BV Booster (11 e 15 L.ha⁻¹), aplicado na brotação das soqueiras de cana-de-açúcar (Saccharum officinarum L.), comparativamente à adubação convencional com 16-16-16 e à testemunha sem adubação, visando a melhoria do desenvolvimento, performance produtiva e qualidade tecnológica das plantas cultivadas.",
+ "conclusoes": [
+  "a) Nas condições do ensaio, os tratamentos não diferiram estatisticamente entre si para número de perfilhos, altura de plantas, diâmetro de colmos, TCH, TAH e ATR, sendo as diferenças observadas apenas numéricas;",
+  "b) A adubação convencional com 16-16-16 (600 kg.ha⁻¹) proporcionou os maiores valores absolutos de TCH (92,0 ton.ha⁻¹) e TAH (14,8 ton.ha⁻¹), com incrementos de 4,1% e 2,8% em relação à testemunha absoluta;",
+  "c) O programa BV Booster (15 L.ha⁻¹) + EUROTRIX (25 L.ha⁻¹) + KCL (160 kg.ha⁻¹) apresentou desempenho produtivo próximo ao da adubação convencional (TCH de 90,2 ton.ha⁻¹ e TAH de 14,6 ton.ha⁻¹), superando numericamente a testemunha, enquanto a dose de 11 L.ha⁻¹ de BV Booster não superou a testemunha;",
+  "d) A qualidade tecnológica da matéria-prima (ATR) foi mantida em todos os tratamentos, entre 161,2 e 163,2 Kg.ton⁻¹. [XX – revisar conclusões]"
+ ],
+ "discussao_blocos": {
+  "perfilhos": [
+   "Na Tabela {TAB} estão apresentados os dados de número de perfilhos por metro linear ao longo do ciclo da soqueira. Na avaliação prévia, os tratamentos foram estatisticamente semelhantes entre si, com 24,1 a 24,9 perfilhos/m e baixo coeficiente de variação (6,6%), o que confirma a homogeneidade da área experimental antes da aplicação dos tratamentos.",
+   "A partir da aplicação, observou-se uma redução contínua e generalizada do número de perfilhos, que passou de cerca de 24 para 8 perfilhos/m aos 180 DA1A, sem diferença estatística entre os tratamentos em nenhuma das avaliações. Esse comportamento é característico da cultura: após atingir o perfilhamento máximo, a intensa competição por luz, água e nutrientes entre os colmos leva à morte dos perfilhos mais jovens e menos desenvolvidos, processo conhecido como autodesbaste, até a estabilização da população de colmos que serão colhidos (MARIN; NASSIF, 2013).",
+   "Como a aplicação foi realizada com a soqueira já em fase avançada de perfilhamento, com plantas de aproximadamente 80 cm de altura, era esperado que os manejos nutricionais tivessem pouca influência sobre o número de perfilhos, uma vez que a população de colmos já se encontrava praticamente definida nesse momento. Aos 180 DA1A, todos os tratamentos apresentaram de 7,8 a 8,3 colmos/m, mostrando que nenhum dos manejos interferiu negativamente no estande da cultura (Figura {FIG})."
+  ],
+  "altura": [
+   "Os resultados de altura de plantas estão dispostos na Tabela {TAB}. As plantas cresceram de forma intensa entre a avaliação prévia e os 90 DA1A, passando de cerca de 80 cm para mais de 200 cm, período que coincidiu com a estação chuvosa, com 110,1 mm de precipitação em janeiro e 120,8 mm em fevereiro. Essa condição de boa disponibilidade hídrica favoreceu o alongamento dos colmos em todos os tratamentos, inclusive na testemunha.",
+   "Embora sem diferença estatística, a adubação com 16-16-16 (T2) proporcionou as maiores alturas absolutas em praticamente todas as avaliações, alcançando 220,1 cm aos 90 DA1A e 232,9 cm aos 180 DA1A, valores de 5,8% e 3,2% superiores aos da testemunha, respectivamente. O programa com BV Booster na dose de 15 L.ha⁻¹ (T4) apresentou desempenho intermediário, com 228,6 cm ao final do ciclo, enquanto a dose de 11 L.ha⁻¹ (T3) teve comportamento semelhante ao da testemunha até os 150 DA1A (Figura {FIG}).",
+   "A queda observada para T3 aos 180 DA1A (de 222,6 para 207,1 cm), acompanhada do aumento do coeficiente de variação (13,6%), não tem explicação biológica, já que a altura não diminui ao longo do ciclo. Esse resultado provavelmente está relacionado a variações na amostragem, como colmos tombados ou quebrados em alguma das parcelas, e deve ser interpretado com cautela. [XX – conferir anotações de campo de T3 aos 180 DA1A]"
+  ],
+  "diametro": [
+   "Para o diâmetro de colmos (Tabela {TAB}), os tratamentos foram estatisticamente semelhantes aos 150 e 180 DA1A, com valores entre 2,5 e 2,7 cm. O diâmetro é uma característica fortemente determinada pela variedade e pela densidade de colmos na linha, sendo pouco influenciado pelo manejo nutricional quando a população de colmos é semelhante entre os tratamentos, como observado neste ensaio (Figura {FIG})."
+  ],
+  "tch": [
+   "Os dados de produtividade de colmos (TCH) e de açúcar (TAH) estão apresentados na Tabela {TAB}. Não houve diferença estatística entre os tratamentos, mas foi possível observar uma tendência coerente com os resultados biométricos. A adubação com 16-16-16 (T2) proporcionou a maior produtividade absoluta, com 92,0 ton.ha⁻¹ de colmos e 14,8 ton.ha⁻¹ de açúcar, incrementos de 4,1% e 2,8% em relação à testemunha. O programa com 15 L.ha⁻¹ de BV Booster (T4) veio em seguida, com 90,2 ton.ha⁻¹ de colmos e 14,6 ton.ha⁻¹ de açúcar, incrementos de 2,0% e 1,4%. Já a dose de 11 L.ha⁻¹ (T3) não superou a testemunha (87,5 ton.ha⁻¹ de colmos e 14,1 ton.ha⁻¹ de açúcar) (Figura {FIG}).",
+   "A ausência de diferença estatística deve ser analisada considerando-se a variabilidade do ensaio. Com coeficientes de variação de 16,7% para TCH e de 15,8% para TAH, apenas diferenças muito expressivas entre tratamentos, da ordem de 25% ou mais, poderiam ser detectadas pelo teste de médias. Assim, os ganhos de 2% a 4% observados, embora não significativos, não podem ser descartados do ponto de vista prático, pois representam de 1,8 a 3,6 toneladas de colmos a mais por hectare.",
+   "A resposta pouco expressiva à adubação, inclusive no padrão com 16-16-16, também indica que a área apresentava boa fertilidade residual, característica comum em soqueiras de áreas bem manejadas. Nessas situações, o fornecimento de nutrientes tende a manter o potencial produtivo, e não necessariamente aumentá-lo de forma significativa em um único ciclo (ROSSETTO; DIAS, 2010). Ainda assim, a melhor resposta da dose de 15 L.ha⁻¹ de BV Booster em relação à de 11 L.ha⁻¹ sugere a existência de um efeito de dose, que merece ser confirmado em novos estudos."
+  ],
+  "atr": [
+   "A qualidade tecnológica da matéria-prima foi mantida em todos os tratamentos, com valores de ATR entre 161,2 e 163,2 Kg.ton⁻¹ e sem diferença estatística entre eles (Tabela {TAB}). Esse resultado é importante, pois demonstra que os programas nutricionais avaliados não comprometeram o acúmulo de sacarose nos colmos nem atrasaram a maturação da cultura, de modo que os ganhos em produtividade de colmos se refletiram diretamente na produtividade de açúcar (Figura {FIG})."
+  ]
+ },
+ "referencias_extra": [
+  "MARIN, F.; NASSIF, D. S. P. Mudanças climáticas e a cana-de-açúcar no Brasil: fisiologia, conjuntura e cenário futuro. Revista Brasileira de Engenharia Agrícola e Ambiental, v. 17, n. 2, p. 232-239, 2013.",
+  "ROSSETTO, R.; DIAS, F. L. F. Nutrição e adubação da cana-de-açúcar: indutores de produtividade. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, p. 221-237. 2010."
+ ]
+}

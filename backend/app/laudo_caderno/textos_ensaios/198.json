@@ -1,0 +1,88 @@
+{
+ "titulo": "EFICIÊNCIA AGRONÔMICA DO FERTILIZANTE ORGANOMINERAL AGRION (07-36-00) EM DIFERENTES DOSES NA ADUBAÇÃO DE PLANTIO E SEUS EFEITOS SOBRE O DESENVOLVIMENTO, PRODUTIVIDADE E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+ "empresa": [
+  "AGRION [XX – razão social]",
+  "Endereço: XX",
+  "CEP: XX – CIDADE/UF",
+  "Tel.: XX"
+ ],
+ "tipo": "fertilizante",
+ "objetivo": "Avaliar a eficiência e praticabilidade do fertilizante organomineral Agrion (07-36-00), aplicado no plantio da cana-de-açúcar (Saccharum officinarum L.) em três doses (100%, 80% e 70%, equivalentes a 416, 332 e 291 kg.ha⁻¹), associado ao KCL (00-00-60), comparativamente à adubação convencional com 04-30-10 (500 kg.ha⁻¹) e à testemunha sem adubação, visando a melhoria do desenvolvimento, performance produtiva e qualidade tecnológica das plantas cultivadas.",
+ "introducao": [
+  "Dentre os diferentes segmentos que compõem o setor agrícola brasileiro, o cultivo da cana-de-açúcar (Saccharum officinarum L.) merece especial relevância, apresentando expressiva importância econômica, social e ambiental (PRADO FILHO, 2019). Desde que foi introduzida no país vem se destacando por sua elevada capacidade produtiva, ampla adaptação edafoclimática e grande versatilidade de utilização, sendo uma fonte responsável por intensa geração de renda e empregos ao trabalhador do campo (SIQUEIRA, 2014).",
+  "Pode ser plantada por praticamente todo o território nacional, abrangendo áreas tanto de clima tropical como de clima subtropical. Na safra de 2024/25, a produção nacional de cana-de-açúcar foi de 676,96 milhões de toneladas, em uma área colhida de 8,72 milhões de hectares (CONAB, 2026). Estima-se que para 2025/26 o volume ofertado seja 1,2% inferior que o do ano anterior, com uma quantidade de 668,80 milhões de toneladas, em uma área de aproximadamente 8,85 milhões de hectares (CONAB, 2026).",
+  "Para que a cultura atinja altos patamares de rendimento, é necessário o emprego de práticas eficientes de manejo, capazes de atender às demandas da planta ao longo do ciclo e proporcionar condições adequadas para o seu crescimento e acúmulo de biomassa (MARIN; NASSIF, 2013). Sabe-se que a cana-de-açúcar é altamente exigente em fertilidade, necessitando da realização de um adequado programa de nutrição (ROSSETO; DIAS, 2010).",
+  "Dentre os nutrientes exigidos pela cultura, o fósforo (P) merece especial atenção no momento do plantio. Embora seja absorvido em quantidades inferiores às de nitrogênio e potássio, o P participa de processos essenciais como a transferência de energia (ATP), a síntese de ácidos nucleicos e fosfolipídios e a divisão celular, sendo determinante para o enraizamento, o perfilhamento e o estabelecimento inicial do canavial (OLIVEIRA et al., 2007; ROSSETTO; DIAS, 2010).",
+  "Nos solos tropicais, de elevada acidez e ricos em óxidos de ferro e alumínio, grande parte do fósforo aplicado é rapidamente adsorvida às partículas do solo, tornando-se pouco disponível às plantas. Por essa razão, a adubação fosfatada de plantio é normalmente realizada em doses elevadas e localizada no sulco, e a eficiência de aproveitamento do nutriente pela cultura costuma ser baixa (ROSSETTO; DIAS, 2010; ZONTA; STAFANATO; PEREIRA, 2021).",
+  "Nesse cenário, os fertilizantes organominerais surgem como alternativa para aumentar a eficiência de uso dos nutrientes. Resultantes da mistura de fontes minerais com matéria orgânica, esses produtos combinam a pronta disponibilidade dos nutrientes minerais com os benefícios da fração orgânica, que pode reduzir a fixação do fósforo no solo, favorecer a atividade biológica e promover uma liberação mais gradual dos nutrientes, permitindo manter ou elevar o desempenho da cultura com menores quantidades de fertilizante aplicadas (ZONTA; STAFANATO; PEREIRA, 2021).",
+  "Contudo, a validação dessas tecnologias depende de pesquisas conduzidas em condições de campo, capazes de comparar o seu desempenho com a adubação convencional e definir as doses mais adequadas para a cultura, garantindo um manejo nutricional eficiente, seguro e economicamente viável."
+ ],
+ "referencias": [
+  "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2024/25. Brasília: Conab, 2026. v. 12, n. 4, 53 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 07 de agosto de 2026.",
+  "CONAB – COMPANHIA NACIONAL DE ABASTECIMENTO. Acompanhamento da safra brasileira de cana-de-açúcar: Safra 2025/26. Brasília: Conab, 2026. v. 13, n. 1, 55 p. 2026. Disponível em: <http://www.conab.gov.br>. Acesso em: 07 de agosto de 2026.",
+  "MARIN, F.; NASSIF, D. S. P. Mudanças climáticas e a cana-de-açúcar no Brasil: fisiologia, conjuntura e cenário futuro. Revista Brasileira de Engenharia Agrícola e Ambiental, v. 17, n. 2, p. 232-239, 2013.",
+  "OLIVEIRA, M. W. et al. Nutrição mineral e adubação da cana-de-açúcar. Informe Agropecuário, v. 28, n. 239, p. 30-43, 2007.",
+  "PRADO FILHO, A. P. A. Aplicação foliar de nutrientes e hormônios na cana-de-açúcar em início de safra: Produção e qualidade da matéria prima. 101 f. 2019. Dissertação (Mestrado em Agronomia) – Universidade Estadual Paulista “Júlio de Mesquita Filho”, Botucatu, SP. 2019.",
+  "ROSSETTO, R.; DIAS, F. L. F. Nutrição e adubação da cana-de-açúcar: indutores de produtividade. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, p. 221-237. 2010.",
+  "SIQUEIRA, G. F. Aplicação de boro e maturadores na pré-colheita da cana-de-açúcar em início e final de safra. 149 f. 2014. Tese (Doutorado em Agricultura) – Universidade Estadual Paulista, Botucatu, SP. 2014.",
+  "TUKEY, J.W. The problem of multiple comparisons. Mimeographs Princeton University, Princeton, N.J., 1953.",
+  "WEBER, H. B. F. E. et al. Estadios de las plantas mono-y dicotyledóneas: BBCH Monografia. Ed. 2, 2001. Disponível em: <http://www.jki.bund.de/fileadmin/dam_uploads/_veroeff/bbch/BBCH-Skala_spanisch. pdf>. Acesso em: 07 de agosto de 2026.",
+  "ZONTA, E.; STAFANATO, J. B.; PEREIRA, M. G. Fertilizantes minerais, orgânicos e organominerais. In: BORGES, A. L. (Ed). Recomendações de calagem e adubação para abacaxi, acerola, banana, citros, mamão, mandioca, manga e maracujá. Brasília: Embrapa, 306 p. 2021."
+ ],
+ "produtos": {
+  "043010": {
+   "nome": "04-30-10",
+   "campos": {
+    "Ingrediente ativo": "N (4%), P₂O₅ (30%) e K₂O (10%)",
+    "Grupo químico": "-",
+    "Classe de uso": "Fertilizante mineral misto",
+    "Tipo de Formulação": "Granulado (GR)",
+    "Concentração": "04-30-10 (N-P₂O₅-K₂O)",
+    "Registro MAPA": "XX",
+    "Fonte": "Fonte: XX."
+   }
+  },
+  "073600": {
+   "nome": "AGRION (07-36-00)",
+   "campos": {
+    "Ingrediente ativo": "N (7%) e P₂O₅ (36%)",
+    "Grupo químico": "-",
+    "Classe de uso": "Fertilizante organomineral",
+    "Tipo de Formulação": "Granulado (GR)",
+    "Concentração": "07-36-00 (N-P₂O₅-K₂O)",
+    "Registro MAPA": "XX",
+    "Fonte": "Fonte: XX."
+   }
+  }
+ },
+ "nomes_trat": {
+  "1": "Testemunha",
+  "2": "Químico 100% (04-30-10)",
+  "3": "Agrion 100% (07-36-00) + KCL",
+  "4": "Agrion 80% (07-36-00) + KCL",
+  "5": "Agrion 70% (07-36-00) + KCL"
+ },
+ "conclusoes": [
+  "a) A adubação de plantio promoveu maior perfilhamento e maior altura de plantas em relação à testemunha sem adubação, com diferença estatística a partir dos 90 DAP para número de perfilhos e em todas as avaliações de altura de plantas;",
+  "b) O fertilizante organomineral Agrion (07-36-00) + KCL, nas doses de 100%, 80% e 70% (416, 332 e 291 kg.ha⁻¹), apresentou desempenho estatisticamente semelhante ao da adubação convencional com 04-30-10 (500 kg.ha⁻¹) para número de perfilhos e altura de plantas;",
+  "c) Aos 180 DAP, a dose de 100% de Agrion (T3) proporcionou os maiores valores absolutos de perfilhamento (17,8 perfilhos/m) e altura de plantas (103,5 cm), com incrementos de 57,5% e 35,5% em relação à testemunha, respectivamente;",
+  "d) Mesmo com redução de 20% e 30% na dose (T4 e T5), o Agrion manteve o desenvolvimento das plantas no mesmo patamar estatístico da adubação convencional;",
+  "e) Os resultados apresentados são parciais. As avaliações de diâmetro de colmos, TCH, ATR e TAH, previstas para 01/01/2027 e 01/04/2027, serão incorporadas na versão final do relatório. [XX – revisar conclusões]"
+ ],
+ "profundidade_sulco": "50 cm",
+ "discussao_blocos": {
+  "perfilhos": [
+   "Na Tabela {TAB} estão dispostos os dados de número de perfilhos por metro linear da cana-de-açúcar ao longo do ciclo. Nas duas primeiras avaliações (30 e 60 DAP), os tratamentos foram estatisticamente semelhantes entre si, com médias de 2,4 a 3,6 e de 6,5 a 9,0 perfilhos/m, respectivamente. Esse comportamento é esperado para a fase inicial de estabelecimento do canavial, período em que a brotação e o crescimento das plantas dependem, em grande parte, das reservas contidas nos próprios toletes. Soma-se a isso o fato de o plantio ter sido realizado no início do período seco (maio), com apenas 1,9 mm de precipitação acumulada no mês, o que limitou a solubilização e a absorção dos nutrientes aplicados no sulco e contribuiu para a elevada variabilidade observada aos 30 DAP (CV de 34,3%).",
+   "A partir dos 90 DAP, os efeitos da adubação de plantio tornaram-se evidentes. Todos os tratamentos adubados (T2 a T5) passaram a apresentar perfilhamento significativamente superior ao da testemunha sem adubação (T1), com 13,8 a 15,0 perfilhos/m, contra 8,0 perfilhos/m em T1. Essa diferença se manteve até a última avaliação, demonstrando que o suprimento de fósforo no plantio foi determinante para a emissão de novos perfilhos, processo altamente dependente de energia (ATP) e de um sistema radicular bem desenvolvido (OLIVEIRA et al., 2007; ROSSETTO; DIAS, 2010).",
+   "O perfilhamento máximo foi atingido entre 120 e 150 DAP, destacando-se o Agrion 80% (T4), com 20,1 perfilhos/m aos 120 DAP, e o Agrion 100% (T3), com 19,1 perfilhos/m aos 150 DAP. Aos 180 DAP, observou-se uma leve redução no número de perfilhos em todos os tratamentos, fenômeno natural da cultura, associado à competição por luz, água e nutrientes entre os colmos, que leva à senescência dos perfilhos mais jovens e menos desenvolvidos. Ainda assim, os tratamentos adubados mantiveram de 15,9 a 17,8 perfilhos/m, valores de 40,7% a 57,5% superiores aos da testemunha (11,3 perfilhos/m) (Figura {FIG}).",
+   "É importante ressaltar que o fertilizante organomineral Agrion (07-36-00), mesmo nas doses reduzidas de 80% (332 kg.ha⁻¹) e 70% (291 kg.ha⁻¹), apresentou desempenho estatisticamente igual ao da adubação convencional com 04-30-10 (500 kg.ha⁻¹). Considerando-se as concentrações dos produtos, esses tratamentos forneceram, respectivamente, cerca de 120 e 105 kg.ha⁻¹ de P₂O₅, contra 150 kg.ha⁻¹ do padrão químico, o que sugere maior eficiência de aproveitamento do fósforo pelo organomineral. Esse efeito pode estar relacionado à fração orgânica do produto, que tende a reduzir a fixação do fósforo pelos óxidos de ferro e alumínio do solo e a favorecer uma liberação mais gradual do nutriente (ZONTA; STAFANATO; PEREIRA, 2021). Apenas o Agrion 70% (T5) apresentou desempenho intermediário (ab) aos 150 DAP, indicando que reduções de dose dessa magnitude se aproximam do limite de resposta da cultura.",
+   "O número de perfilhos é um dos principais componentes de produtividade da cana-de-açúcar, uma vez que define a população final de colmos industrializáveis por área. Dessa forma, os resultados obtidos indicam um potencial produtivo superior para as parcelas adubadas, o que deverá ser confirmado pelas avaliações de produtividade (TCH e TAH), previstas para o final do ciclo."
+  ],
+  "altura": [
+   "Os resultados referentes à altura de plantas estão apresentados na Tabela {TAB}. Aos 150 DAP, todos os tratamentos com adubação de plantio proporcionaram plantas significativamente mais altas que a testemunha, com médias de 44,1 a 49,4 cm, contra 34,6 cm em T1. O Agrion 100% (T3) apresentou o maior valor absoluto (49,4 cm), 42,8% superior à testemunha e 12,0% superior à adubação convencional (T2).",
+   "Aos 180 DAP (início de novembro), as plantas entraram em uma fase de crescimento mais intenso, período que coincide, na região, com a elevação das temperaturas e o início da estação chuvosa. Nesse período, os tratamentos adubados atingiram de 96,4 a 103,5 cm de altura, mantendo-se estatisticamente superiores à testemunha (76,4 cm). Novamente, o Agrion 100% (T3) obteve a maior altura média (103,5 cm), com incremento de 35,5% em relação a T1, seguido por Agrion 70% (T5), com 101,2 cm, e pela adubação convencional (T2), com 99,2 cm (Figura {FIG}).",
+   "Entre 150 e 180 DAP, as plantas do Agrion 100% cresceram 54,1 cm, contra 41,8 cm na testemunha, evidenciando que o melhor estado nutricional proporcionado pela adubação de plantio se reflete em maior taxa de alongamento dos colmos. Esse resultado está diretamente ligado ao melhor desenvolvimento do sistema radicular nas fases iniciais, favorecido pelo fósforo, o que amplia a capacidade da planta de explorar o solo e absorver água e nutrientes nas fases seguintes do ciclo (ROSSETTO; DIAS, 2010).",
+   "Assim como para o perfilhamento, não houve diferença estatística entre as doses de Agrion e o padrão químico, reforçando que o fertilizante organomineral, mesmo com redução de até 30% na dose, foi capaz de sustentar o crescimento das plantas no mesmo patamar da adubação convencional. Do ponto de vista prático, esse resultado representa uma oportunidade de redução na quantidade de fertilizante aplicada por hectare, com possíveis ganhos logísticos e econômicos para o produtor, que deverão ser confirmados com os dados de produtividade e qualidade tecnológica ao final do ciclo."
+  ]
+ }
+}

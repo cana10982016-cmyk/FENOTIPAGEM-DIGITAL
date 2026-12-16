@@ -1,0 +1,42 @@
+{
+ "titulo": "EFICIÊNCIA AGRONÔMICA DE PROGRAMAS BIOLÓGICOS FERT GOLD APLICADOS NO SULCO DE PLANTIO E SEUS EFEITOS SOBRE O DESENVOLVIMENTO, PRODUTIVIDADE E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+ "empresa": [
+  "FERT GOLD [XX – razão social]",
+  "Endereço: XX",
+  "CEP: XX – CIDADE/UF",
+  "Tel.: XX"
+ ],
+ "tipo": "biologico",
+ "objetivo": "Avaliar a eficiência e praticabilidade dos programas biológicos Fert Gold (Fertcana, Bio Turbo, Bio Potente e Bio Scudo) e do programa Sync Cana + Solus F, aplicados no sulco de plantio da cana-de-açúcar (Saccharum officinarum L.), comparativamente ao manejo padrão com Regent 800 WG + Opera, visando a melhoria do desenvolvimento, performance produtiva e qualidade tecnológica das plantas cultivadas.",
+ "nomes_trat": {
+  "1": "Padrão: Regent 800 WG + Opera"
+ },
+ "discussao_blocos": {
+  "perfilhos": [
+   "Na Tabela {TAB} estão os dados de número de perfilhos por metro linear. O plantio foi realizado no final de abril, com 48,5 mm de chuva em abril, seguidos de um período praticamente seco em maio (0,9 mm) e junho (1,3 mm). Nessa condição, a brotação e o perfilhamento iniciais foram lentos, com 5,5 a 6,2 perfilhos/m aos 60 DAP e coeficientes de variação elevados (14,2% a 17,3%) até os 180 DAP, reflexo da desuniformidade típica de plantios sob déficit hídrico.",
+   "Não houve diferença estatística entre os tratamentos em nenhuma avaliação. O programa com Sync Cana + Solus F (T2) apresentou os maiores valores absolutos na fase inicial, com 8,7 perfilhos/m aos 90 DAP, contra 7,9 no padrão (T1). Com a retomada das chuvas, o perfilhamento se intensificou e todos os tratamentos chegaram aos 300 DAP com 10,0 a 10,3 colmos/m, mostrando que os programas biológicos da Fert Gold (T3 e T4), aplicados sem o fungicida Opera, mantiveram o estande no mesmo nível do manejo padrão (Figura {FIG})."
+  ],
+  "altura": [
+   "Os resultados de altura de plantas estão na Tabela {TAB}. Até os 180 DAP, o crescimento foi muito lento em todos os tratamentos (15,5 a 25,3 cm), em função do período seco após o plantio. A partir dos 240 DAP, com a chegada das chuvas, as plantas cresceram intensamente, chegando a 231,8 a 237,6 cm aos 300 DAP, sem diferença estatística entre os tratamentos. O programa Fertcana + Bio Turbo + Bio Potente (T3) apresentou a maior altura absoluta ao final do ciclo (237,6 cm) (Figura {FIG})."
+  ],
+  "diametro": [
+   "O diâmetro de colmos (Tabela {TAB}) foi semelhante entre os tratamentos, com 2,7 a 2,9 cm aos 240 DAP e 2,7 cm em todos os tratamentos aos 300 DAP. Como a população de colmos também foi semelhante, não eram esperadas diferenças nessa característica, fortemente ligada à variedade (Figura {FIG})."
+  ],
+  "tch": [
+   "A produtividade de colmos (Tabela {TAB}) foi praticamente igual entre os tratamentos, de 91,0 a 93,2 ton.ha⁻¹, sem diferença estatística. O programa com Sync Cana + Solus F (T2) obteve o maior valor absoluto (93,2 ton.ha⁻¹), enquanto os programas Fert Gold ficaram com 91,0 (T3) e 92,5 ton.ha⁻¹ (T4), diferenças inferiores a 2,1% em relação ao padrão (92,9 ton.ha⁻¹) (Figura {FIG}).",
+   "Do ponto de vista prático, o resultado mais relevante é que os programas biológicos da Fert Gold, aplicados no sulco sem o fungicida Opera, mantiveram a mesma produtividade do manejo padrão químico. Isso indica que esses produtos podem ser uma alternativa para a substituição parcial de químicos no plantio, com potencial de redução de custos e de impacto ambiental, o que deve ser confirmado em outras condições de solo e clima."
+  ],
+  "atr": [
+   "Os valores de ATR (Tabela {TAB}) foram semelhantes entre os tratamentos, entre 68,9 e 71,1 Kg.ton⁻¹. Esses valores são muito baixos para a cultura e indicam que a cana foi colhida imatura, provavelmente pela época de colheita do ensaio. Por isso, a produtividade de açúcar (TAH) também foi baixa em todos os tratamentos (6,3 a 6,6 ton.ha⁻¹). [XX – conferir a data de colheita e a idade da cana] (Figura {FIG})."
+  ]
+ },
+ "referencias_extra": [
+  "ROSSETTO, R.; DIAS, F. L. F. Nutrição e adubação da cana-de-açúcar: indutores de produtividade. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, p. 221-237. 2010.",
+  "MARIN, F.; NASSIF, D. S. P. Mudanças climáticas e a cana-de-açúcar no Brasil: fisiologia, conjuntura e cenário futuro. Revista Brasileira de Engenharia Agrícola e Ambiental, v. 17, n. 2, p. 232-239, 2013."
+ ],
+ "conclusoes": [
+  "a) Nas condições do ensaio, com plantio seguido de período seco, os tratamentos não diferiram estatisticamente entre si para número de perfilhos, altura de plantas, diâmetro de colmos, TCH, TAH e ATR;",
+  "b) Os programas biológicos Fert Gold (T3 e T4), aplicados sem o fungicida Opera, mantiveram a produtividade de colmos no mesmo nível do manejo padrão (91,0 e 92,5 ton.ha⁻¹, contra 92,9 ton.ha⁻¹), mostrando-se uma alternativa viável para a redução do uso de químicos no plantio;",
+  "c) O programa com Sync Cana + Solus F (T2) apresentou os maiores valores absolutos de perfilhamento inicial e de produtividade de colmos (93,2 ton.ha⁻¹). [XX – revisar conclusões]"
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "titulo": "EFICIÊNCIA AGRONÔMICA DE PROGRAMAS DE MANEJO DE NEMATOIDES E PRAGAS DE SOLO NO SULCO DE PLANTIO COM VANIVA, CERTANO E AUBA E SEUS EFEITOS SOBRE O DESENVOLVIMENTO, PRODUTIVIDADE E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)",
+ "empresa": [
+  "SYNGENTA [XX – razão social]",
+  "Endereço: XX",
+  "CEP: XX – CIDADE/UF",
+  "Tel.: XX"
+ ],
+ "tipo": "inseticida",
+ "objetivo": "Avaliar a eficiência e praticabilidade de Vaniva, CERTANO e Auba, aplicados no sulco de plantio da cana-de-açúcar (Saccharum officinarum L.) em associação ao inseticida Fipronil Nortox 800 WG, comparativamente ao manejo padrão com Fipronil Nortox 800 WG + Opera, visando a melhoria do desenvolvimento, performance produtiva e qualidade tecnológica das plantas cultivadas.",
+ "nomes_trat": {
+  "1": "Padrão: Fipronil Nortox 800 WG + Opera",
+  "2": "Fipronil Nortox 800 WG + Vaniva",
+  "3": "Fipronil Nortox 800 WG + CERTANO",
+  "4": "Vaniva + CERTANO + Fipronil Nortox 800 WG",
+  "5": "Auba + Opera + Fipronil Nortox 800 WG"
+ },
+ "produtos": {
+  "VANIVA": {
+   "nome": "VANIVA",
+   "campos": {
+    "Ingrediente ativo": "[XX – conferir na bula: ciclobutrifluram (tecnologia Tymirium)]",
+    "Grupo químico": "XX",
+    "Classe de uso": "Nematicida e fungicida [XX – conferir]",
+    "Tipo de Formulação": "Suspensão Concentrada (SC)",
+    "Concentração": "XX",
+    "Registro MAPA": "XX",
+    "Fonte": "Fonte: XX."
+   }
+  },
+  "CERTANO": {
+   "nome": "CERTANO",
+   "campos": {
+    "Ingrediente ativo": "XX",
+    "Grupo químico": "n.a.",
+    "Classe de uso": "Nematicida microbiológico [XX – conferir]",
+    "Tipo de Formulação": "XX",
+    "Concentração": "XX",
+    "Registro MAPA": "XX",
+    "Fonte": "Fonte: XX."
+   }
+  }
+ },
+ "discussao_blocos": {
+  "perfilhos": [
+   "Os dados de número de perfilhos estão na Tabela {TAB}. O plantio foi realizado em maio, no início do período seco, com apenas 0,9 mm de chuva em maio, 9,1 mm em junho e nenhuma chuva em julho. Nessas condições, a brotação foi lenta e irregular, o que explica o baixo número de perfilhos e a elevada variabilidade aos 60 DAP (CV de 26,1%).",
+   "A partir dos 90 DAP, os programas com Vaniva (T2) e CERTANO (T3) se destacaram, com 7,2 e 7,4 perfilhos/m, contra 5,8 perfilhos/m no padrão (T1). Aos 120 DAP, as diferenças ficaram ainda mais claras, com a formação de três grupos: T2 e T3 (9,2 e 9,4 perfilhos/m), T4 e T5 (7,9 e 7,6 perfilhos/m) e, por último, o padrão (6,6 perfilhos/m). Aos 300 DAP, T2, T3 e T4 mantiveram de 9,8 a 10,2 colmos/m, valores de 16,7% a 21,4% superiores aos do padrão (8,4 colmos/m) (Figura {FIG}).",
+   "Em condições de déficit hídrico no estabelecimento, as raízes são o principal ponto de vulnerabilidade da cultura, e o ataque de nematoides e pragas de solo agrava o estresse das plantas. A proteção do sistema radicular proporcionada pelos produtos aplicados no sulco permitiu um perfilhamento mais rápido e uma população final de colmos maior (MACEDO et al., 2008)."
+  ],
+  "altura": [
+   "Os resultados de altura de plantas estão na Tabela {TAB}. Aos 240 DAP, todos os programas alternativos superaram o padrão (T1, 151,8 cm), com alturas de 172,8 a 179,7 cm. Aos 300 DAP, as diferenças se ampliaram: T3, T4 e T5 formaram o grupo superior (321,9 a 328,5 cm), seguidos por T2 (315,0 cm), enquanto o padrão ficou com 282,8 cm, de 11,4% a 16,2% abaixo dos demais (Figura {FIG}).",
+   "As alturas registradas aos 150 e 180 DAP são praticamente idênticas para a maioria dos tratamentos, o que não é esperado em um intervalo de 30 dias. [XX – conferir os dados de altura aos 150 e 180 DAP no Caderno]"
+  ],
+  "diametro": [
+   "O diâmetro de colmos (Tabela {TAB}) também foi favorecido pelos programas alternativos. Aos 240 DAP, os tratamentos com Vaniva + CERTANO (T4) e Auba + Opera (T5) apresentaram colmos mais grossos (2,8 cm) que os demais (2,7 cm). Aos 300 DAP, todos os programas alternativos superaram o padrão, com 3,0 cm contra 2,9 cm (Figura {FIG})."
+  ],
+  "tch": [
+   "A produtividade de colmos (Tabela {TAB}) foi a variável com as maiores diferenças do ensaio. Todos os programas alternativos foram estatisticamente superiores ao padrão (T1, 87,0 ton.ha⁻¹), com destaque para CERTANO (T3, 114,5 ton.ha⁻¹) e Vaniva + CERTANO (T4, 113,2 ton.ha⁻¹), que proporcionaram incrementos de 31,6% e 30,1%, seguidos por Vaniva (T2, 107,1 ton.ha⁻¹; +23,1%) e Auba + Opera (T5, 105,3 ton.ha⁻¹; +21,0%) (Figura {FIG}).",
+   "Esses ganhos, de 18 a 27 toneladas de colmos por hectare, são resultado direto do maior número de colmos e das maiores alturas observadas ao longo do ciclo. A magnitude da resposta foi maior que a obtida no Ensaio 149, o que pode estar relacionado ao estabelecimento sob seca neste ensaio: quanto maior o estresse inicial, maior o benefício da proteção do sistema radicular. A produtividade de açúcar (TAH) seguiu a mesma tendência, com 9,7 a 10,1 ton.ha⁻¹ nos programas alternativos contra 7,8 ton.ha⁻¹ no padrão, mas sem diferença estatística, devido à maior variabilidade dessa variável (CV de 16,9%)."
+  ],
+  "atr": [
+   "O ATR (Tabela {TAB}) não diferiu entre os tratamentos, com valores entre 85,8 e 92,3 Kg.ton⁻¹. Os valores muito baixos de ATR em todas as parcelas indicam que a cana foi colhida ainda imatura, o que limita a interpretação da qualidade tecnológica e explica a baixa produtividade de açúcar em relação à de colmos. [XX – conferir a data de colheita e a idade da cana] (Figura {FIG})."
+  ]
+ },
+ "conclusoes": [
+  "a) Em plantio realizado sob déficit hídrico, todos os programas alternativos aplicados no sulco proporcionaram produtividade de colmos estatisticamente superior à do manejo padrão com Fipronil + Opera, com incrementos de 21,0% a 31,6%;",
+  "b) Os programas com CERTANO, isolado (T3, 114,5 ton.ha⁻¹) ou associado ao Vaniva (T4, 113,2 ton.ha⁻¹), apresentaram os maiores valores absolutos de produtividade;",
+  "c) Os ganhos foram resultado de perfilhamento mais rápido, maior número final de colmos e maior altura de plantas;",
+  "d) Não houve efeito dos tratamentos sobre o ATR, que foi baixo em todas as parcelas. [XX – revisar conclusões]"
+ ],
+ "referencias_extra": [
+  "ROSSETTO, R.; DIAS, F. L. F. Nutrição e adubação da cana-de-açúcar: indutores de produtividade. In: DINARDO-MIRANDA, L. L.; VASCONCELOS, A. C. M.; LANDELL, M. G. A. (Eds.). Cana-de-açúcar. Campinas: Instituto Agronômico, p. 221-237. 2010.",
+  "DINARDO-MIRANDA, L. L. Introdução ao manejo integrado de pragas. In: DINARDO-MIRANDA, L. L. Nematóides e pragas da cana-de-açúcar. 2. ed. Campinas: Instituto Agronômico de Campinas, Cap. 1, p. 13-18. 2018.",
+  "MACEDO, N. et al. Manejo de pragas e nematoides. (2 Ed.) Viçosa: Editora UFV, p. 120-143, 2012.",
+  "MARIN, F.; NASSIF, D. S. P. Mudanças climáticas e a cana-de-açúcar no Brasil: fisiologia, conjuntura e cenário futuro. Revista Brasileira de Engenharia Agrícola e Ambiental, v. 17, n. 2, p. 232-239, 2013."
+ ]
+}

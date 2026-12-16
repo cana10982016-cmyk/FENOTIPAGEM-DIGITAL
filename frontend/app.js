@@ -1790,7 +1790,8 @@ function lwRender() {
     ["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
     ["Tratamentos", I.trats.map(t => `T${t.t} ${t.nome}${t.dose && t.dose !== "-" ? " (" + t.dose + ")" : ""}`).join("; ")],
     ["Avaliações", I.aval.join("; ") || "–"], ["Teste no Caderno", I.teste ? `${I.teste.nome} a ${I.teste.nivel}%` : "não informado (escolha abaixo)"],
-    ["Clima", I.clima ? I.clima + " dias" : "sem dados"]];
+    ["Clima", I.clima ? I.clima + " dias" : "sem dados"],
+    ["Textos do ensaio", I.textos ? "introdução, discussão e conclusões já escritos para este ensaio" : "automáticos (revisar no Word)"]];
   let h = `<table><tbody>${linhas.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`;
   if (com && I.aviso_trats) h += `<div class="aviso">${esc(I.aviso_trats)}</div>`;
   else if (com && !I.voos.length) h += '<div class="aviso">Este ensaio ainda não tem voo processado. Processe um voo ou gere sem fenotipagem.</div>';
