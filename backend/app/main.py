@@ -510,6 +510,7 @@ def delete_trial(tid: int, u: User = Depends(current_user), s: Session = Depends
         s.execute(delete(PreviewImage).where(PreviewImage.voo_id.in_(fids)))
     s.delete(t)
     s.commit()
+    paths += [str(_caderno_path(tid)), str(_caderno_path(tid).with_suffix(".json"))]
     for p in paths:
         Path(p).unlink(missing_ok=True)
     return {"ok": True}
@@ -1836,12 +1837,68 @@ def ensaio_caderno_ler(caderno: UploadFile = File(...), _: User = Depends(curren
     return out
 
 
+def _caderno_path(tid: int) -> Path:
+    return config.DATA_DIR / "cadernos" / f"{tid}.docx"
+
+
+def _caderno_salvar(tid: int, dados: bytes, nome: str | None) -> None:
+    """Guarda o Caderno no ensaio, para o laudo não pedir o arquivo de novo."""
+    p = _caderno_path(tid)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(dados)
+    p.with_suffix(".json").write_text(json.dumps({"nome": nome or "Caderno.docx", "em": datetime.now(timezone.utc).isoformat()}), encoding="utf8")
+
+
+def _caderno_info(tid: int) -> dict | None:
+    p = _caderno_path(tid)
+    if not p.exists():
+        return None
+    try:
+        meta = json.loads(p.with_suffix(".json").read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        meta = {}
+    return {"nome": meta.get("nome") or "Caderno.docx", "em": meta.get("em")}
+
+
+def _caderno_dados(tid: int, caderno: UploadFile | None) -> bytes:
+    """O Caderno enviado agora (e guardado no ensaio) ou, sem envio, o que já estava guardado."""
+    if caderno is not None and caderno.filename:
+        dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno")
+        try:
+            from . import laudo_word
+            laudo_word.ler(dados)
+        except ValueError as ex:
+            raise HTTPException(422, str(ex))
+        _caderno_salvar(tid, dados, caderno.filename)
+        return dados
+    p = _caderno_path(tid)
+    if not p.exists():
+        raise HTTPException(422, "Este ensaio ainda não tem Caderno de campo guardado. Envie o arquivo .docx.")
+    return p.read_bytes()
+
+
+@app.get("/api/ensaios/{tid}/caderno")
+def caderno_guardado(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Se o ensaio já tem Caderno de campo guardado (nome do arquivo e quando)."""
+    get_trial(s, tid)
+    return {"caderno": _caderno_info(tid)}
+
+
+@app.post("/api/ensaios/{tid}/caderno")
+def caderno_guardar(tid: int, caderno: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Guarda o Caderno no ensaio (o app chama ao criar o ensaio pelo Caderno)."""
+    get_trial(s, tid)
+    _caderno_dados(tid, caderno)
+    return {"caderno": _caderno_info(tid)}
+
+
 @app.post("/api/ensaios/{tid}/laudo-caderno/ler")
-def laudo_caderno_ler(tid: int, caderno: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
-    """Lê o Caderno de campo e diz o que vai entrar no laudo em Word (e se os tratamentos batem com os do ensaio)."""
+def laudo_caderno_ler(tid: int, caderno: UploadFile | None = File(None), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Lê o Caderno de campo e diz o que vai entrar no laudo em Word (e se os tratamentos batem com os do ensaio).
+    Sem arquivo, usa o Caderno já guardado no ensaio."""
     from . import laudo_word
     t = get_trial(s, tid)
-    dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno")
+    dados = _caderno_dados(tid, caderno)
     try:
         info = laudo_word.ler(dados)
     except ValueError as ex:
@@ -1850,6 +1907,7 @@ def laudo_caderno_ler(tid: int, caderno: UploadFile = File(...), _: User = Depen
     info["voos"] = laudo_word.voos_drone(t)
     ks = {k for v in info["voos"] for k in v["vars"]}
     info["indices"] = [{"k": k, "nome": laudo_word.INDICES[k]["nome"]} for k in laudo_word.INDICES if k in ks]
+    info["guardado"] = _caderno_info(tid)
     return info
 
 
@@ -1876,7 +1934,7 @@ def laudo_ia_chave(body: ChaveIAIn, _: User = Depends(admin_user)):
 
 
 @app.post("/api/ensaios/{tid}/laudo-caderno.docx")
-def laudo_caderno_docx(tid: int, caderno: UploadFile = File(...), teste: str = Form("scottknott"), alpha: float = Form(0.1),
+def laudo_caderno_docx(tid: int, caderno: UploadFile | None = File(None), teste: str = Form("scottknott"), alpha: float = Form(0.1),
                        fenotipagem: bool = Form(False), vars: list[str] = Form([]), voos: list[int] = Form([]),
                        mapa: str = Form(""), sem_mapa: bool = Form(False), emissao: str = Form(""), empresa: list[str] = Form([]),
                        logo: UploadFile | None = File(None), ia: bool = Form(False),
@@ -1889,7 +1947,7 @@ def laudo_caderno_docx(tid: int, caderno: UploadFile = File(...), teste: str = F
     if not 0 < alpha < 1:
         raise HTTPException(422, "Significância inválida.")
     t = get_trial(s, tid)
-    dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno")
+    dados = _caderno_dados(tid, caderno)
     lg = None
     if logo is not None and logo.filename:
         ext = Path(logo.filename).suffix.lower()
