@@ -8,6 +8,7 @@ tabelas por data, gráfico, mapa colorido do ortomosaico e uma conclusão.
 from __future__ import annotations
 
 import base64
+import hashlib
 import importlib
 import io
 import json
@@ -17,7 +18,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from . import stats
+from . import config, stats
 from .geometry import plot_quad, plots_of
 from .indices import INDICES
 
@@ -62,6 +63,62 @@ def textos_ensaio(mapa: str) -> dict:
         return {}
 
 
+def _arq_chave() -> Path:
+    return config.DATA_DIR / "chave_anthropic.txt"
+
+
+def chave_ia() -> str:
+    """Chave da API da Anthropic: ANTHROPIC_API_KEY do .env ou a colada pelo administrador no app (fica em DATA_DIR)."""
+    if config.ANTHROPIC_API_KEY:
+        return config.ANTHROPIC_API_KEY
+    try:
+        return _arq_chave().read_text(encoding="utf8").strip()
+    except OSError:
+        return ""
+
+
+def salvar_chave_ia(chave: str) -> None:
+    """Guarda (ou apaga, com chave vazia) a chave colada no app, legível só pelo servidor."""
+    p = _arq_chave()
+    chave = chave.strip()
+    if not chave:
+        p.unlink(missing_ok=True)
+        return
+    if not re.fullmatch(r"sk-ant-[\w-]{20,}", chave):
+        raise ValueError("Isso não parece uma chave da Anthropic (começa com sk-ant-).")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(chave, encoding="utf8")
+    p.chmod(0o600)
+
+
+def ia_disponivel() -> bool:
+    """A IA escreve os textos só se o servidor tiver a chave da API da Anthropic."""
+    return bool(chave_ia())
+
+
+def textos_ia(dados: bytes, teste: str, nivel: str) -> dict:
+    """Título, objetivo, introdução, discussão e conclusões escritos pela IA a partir do Caderno.
+    Guardados em DATA_DIR/textos_ia/<hash>.json: o mesmo Caderno não é escrito (nem cobrado) duas vezes."""
+    g = _gerador()
+    from caderno import ler_caderno  # noqa: PLC0415
+    import textos_auto  # noqa: PLC0415 — pasta do gerador
+    chave = hashlib.sha256(dados + f"|{teste}|{nivel}|{textos_auto.MODELO}|{textos_auto.VERSAO_PROMPT}".encode()).hexdigest()[:32]
+    pasta = config.DATA_DIR / "textos_ia"
+    arq = pasta / f"{chave}.json"
+    if arq.exists():
+        try:
+            return json.loads(arq.read_text(encoding="utf8"))
+        except (OSError, ValueError):
+            pass
+    with tempfile.TemporaryDirectory() as d:
+        E = g.Ensaio(ler_caderno(_tmp_docx(dados, d)), {})
+    import anthropic  # noqa: PLC0415
+    tx = textos_auto.escrever(E, teste, nivel, client=anthropic.Anthropic(api_key=chave_ia()))
+    pasta.mkdir(parents=True, exist_ok=True)
+    arq.write_text(json.dumps(tx, ensure_ascii=False, indent=1), encoding="utf8")
+    return tx
+
+
 def _tmp_docx(dados: bytes, pasta: str) -> str:
     p = Path(pasta) / "caderno.docx"
     p.write_bytes(dados)
@@ -93,7 +150,7 @@ def ler(dados: bytes) -> dict:
                  "nome": m.group(1), "nivel": int(m.group(2))}
     return {"mapa": c["mapa"], "cultura": c["cultura"], "cultivar": c["cultivar"], "local": c["local"], "municipio": c["municipio"],
             "n_rep": c["n_rep"], "delineamento": c["delineamento"], "parcela": c["tamanho_parcela"], "teste": teste,
-            "empresa": tx.get("empresa") or (emp.get(ek) if ek else None), "textos": bool(tx), "logo": bool(ek and any((GERADOR / "logos").glob(ek + ".*"))),
+            "empresa": tx.get("empresa") or (emp.get(ek) if ek else None), "textos": bool(tx), "ia": ia_disponivel(), "logo": bool(ek and any((GERADOR / "logos").glob(ek + ".*"))),
             "t_test": E.t_test, "trats": [{"t": t, "nome": d_["nome"], "dose": d_["dose"]} for t, d_ in E.T.items()],
             "aval": [r["variavel"] for r in c["resultados"]], "clima": len(c["clima"])}
 
@@ -270,13 +327,27 @@ def _info(k: str) -> dict:
 
 def gerar(t, caderno: bytes, teste: str, alpha: float, com_fen: bool, ks: list[str], voo_ids: list[int] | None,
           principal: str | None, emissao: date | None = None, empresa: list[str] | None = None,
-          logo: tuple[bytes, str] | None = None, mapas: bool = True) -> tuple[bytes, list[str]]:
-    """Relatório .docx e a lista de pendências (itens que ficaram XX em amarelo)."""
+          logo: tuple[bytes, str] | None = None, mapas: bool = True, ia: bool = False) -> tuple[bytes, list[str]]:
+    """Relatório .docx e a lista de pendências (itens que ficaram XX em amarelo).
+    ia=True: a IA escreve título, objetivo, introdução, discussão e conclusões (no lugar dos textos preparados em
+    textos_ensaios/<nº>.json, se houver); se ela falhar, saem os textos de sempre."""
     g = _gerador()
     teste = teste if teste in TESTES_LAUDO else "scottknott"
     info = ler(caderno)
     tx: dict = dict(textos_ensaio(info["mapa"]))
     tx["teste"] = [TESTES_LAUDO[teste], f"{alpha * 100:g}"]
+    aviso_ia = None
+    if ia and ia_disponivel():
+        try:
+            novo = textos_ia(caderno, *tx["teste"])
+            for k in ("discussao_blocos", "introducao", "conclusoes", "referencias_extra", "referencias", "titulo", "objetivo"):
+                tx.pop(k, None)  # nada do texto preparado se mistura com o da IA (empresa, produtos etc. ficam)
+            tx.update(novo)
+            aviso_ia = ("Título, objetivo, introdução, discussão e conclusões escritos pela IA a partir do Caderno: "
+                        "revisar o texto e os trechos [XX] antes de enviar.")
+        except Exception as ex:  # noqa: BLE001 — sem a IA, o laudo sai com os textos automáticos
+            aviso_ia = (f"A IA não conseguiu escrever os textos ({type(ex).__name__}: {str(ex)[:120]}): saíram os textos "
+                        + ("preparados para o ensaio." if info["textos"] else "automáticos."))
     if com_fen:
         msg = conferir_tratamentos(t, info["trats"])
         if msg:
@@ -293,7 +364,10 @@ def gerar(t, caderno: bytes, teste: str, alpha: float, com_fen: bool, ks: list[s
             tx["logo_empresa"] = str(lp)
         saida = Path(d) / "relatorio.docx"
         E = g.gerar(cad, str(saida), tx, emissao)
-        return saida.read_bytes(), list(E.pendencias)
+        pend = list(E.pendencias)
+        if aviso_ia:
+            pend.insert(0, aviso_ia)
+        return saida.read_bytes(), pend
 
 
 def nome_arquivo(mapa: str, com_fen: bool) -> str:

@@ -1351,7 +1351,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         f'Avaliar a eficiência e praticabilidade de {nome_teste}, quando {"aplicados" if len(E.produtos_teste) > 1 else "aplicado"} no manejo da {SC}, visando '
         f'{FINALIDADE[tipo]} das plantas cultivadas.')
     conclusoes = tx.get('conclusoes') or conclusoes_auto(E)
-    if fen and not tx.get('conclusoes') and conclusoes:
+    if fen and (not tx.get('conclusoes') or tx.get('textos_ia')) and conclusoes:
         conclusoes[-1] = re.sub(r'\.$', ';', conclusoes[-1])
         conclusoes.append(f'{"abcdefghij"[len(conclusoes)]}) ' + fenotipagem.conclusao(fen, E) + '.')
     resumo = tx.get('resumo') or (
