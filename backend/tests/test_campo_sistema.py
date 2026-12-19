@@ -69,3 +69,16 @@ def test_importar_no_ensaio():
         assert out["avaliacoes"][0]["valores"]["3B"]["PERF"] == "6,2"
         assert out["fora"] == ["T2R2", "T3R1"]
         assert c.post(f"/api/ensaios/{tid}/campo/sistema", files={"planilha": ("p.xlsx", b"PK\x03\x04xx")}).status_code == 422
+
+
+def test_tch_estimado_pela_biometria():
+    from app import campo
+    a = {"vars": ["COLMOS", "ALT_CAMPO", "DIAM"], "valores": {"1A": {"COLMOS": "12", "ALT_CAMPO": "300", "DIAM": "2,8"}, "1B": {"COLMOS": "12"}}}
+    v = campo.valores(a, {"espacamento": "1,5"})
+    assert round(v["1A"]["TCH_EST"], 1) == 147.8  # 2,8² × 12 × 300 × 0,007854 / 1,5
+    assert "TCH_EST" not in v["1B"]
+    assert round(campo.valores(a)["1A"]["TCH_EST"], 1) == 147.8  # sem ficha: 1,5 m
+    assert campo.variaveis(a)[-1] == "TCH_EST"
+    assert campo.espacamento({"espacamento": "0,9 x 1,5"}) == 1.2
+    L = campo_sistema._var("Tabela 9. Número de colmos (m) - Geral - Geral")
+    assert L[0] == "COLMOS" and campo_sistema._var("Tabela 3. Diâmetro de colmo (cm) - Geral")[0] == "DIAM"

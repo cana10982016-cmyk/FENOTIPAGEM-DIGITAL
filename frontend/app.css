@@ -365,6 +365,9 @@ dialog#lwDlg::backdrop{background:rgba(0,0,0,.45)}
 #lwPend ul{margin:6px 0 0;padding-left:18px;font-size:12.5px}
 #lwVoos .chip small,#lwVars .chip small{color:var(--muted);margin-left:4px}
 @media (max-width:600px){dialog#lwDlg{width:calc(100% - 16px);max-height:calc(100dvh - 16px);padding:16px}dialog#lwDlg .ctrls{display:grid;grid-template-columns:1fr 1fr;gap:8px}dialog#lwDlg .ctrls .field{min-width:0}dialog#lwDlg .btns .btn{flex:1 1 auto}}
+/* correlações: lista das relações que valem a pena */
+table.corr-top tbody tr{cursor:pointer}table.corr-top tbody tr:hover,table.corr-top tbody tr:focus-visible{background:var(--surface-2)}
+table.corr-top tbody tr.sel{background:var(--surface-2);font-weight:600}
 /* novo ensaio pelo Caderno */
 dialog#ncDlg{color:var(--fg);max-width:720px;width:calc(100% - 32px);box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog#ncDlg::backdrop{background:rgba(0,0,0,.45)}

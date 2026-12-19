@@ -98,7 +98,7 @@ def fontes(t, ficha: dict) -> list[dict]:
     for a in t.campo or []:
         if a.get("valores"):
             out.append({"id": f"c{a.get('id')}", "tipo": "campo", "rotulo": a.get("rotulo") or "Avaliação",
-                        "data": a.get("data") or "", "vals": campo_mod.valores(a), "vars": campo_mod.variaveis(a)})
+                        "data": a.get("data") or "", "vals": campo_mod.valores(a, t.ficha), "vars": campo_mod.variaveis(a)})
     out.sort(key=lambda x: (x["data"] or "9999", x["id"]))
     from . import clima as clima_mod
     try:
@@ -137,7 +137,7 @@ def vars_disponiveis(t) -> list[str]:
 
 
 def vars_padrao(disp: list[str]) -> list[str]:
-    pref = ["CC", "ALT", "VOL", "FALHA", "MATO", "NDVI", "NDRE", "PERF", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "ATR", "TAH", "POL", "BRIX", "FIBRA",
+    pref = ["CC", "ALT", "VOL", "FALHA", "MATO", "NDVI", "NDRE", "PERF", "COLMOS", "ALT_CAMPO", "COMPR", "DIAM", "TCH", "TCH_EST", "ATR", "TAH", "POL", "BRIX", "FIBRA",
             "PUREZA", "BAGACO", "PALHA", "ENERGIA", "AR", "SEV", "NOTA", "INC"]
     return [k for k in pref if k in disp] or disp[:6]
 
