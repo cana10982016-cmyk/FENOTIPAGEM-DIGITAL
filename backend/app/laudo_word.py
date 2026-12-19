@@ -218,7 +218,8 @@ def mapa_png(t, f, k: str, vals: dict) -> tuple[str, str] | None:
     from PIL import Image, ImageDraw
 
     from . import relatorio
-    cq = t.croqui or {}
+    from .geometry import croqui_do_voo
+    cq = croqui_do_voo(t.croqui, f.id)
     if not (cq.get("corners") and len(cq["corners"]) == 4 and cq.get("rows") and cq.get("cols")):
         return None
     pv = relatorio._previa_b64(f)

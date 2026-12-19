@@ -185,6 +185,7 @@
         <div class="btns"><button class="btn" id="randDBC">Sortear DBC</button><button class="btn" id="pasteBtn">Colar do Excel</button><button class="btn" id="geojsonBtn">Baixar parcelas (GeoJSON)</button></div>
         <div id="pasteBox" hidden><textarea id="pasteTxt" placeholder="4A	6A	5A	3A	2A	1A&#10;2B	5B	1B	6B	3B	4B"></textarea><div class="btns"><button class="btn primary" id="pasteApply">Aplicar</button></div></div>
         <div class="status" id="croqStatus"></div>
+        <div class="status" id="croqData" hidden></div>
         <h3>Alinhar as datas</h3>
         <p class="hint">Sem RTK, o GPS do drone erra alguns metros de um voo para o outro, e a imagem de cada data fica um pouco fora do lugar. Escolha como referência a data em que o croqui foi desenhado: o sistema encontra as mesmas linhas, carreadores e terraços nas outras datas e move cada imagem para cima da referência. Os próximos voos deste ensaio já chegam alinhados.</p>
         <div class="field"><label for="alRef">Data de referência</label><select id="alRef"></select></div>
@@ -467,7 +468,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=55"></script>
+<script src="app.js?v=56"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

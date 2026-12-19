@@ -360,7 +360,8 @@ def _previa_b64(f) -> tuple[str, int, int] | None:
 
 def svg_mapa(t, f, k: str | None, vals: dict | None, rng: tuple[float, float] | None = None, escala: bool = True) -> str:
     """Ortomosaico com as parcelas. Com k, pinta cada parcela pelo valor do índice (rng: mesma escala em vários voos)."""
-    cq = t.croqui or {}
+    from .geometry import croqui_do_voo
+    cq = croqui_do_voo(t.croqui, f.id)
     if not (cq.get("corners") and len(cq["corners"]) == 4 and cq.get("rows") and cq.get("cols")):
         return ""
     pv = _previa_b64(f)

@@ -29,7 +29,7 @@ from . import config, stats
 from .indices import INDICES, RasterError
 from .auth import admin_user, bootstrap_admin, check_password, current_user, hash_password, make_token
 from .db import Flight, PreviewImage, SessionLocal, Trial, User, get_session, init_db
-from .geometry import croqui_ready, plots_geojson, plots_of
+from .geometry import croqui_do_voo, croqui_ready, plots_geojson, plots_of
 
 log = logging.getLogger("fenotipagem")
 DB_ERRO = ""
@@ -879,7 +879,7 @@ def _clip(tid: int, fids: list[int], margem: float | None) -> None:
                         Path(cam).replace(orig)
                     tmp = Path(cam + ".tmp.tif")
                     try:
-                        raster.clip_to_croqui(orig, croqui, margem, tmp)
+                        raster.clip_to_croqui(orig, croqui_do_voo(croqui, f.id), margem, tmp)
                         tmp.replace(cam)
                     except Exception:
                         tmp.unlink(missing_ok=True)
@@ -991,7 +991,7 @@ def _mover_arquivos(t: Trial, f: Flight, dx: float = 0.0, dy: float = 0.0, T: li
             # o recorte foi feito com a imagem no lugar errado: recorta de novo do original já alinhado
             tmp = Path(cam + ".tmp.tif")
             try:
-                raster.clip_to_croqui(orig, t.croqui or {}, float((t.ajustes or {}).get("recorte_m") or 2), tmp)
+                raster.clip_to_croqui(orig, croqui_do_voo(t.croqui, f.id), float((t.ajustes or {}).get("recorte_m") or 2), tmp)
                 tmp.replace(cam)
             except Exception:  # noqa: BLE001 - se não der para recortar, fica o recorte antigo (já movido)
                 tmp.unlink(missing_ok=True)
@@ -1287,7 +1287,7 @@ def _process(tid: int, fids: list[int], recalculo: bool = False) -> None:
             try:
                 thr = _threshold(t, f)
                 info: dict = {}
-                f.resultados = raster.compute_flight(f.caminho, t.croqui, plots, thr, f.bandas, f.dsm_caminho or None, t.ajustes,
+                f.resultados = raster.compute_flight(f.caminho, croqui_do_voo(t.croqui, f.id), plots, thr, f.bandas, f.dsm_caminho or None, t.ajustes,
                                                      dtm if dtm and fid != (t.ajustes or {}).get("dtm_voo") else None, info)
                 f.altura_info = info or None
                 f.qualidade = _qualidade(f, t)  # com o croqui pronto, a cobertura e a sombra olham só a área do ensaio

@@ -548,7 +548,9 @@ function fitCorners() {
   const f = curFlight(); if (!f) { toast("Envie um voo primeiro"); return; }
   C().kind = kindFor(f);
   const a = [f.previa_w * .2, f.previa_h * .25], b = [f.previa_w * .8, f.previa_h * .75];
-  C().corners = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]].map(p => toWorld(f, p)); draw(); croqStatus(); save();
+  const novos = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]].map(p => toWorld(f, p));
+  if (croqDaData(f)) C().por_voo[f.id] = novos; else C().corners = novos;
+  draw(); croqStatus(); renderCroqData(); save();
 }
 $("fitCorners").onclick = fitCorners;
 const CQ = { cRows: "rows", cCols: "cols", cMargin: "margin", gX: "gx", gY: "gy" };
@@ -607,7 +609,33 @@ function plotQuad(cp, r, c, u0 = 0, u1 = 1, v0 = 0, v1 = 1) {
   const a0 = (c + m) / cols, a1 = (c + 1 - m) / cols, b0 = (r + m) / rows, b1 = (r + 1 - m) / rows, U = t => a0 + (a1 - a0) * t, V = t => b0 + (b1 - b0) * t;
   return [bil(cp, U(u0), V(v0)), bil(cp, U(u1), V(v0)), bil(cp, U(u1), V(v1)), bil(cp, U(u0), V(v1))];
 }
-function cornersPix(f) { return C().corners ? C().corners.map(p => toPix(f, p)) : null; }
+// croqui próprio de uma data (C().por_voo[id]); data sem ajuste usa o croqui padrão, igual para todas
+function cornersOf(f) { const pv = f && (C().por_voo || {})[f.id]; return pv && pv.length === 4 ? pv : C().corners; }
+function cornersPix(f) { const cs = cornersOf(f); return cs ? cs.map(p => toPix(f, p)) : null; }
+// a data aberta edita o seu próprio croqui (não é a de referência, imagem georreferenciada e há mais de uma data)
+function croqDaData(f) { return !!(f && C().kind === "lonlat" && f.limites && C().corners && alGeo().length >= 2 && f.id !== alRefId()); }
+function cornersEditaveis(f) {
+  if (!croqDaData(f)) return C().corners;
+  const pv = C().por_voo = C().por_voo || {};
+  if (!pv[f.id]) pv[f.id] = C().corners.map(p => [p[0], p[1]]);
+  return pv[f.id];
+}
+function renderCroqData() {
+  const el = $("croqData"), f = curFlight(); if (!el) return;
+  if (!f || !C().corners || C().kind !== "lonlat" || alGeo().length < 2) { el.hidden = true; return; }
+  el.hidden = false;
+  const proprio = !!(C().por_voo || {})[f.id];
+  el.innerHTML = f.id === alRefId()
+    ? `<b>${esc(vooLabel(f))}</b> é a data de referência: os cantos que você arrastar aqui valem para todas as datas sem croqui próprio.`
+    : proprio ? `<b>${esc(vooLabel(f))}</b> tem croqui próprio (só esta data). Depois de ajustar, clique em Recalcular esta data.
+        <div class="btns" style="margin-top:6px"><button class="btn primary" id="cdCalc">Recalcular esta data</button><button class="btn" id="cdPadrao">Voltar ao croqui padrão</button></div>`
+    : `<b>${esc(vooLabel(f))}</b> usa o croqui padrão. Arraste os cantos ou o croqui pelo meio para ajustar só esta data.`;
+  if ($("cdPadrao")) $("cdPadrao").onclick = () => { delete C().por_voo[f.id]; save(); renderCroqData(); draw(); toast("Esta data voltou ao croqui padrão. Recalcule para atualizar os índices."); };
+  if ($("cdCalc")) $("cdCalc").onclick = async () => {
+    try { await flushSave(); await API.post(`/api/ensaios/${S.trial.id}/processar?voo=${f.id}`); toast("Recalculando esta data…"); await refreshTrial(); pollIfBusy(); }
+    catch (e) { toast(e.message); }
+  };
+}
 
 /* ---------------------------------------------------------------- processar */
 $("thrMode").onchange = () => { S.trial.ajustes.thr_mode = $("thrMode").value; $("thrFixedF").hidden = $("thrMode").value !== "fixed"; S.masks = {}; draw(); save(); };
@@ -725,17 +753,15 @@ cv.addEventListener("pointerdown", e => {
   if (cmpFlight(f) && Math.abs(p[0] - cmpX()) < 14) { drag = { cortina: true }; return; }
   if (S.pick) {
     S.pick.pts.push(unscr(p));
-    if (S.pick.pts.length === 4) { C().kind = kindFor(f); C().corners = S.pick.pts.map(q => toWorld(f, q)); setPick(null); croqStatus(); save(); toast("Cantos marcados. Arraste para ajustar."); }
+    if (S.pick.pts.length === 4) { const novos = S.pick.pts.map(q => toWorld(f, q)); if (croqDaData(f)) C().por_voo = { ...(C().por_voo || {}), [f.id]: novos }; else { C().kind = kindFor(f); C().corners = novos; } setPick(null); croqStatus(); save(); toast("Cantos marcados. Arraste para ajustar."); }
     else setPick(S.pick);
     draw(); return;
   }
   if (S.step === "croqui" && C().corners) {
     const cp = cornersPix(f), i = cp.findIndex(c => { const s = scr(c); return Math.hypot(s[0] - p[0], s[1] - p[1]) < 14; });
-    const outraData = alMoverAqui(f);
-    if (i >= 0 && outraData) { toast("Os cantos do croqui valem para todas as datas e se ajustam na data de referência. Nesta data, arraste o croqui inteiro pelo meio para encaixar nas parcelas."); return; }
     if (i >= 0) { drag = { corner: i }; return; }
-    // data que não é a de referência: arrastar o croqui pelo meio ajusta só esta data (a imagem desta data é que se move por baixo)
-    if (outraData && noPoly(cp.map(scr), p)) { if (!S.al || S.al.fid !== f.id) S.al = { fid: f.id, dx: 0, dy: 0 }; drag = { croqData: true, x: p[0], y: p[1], dx: S.al.dx, dy: S.al.dy, tx: S.view.tx, ty: S.view.ty }; cv.style.cursor = "move"; return; }
+    // data que não é a de referência: arrastar o croqui pelo meio move o croqui só desta data
+    if (croqDaData(f) && noPoly(cp.map(scr), p)) { const cs = cornersEditaveis(f); drag = { croqData: true, w0: toWorld(f, unscr(p)), base: cs.map(q => [q[0], q[1]]) }; cv.style.cursor = "move"; renderCroqData(); return; }
   }
   drag = { pan: true, x: p[0], y: p[1], tx: S.view.tx, ty: S.view.ty }; cv.style.cursor = "grabbing";
 });
@@ -743,17 +769,15 @@ cv.addEventListener("pointermove", e => {
   const p = evPt(e); if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (drag && drag.pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoomAt(drag.c, drag.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / drag.d / S.view.s); return; }
   if (drag && drag.cortina) { S.cortina = Math.max(.02, Math.min(.98, p[0] / (cv.width / DPR))); hideTip(); draw(); return; }
-  if (drag && drag.corner != null) { C().corners[drag.corner] = toWorld(f, unscr(p)); draw(); return; }
+  if (drag && drag.corner != null) { cornersEditaveis(f)[drag.corner] = toWorld(f, unscr(p)); renderCroqData(); draw(); return; }
   if (drag && drag.croqData) {
-    // o croqui acompanha o mouse; por baixo, a imagem desta data anda o contrário (é o que fica salvo)
-    const sx = p[0] - drag.x, sy = p[1] - drag.y, [, so, , no] = f.limites, mx = mppPrev(f), my = (no - so) * 110540 / f.previa_h;
-    S.al.dx = Math.round((drag.dx - sx / S.view.s * mx) * 1000) / 1000; S.al.dy = Math.round((drag.dy + sy / S.view.s * my) * 1000) / 1000;
-    S.view.tx = drag.tx + sx; S.view.ty = drag.ty + sy; renderAlinhar(); draw(); hideTip(); return;
+    const w = toWorld(f, unscr(p)), dx = w[0] - drag.w0[0], dy = w[1] - drag.w0[1];
+    C().por_voo[f.id] = drag.base.map(q => [q[0] + dx, q[1] + dy]); draw(); hideTip(); return;
   }
   if (drag && drag.pan) { if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return; drag.moved = true; S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
   hover(p);
 });
-const endPtr = e => { const d = drag; ptrs.delete(e.pointerId); if (d && d.corner != null) save(); if (ptrs.size < 2 && d && d.pinch) drag = null; if (!ptrs.size) { drag = null; cv.style.cursor = ""; } if (e.type === "pointerup" && d && d.pan && !d.moved) clickAt(evPt(e)); };
+const endPtr = e => { const d = drag; ptrs.delete(e.pointerId); if (d && (d.corner != null || d.croqData)) save(); if (ptrs.size < 2 && d && d.pinch) drag = null; if (!ptrs.size) { drag = null; cv.style.cursor = ""; } if (e.type === "pointerup" && d && d.pan && !d.moved) clickAt(evPt(e)); };
 cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr); cv.addEventListener("pointerleave", () => { if (!S.pin) hideTip(); });
 cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(evPt(e), Math.exp(-e.deltaY * .0015)); }, { passive: false });
 function zoomAt(c, f) { const s = Math.max(.02, Math.min(60, S.view.s * f)), k = s / S.view.s; S.view.tx = c[0] - (c[0] - S.view.tx) * k; S.view.ty = c[1] - (c[1] - S.view.ty) * k; S.view.s = s; draw(); }
@@ -972,11 +996,6 @@ $("recUndo").onclick = async () => {
 // S.al = ajuste manual ainda não salvo: {fid, dx, dy} em metros (leste, norte)
 const alRefId = () => +(S.trial.ajustes || {}).voo_ref || +$("alRef").value || 0;
 const alGeo = () => S.flights.filter(f => f.georref && f.limites && ["pronto", "processado", "erro", "preparando", "calculando"].includes(f.status));
-// arrastar o croqui numa data que não é a de referência = ajuste só desta data (precisa de imagem georreferenciada)
-function alMoverAqui(f) {
-  return !!(f && S.step === "croqui" && !$("alBox").hidden && f.id !== alRefId() && f.georref && f.limites && C().kind === "lonlat"
-    && !["preparando", "calculando"].includes(f.status));
-}
 function noPoly(q, p) {
   let d = false;
   for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
@@ -1008,6 +1027,7 @@ function alTxt(f) {
 }
 function renderAlinhar() {
   if (!S.trial) return;
+  renderCroqData();
   const geo = alGeo(), opts = l => l.map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
   const byDate = [...geo].sort((a, b) => (a.data_voo || "").localeCompare(b.data_voo || "") || a.id - b.id);
   const el = $("alRef"), h = opts(byDate);
@@ -1029,7 +1049,7 @@ function renderAlinhar() {
   $("alUndo").hidden = ehRef || !(+a.dx_m || +a.dy_m) || busy;
   $("alPend").textContent = pend ? `A salvar: ${fmt(Math.abs(S.al.dx), 2)} m para ${S.al.dx >= 0 ? "leste" : "oeste"} e ${fmt(Math.abs(S.al.dy), 2)} m para ${S.al.dy >= 0 ? "norte" : "sul"}. Ao salvar, os índices desta data são recalculados.`
     : busy ? "Esta data está sendo recalculada no servidor. Espere terminar (alguns minutos) para ajustar de novo."
-    : ehRef ? "Esta é a data de referência: aqui os cantos do croqui podem ser arrastados. Abra outra data para conferir." : "Arraste o croqui pelo meio até encaixar nas parcelas desta data, ou use as setas (ou as setas do teclado). Depois clique em Salvar ajuste. Só esta data muda.";
+    : ehRef ? "Esta é a data de referência: aqui os cantos do croqui podem ser arrastados. Abra outra data para conferir." : "Para mover a imagem desta data por baixo do croqui, use as setas (ou as setas do teclado) e clique em Salvar ajuste. Para mexer no croqui só desta data, arraste os cantos ou o meio dele no mapa.";
 }
 function alNudge(ex, ny) {
   const f = curFlight(); if (!f || f.id === alRefId() || !f.limites || ["preparando", "calculando"].includes(f.status)) return;
