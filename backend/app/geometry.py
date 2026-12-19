@@ -75,6 +75,16 @@ def plots_of(trial_croqui: dict, trts: list) -> list[Plot]:
     return out
 
 
+def croqui_do_voo(croqui: dict | None, fid) -> dict:
+    """Croqui usado num voo: o padrão, ou os cantos ajustados só para aquela data (croqui["por_voo"][id do voo]).
+    Data sem ajuste próprio usa o croqui padrão, igual para todas."""
+    cq = dict(croqui or {})
+    pv = (cq.get("por_voo") or {}).get(str(fid))
+    if isinstance(pv, list) and len(pv) == 4 and all(isinstance(p, (list, tuple)) and len(p) == 2 for p in pv):
+        cq["corners"] = [[float(p[0]), float(p[1])] for p in pv]
+    return cq
+
+
 def croqui_ready(croqui: dict) -> bool:
     return bool(croqui and croqui.get("corners") and len(croqui["corners"]) == 4 and croqui.get("rows") and croqui.get("cols"))
 
