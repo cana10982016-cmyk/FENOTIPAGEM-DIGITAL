@@ -197,9 +197,25 @@ def _cor(u: float) -> tuple[int, int, int]:
     return max(r_, 30), min(g_, 200), 50
 
 
+_FONTES_ARIAL = ("/usr/share/fonts/truetype/liberation/LiberationSans-{}.ttf", "/usr/share/fonts/truetype/liberation2/LiberationSans-{}.ttf",
+                 "/usr/share/fonts/truetype/msttcorefonts/Arial{}.ttf")
+
+
+def _fonte(size: float, negrito: bool = False):
+    """Fonte dos rótulos do mapa: a mesma família do texto do laudo (Arial / Liberation Sans), se o servidor tiver."""
+    from PIL import ImageFont
+    for c in _FONTES_ARIAL:
+        nome = c.format(("Bold" if negrito else "Regular") if "Liberation" in c else ("_Bold" if negrito else ""))
+        try:
+            return ImageFont.truetype(nome, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
 def mapa_png(t, f, k: str, vals: dict) -> tuple[str, str] | None:
     """Ortomosaico recortado nas parcelas, cada uma pintada pelo valor do índice, com escala embaixo. (base64 JPEG, faixa)"""
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
 
     from . import relatorio
     cq = t.croqui or {}
@@ -247,10 +263,10 @@ def mapa_png(t, f, k: str, vals: dict) -> tuple[str, str] | None:
         cx, cy = sum(a for a, _ in pts) / 4, sum(b for _, b in pts) / 4
         w = ((pts[1][0] - pts[0][0]) ** 2 + (pts[1][1] - pts[0][1]) ** 2) ** 0.5
         fs = max(12, min(30, w / 4.5))
-        f1 = ImageFont.load_default(size=fs)
+        f1 = _fonte(fs, True)
         dr.text((cx, cy - fs * 0.55), "T" + str(p.trt.get("code")), font=f1, fill="white", anchor="mm", stroke_width=3, stroke_fill="black")
         if isinstance(v, (int, float)):
-            dr.text((cx, cy + fs * 0.55), fmt(v), font=ImageFont.load_default(size=fs * 0.8), fill="white", anchor="mm",
+            dr.text((cx, cy + fs * 0.55), fmt(v), font=_fonte(fs * 0.8), fill="white", anchor="mm",
                     stroke_width=3, stroke_fill="black")
     # escala
     LH = 74
@@ -260,11 +276,11 @@ def mapa_png(t, f, k: str, vals: dict) -> tuple[str, str] | None:
     bx, bw, by = base.width * 0.25, base.width * 0.5, base.height + 20
     for i in range(int(bw)):
         dr.line([(bx + i, by), (bx + i, by + 16)], fill=_cor(i / max(1, bw - 1)))
-    f2 = ImageFont.load_default(size=20)
+    f2 = _fonte(20)
     dr.text((bx - 10, by + 8), fmt(lo), font=f2, fill="#222", anchor="rm")
     dr.text((bx + bw + 10, by + 8), fmt(hi), font=f2, fill="#222", anchor="lm")
     un = INDICES[k].get("unidade", "")
-    dr.text((base.width / 2, by + 38), INDICES[k]["nome"] + (f" ({un})" if un else ""), font=ImageFont.load_default(size=16),
+    dr.text((base.width / 2, by + 38), INDICES[k]["nome"] + (f" ({un})" if un else ""), font=_fonte(16),
             fill="#222", anchor="mm")
     buf = io.BytesIO()
     out.save(buf, "JPEG", quality=88)

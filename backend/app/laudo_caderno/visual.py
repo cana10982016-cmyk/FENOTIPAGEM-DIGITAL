@@ -28,10 +28,11 @@ def _cm(px_cm, dpi=DPI):
 
 
 def _fonte(tam, negrito=False):
-    nomes = (['DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf'] if negrito else
-             ['DejaVuSans.ttf', 'LiberationSans-Regular.ttf'])
-    for base in ['/usr/share/fonts/truetype/liberation', '/usr/share/fonts/truetype/dejavu',
-                 '/usr/share/fonts/truetype/liberation2']:
+    nomes = (['DejaVuSans-Bold.ttf', 'LiberationSans-Bold.ttf', 'Arial Bold.ttf', 'arialbd.ttf'] if negrito else
+             ['DejaVuSans.ttf', 'LiberationSans-Regular.ttf', 'Arial.ttf', 'arial.ttf'])
+    for base in ['/Library/Fonts', '/System/Library/Fonts/Supplemental', 'C:/Windows/Fonts',
+                 '/usr/share/fonts/truetype/liberation', '/usr/share/fonts/truetype/liberation2',
+                 '/usr/share/fonts/truetype/msttcorefonts', '/usr/share/fonts/truetype/dejavu']:
         for n in nomes[::-1]:
             p = os.path.join(base, n)
             if os.path.exists(p):
@@ -271,6 +272,53 @@ def aplicar_fonte(doc, nome='Arial'):
                 for k in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'):
                     if rf.get(qn(k)):
                         rf.set(qn(k), nome)
+    _fonte_partes(doc, nome)
+
+
+def _fixar_rfonts(el, nome):
+    """Troca toda fonte fixa (Times, Arial MT, fonte do tema) por uma só."""
+    for rf in el.iter(qn('w:rFonts')):
+        for k in list(rf.attrib):
+            if k.lower().endswith('theme') or k.endswith('}hint'):
+                del rf.attrib[k]
+        for k in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'):
+            rf.set(qn(k), nome)
+
+
+def _fonte_partes(doc, nome):
+    """Padrão do documento, números automáticos dos títulos, cabeçalhos e rodapés na mesma fonte do texto."""
+    st = doc.styles.element
+    dd = st.find(qn('w:docDefaults'))
+    if dd is not None:
+        rpd = dd.find(qn('w:rPrDefault'))
+        if rpd is None:
+            rpd = OxmlElement('w:rPrDefault'); dd.insert(0, rpd)
+        rpr = rpd.find(qn('w:rPr'))
+        if rpr is None:
+            rpr = OxmlElement('w:rPr'); rpd.append(rpr)
+        if rpr.find(qn('w:rFonts')) is None:
+            rpr.insert(0, OxmlElement('w:rFonts'))
+        _fixar_rfonts(rpr, nome)
+    try:
+        _fixar_rfonts(doc.part.numbering_part.element, nome)
+    except Exception:
+        pass
+    for part in doc.part.package.iter_parts():  # cabeçalhos e rodapés, inclusive os herdados do modelo
+        if 'header' in str(part.partname) or 'footer' in str(part.partname):
+            try:
+                _fixar_rfonts(part.element, nome)
+            except Exception:
+                pass
+
+
+def fonte_graficos():
+    """Gráficos (matplotlib) na mesma família do texto: Arial, ou a Liberation Sans (mesmas medidas) no servidor."""
+    import matplotlib
+    from matplotlib import font_manager
+    tem = {f.name for f in font_manager.fontManager.ttflist}
+    fam = [n for n in ('Arial', 'Liberation Sans', 'Arimo', 'Helvetica') if n in tem] + ['DejaVu Sans']
+    matplotlib.rcParams['font.family'] = 'sans-serif'
+    matplotlib.rcParams['font.sans-serif'] = fam
 
 
 def numeracao_verde(doc, num_id='3', cor='4E7A0B'):

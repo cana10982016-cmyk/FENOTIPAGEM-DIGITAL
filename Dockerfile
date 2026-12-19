@@ -7,6 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm
 # (o botão de PDF avisa e o relatório continua imprimindo pelo navegador)
 RUN apt-get update && (apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-ibm-plex fonts-dejavu-core \
       || apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core || true) && rm -rf /var/lib/apt/lists/*
+# Liberation Sans: mesmas medidas da Arial, para os gráficos e mapas do laudo em Word saírem na mesma fonte do texto
+RUN apt-get update && (apt-get install -y --no-install-recommends fonts-liberation || true) && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 COPY backend /app/backend
