@@ -179,6 +179,7 @@
           <div class="field"><label for="gX">Grade: células na largura</label><input type="number" id="gX" min="1" max="20"></div>
           <div class="field"><label for="gY">Grade: células na altura</label><input type="number" id="gY" min="1" max="20"></div>
         </div>
+        <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="cRet" checked> <span>Parcelas do mesmo tamanho (croqui sempre retangular). Arraste um canto para mudar o tamanho e a bolinha ⟳ para girar.</span></label>
         <h3>Identificação das parcelas</h3>
         <p class="hint">Escreva o nº do tratamento seguido da letra do bloco (ex.: 4A). Também dá para colar direto do Excel.</p>
         <div class="croq-wrap"><table class="croq" id="croqTbl"></table></div>
@@ -468,7 +469,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=56"></script>
+<script src="app.js?v=57"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
