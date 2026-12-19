@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-19-ensaio-pelo-caderno",
+      "data": "2026-12-19",
+      "tipo": "novidade",
+      "titulo": "Novo ensaio pelo Caderno de campo",
+      "texto": "Envie o Caderno (.docx do sistema de ensaios) e o app cria o ensaio com os tratamentos (código = número T, o mesmo do laudo), a testemunha, o croqui com os blocos, a ficha (título, responsável, coordenadas, instalação, aplicações) e o clima. Você confere e ajusta antes de criar; depois é só posicionar o croqui no mapa.",
+      "onde": "Ensaios › Novo ensaio pelo Caderno"
+    },
+    {
       "id": "2026-12-15-laudo-caderno-word",
       "data": "2026-12-15",
       "tipo": "novidade",
