@@ -554,7 +554,7 @@ function fitCorners() {
 }
 $("fitCorners").onclick = fitCorners;
 const CQ = { cRows: "rows", cCols: "cols", cMargin: "margin", gX: "gx", gY: "gy" };
-function fillCroq() { for (const [k, f] of Object.entries(CQ)) $(k).value = C()[f]; $("cRet").checked = C().retangular !== false; renderCroqTbl(); }
+function fillCroq() { for (const [k, f] of Object.entries(CQ)) $(k).value = C()[f]; $("cRet").checked = C().retangular !== false; const pm = C().parcela_m || []; $("pLarg").value = pm[0] || ""; $("pComp").value = pm[1] || ""; renderCroqTbl(); }
 for (const [k, f] of Object.entries(CQ)) $(k).addEventListener("input", e => {
   if (e.target.value === "") return; const v = Math.max(+e.target.min || 0, Math.min(+e.target.max || 99, parseInt(e.target.value) || 0));
   C()[f] = v; if (f === "rows" || f === "cols") renderCroqTbl(); croqStatus(); draw(); save();
@@ -604,7 +604,7 @@ function croqStatus() {
   const f0 = curFlight(), ar = f0 && areasParcelas(f0), fm = (v, d = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
   if (ar && p.plots.length) {
     const dif = ar.max > 0 ? (ar.max - ar.min) / ar.max : 0;
-    el.innerHTML = esc(el.textContent) + `<br>Parcela: ${fm(ar.lw)} × ${fm(ar.lh)} m (${fm(ar.lw * ar.lh, 0)} m²).`
+    el.innerHTML = esc(el.textContent) + `<br>Parcela no croqui: ${fm(ar.cw)} × ${fm(ar.ch)} m (${fm(ar.cw * ar.ch, 0)} m²)` + (C().margin > 0 ? `; área útil sem a bordadura: ${fm(ar.lw)} × ${fm(ar.lh)} m (${fm(ar.lw * ar.lh, 0)} m²).` : ".")
       + (dif > 0.02 ? ` <b>As parcelas estão com tamanhos diferentes (de ${fm(ar.min, 0)} a ${fm(ar.max, 0)} m²)</b> porque o croqui não está retangular. <div class="btns" style="margin-top:6px"><button class="btn" id="cIgualar">Igualar as parcelas</button></div>` : "");
     if (dif > 0.02) el.classList.add("warn");
     if ($("cIgualar")) $("cIgualar").onclick = igualarParcelas;
@@ -689,8 +689,9 @@ function areasParcelas(f) {
   const cs = cornersOf(f); if (!cs || C().kind !== "lonlat") return null;
   const T = metr(f, cs), { rows, cols } = C(), A = [], area = q => Math.abs(q.reduce((s, p, i) => { const n = q[(i + 1) % 4]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) A.push(area(plotQuad(T.pts, r, c)));
-  const q = plotQuad(T.pts, 0, 0), lw = Math.hypot(...vsub(q[1], q[0])), lh = Math.hypot(...vsub(q[3], q[0]));
-  return { min: Math.min(...A), max: Math.max(...A), lw, lh };
+  const q = plotQuad(T.pts, 0, 0), lw = Math.hypot(...vsub(q[1], q[0])), lh = Math.hypot(...vsub(q[3], q[0])), P = T.pts;
+  const cw = (Math.hypot(...vsub(P[1], P[0])) + Math.hypot(...vsub(P[2], P[3]))) / 2 / cols, ch = (Math.hypot(...vsub(P[3], P[0])) + Math.hypot(...vsub(P[2], P[1]))) / 2 / rows;
+  return { min: Math.min(...A), max: Math.max(...A), lw, lh, cw, ch };
 }
 // alça de girar: acima do meio da borda de cima (na tela)
 function alcaGiro(f) {
@@ -704,6 +705,22 @@ function igualarParcelas() {
   C().retangular = true; $("cRet").checked = true; croqStatus(); renderCroqData(); draw(); save();
   toast("Croqui retangular: todas as parcelas com o mesmo tamanho. Recalcule os índices.");
 }
+// tamanho digitado da parcela (largura = ao longo das colunas, comprimento = ao longo das linhas), com o canto 1 parado
+function comTamanho(f, cs, w, l) {
+  const T = metr(f, cs), P = T.pts, { u, v } = eixos(P), W = w * C().cols, L = l * C().rows;
+  return [P[0], vadd(P[0], vmul(u, W)), vadd(P[0], vadd(vmul(u, W), vmul(v, L))), vadd(P[0], vmul(v, L))].map(T.back);
+}
+$("pAplicar").onclick = () => {
+  const f = curFlight(), w = parseFloat(String($("pLarg").value).replace(",", ".")), l = parseFloat(String($("pComp").value).replace(",", "."));
+  if (!(w > 0 && l > 0)) { toast("Digite a largura e o comprimento da parcela em metros"); return; }
+  if (!f || !C().corners) { toast("Marque os 4 cantos do croqui primeiro"); return; }
+  if (C().kind !== "lonlat") { toast("O tamanho em metros precisa de uma imagem georreferenciada"); return; }
+  C().parcela_m = [w, l]; C().retangular = true; $("cRet").checked = true;
+  C().corners = comTamanho(f, C().corners, w, l);
+  for (const k of Object.keys(C().por_voo || {})) C().por_voo[k] = comTamanho(f, C().por_voo[k], w, l);
+  croqStatus(); renderCroqData(); draw(); save();
+  toast(`Parcelas com ${$("pLarg").value} × ${$("pComp").value} m. O canto 1 ficou parado; arraste o croqui ou gire se precisar. Depois recalcule os índices.`);
+};
 $("cRet").onchange = () => { if ($("cRet").checked) igualarParcelas(); else { C().retangular = false; save(); croqStatus(); draw(); } };
 
 /* ---------------------------------------------------------------- processar */
@@ -833,8 +850,8 @@ cv.addEventListener("pointerdown", e => {
     if (i >= 0) { drag = { corner: i, base: cornersOf(f).map(q => [q[0], q[1]]) }; return; }
     const al = alcaGiro(f);
     if (al && Math.hypot(al.h[0] - p[0], al.h[1] - p[1]) < 14) { drag = { giro: true, c: al.c, a0: Math.atan2(p[1] - al.c[1], p[0] - al.c[0]), base: cornersOf(f).map(q => [q[0], q[1]]) }; cornersEditaveis(f); return; }
-    // data que não é a de referência: arrastar o croqui pelo meio move o croqui só desta data
-    if (croqDaData(f) && noPoly(cp.map(scr), p)) { const cs = cornersEditaveis(f); drag = { croqData: true, w0: toWorld(f, unscr(p)), base: cs.map(q => [q[0], q[1]]) }; cv.style.cursor = "move"; renderCroqData(); return; }
+    // arrastar o croqui pelo meio move o croqui (na referência, o padrão; nas outras datas, só o desta data)
+    if (noPoly(cp.map(scr), p)) { const cs = cornersEditaveis(f); drag = { croqData: true, w0: toWorld(f, unscr(p)), base: cs.map(q => [q[0], q[1]]) }; cv.style.cursor = "move"; renderCroqData(); return; }
   }
   drag = { pan: true, x: p[0], y: p[1], tx: S.view.tx, ty: S.view.ty }; cv.style.cursor = "grabbing";
 });
@@ -855,7 +872,7 @@ cv.addEventListener("pointermove", e => {
   }
   if (drag && drag.croqData) {
     const w = toWorld(f, unscr(p)), dx = w[0] - drag.w0[0], dy = w[1] - drag.w0[1];
-    C().por_voo[f.id] = drag.base.map(q => [q[0] + dx, q[1] + dy]); draw(); hideTip(); return;
+    const cs = cornersEditaveis(f); drag.base.forEach((q, k) => { cs[k] = [q[0] + dx, q[1] + dy]; }); draw(); hideTip(); return;
   }
   if (drag && drag.pan) { if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return; drag.moved = true; S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
   hover(p);

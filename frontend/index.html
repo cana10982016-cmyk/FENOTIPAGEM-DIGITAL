@@ -179,6 +179,12 @@
           <div class="field"><label for="gX">Grade: células na largura</label><input type="number" id="gX" min="1" max="20"></div>
           <div class="field"><label for="gY">Grade: células na altura</label><input type="number" id="gY" min="1" max="20"></div>
         </div>
+        <div class="row2">
+          <div class="field"><label for="pLarg">Largura da parcela (m)</label><input type="text" inputmode="decimal" id="pLarg" placeholder="ex.: 7,5"></div>
+          <div class="field"><label for="pComp">Comprimento da parcela (m)</label><input type="text" inputmode="decimal" id="pComp" placeholder="ex.: 10"></div>
+        </div>
+        <p class="hint" style="margin-top:-4px">Largura no sentido das colunas (de 1 para 2), comprimento no sentido das linhas (de 1 para 4). Parcela inteira, com bordadura.</p>
+        <div class="btns"><button class="btn" id="pAplicar">Aplicar tamanho</button></div>
         <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 4px"><input type="checkbox" id="cRet" checked> <span>Parcelas do mesmo tamanho (croqui sempre retangular). Arraste um canto para mudar o tamanho e a bolinha ⟳ para girar.</span></label>
         <h3>Identificação das parcelas</h3>
         <p class="hint">Escreva o nº do tratamento seguido da letra do bloco (ex.: 4A). Também dá para colar direto do Excel.</p>
@@ -469,7 +475,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=57"></script>
+<script src="app.js?v=58"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
