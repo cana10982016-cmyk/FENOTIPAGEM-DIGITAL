@@ -975,7 +975,7 @@ const alGeo = () => S.flights.filter(f => f.georref && f.limites && ["pronto", "
 // arrastar o croqui numa data que não é a de referência = ajuste só desta data (precisa de imagem georreferenciada)
 function alMoverAqui(f) {
   return !!(f && S.step === "croqui" && !$("alBox").hidden && f.id !== alRefId() && f.georref && f.limites && C().kind === "lonlat"
-    && !S.flights.some(x => x.status === "preparando"));
+    && !["preparando", "calculando"].includes(f.status));
 }
 function noPoly(q, p) {
   let d = false;
@@ -1015,23 +1015,24 @@ function renderAlinhar() {
   const ref = +(S.trial.ajustes || {}).voo_ref;
   el.value = byDate.some(f => f.id === ref) ? ref : (byDate[0] || {}).id || "";
   $("alBtn").disabled = geo.length < 2;
-  const busy = S.flights.some(f => f.status === "preparando");
   const box = $("alBox"); box.hidden = geo.length < 2;
   const cs = $("alCurSel"), hc = opts(byDate.filter(f => S.bmp[f.id]));
   if (cs.dataset.h !== hc) { cs.innerHTML = hc; cs.dataset.h = hc; }
   if (S.cur) cs.value = S.cur;
   const f = curFlight(); if (!f) return;
   const ehRef = f.id === alRefId(), a = f.alinhamento || {};
+  const busy = f.status === "preparando" || f.status === "calculando";  // só a data aberta: as outras podem estar calculando
   $("alInfo").textContent = alTxt(f); $("alInfo").classList.toggle("warn", !!a.aviso);
   box.querySelectorAll("[data-al]").forEach(b => b.disabled = ehRef || busy || !f.limites);
   const pend = S.al && S.al.fid === f.id && (S.al.dx || S.al.dy);
   $("alSave").disabled = !pend || busy; $("alCancel").hidden = !pend;
   $("alUndo").hidden = ehRef || !(+a.dx_m || +a.dy_m) || busy;
   $("alPend").textContent = pend ? `A salvar: ${fmt(Math.abs(S.al.dx), 2)} m para ${S.al.dx >= 0 ? "leste" : "oeste"} e ${fmt(Math.abs(S.al.dy), 2)} m para ${S.al.dy >= 0 ? "norte" : "sul"}. Ao salvar, os índices desta data são recalculados.`
+    : busy ? "Esta data está sendo recalculada no servidor. Espere terminar (alguns minutos) para ajustar de novo."
     : ehRef ? "Esta é a data de referência: aqui os cantos do croqui podem ser arrastados. Abra outra data para conferir." : "Arraste o croqui pelo meio até encaixar nas parcelas desta data, ou use as setas (ou as setas do teclado). Depois clique em Salvar ajuste. Só esta data muda.";
 }
 function alNudge(ex, ny) {
-  const f = curFlight(); if (!f || f.id === alRefId() || !f.limites || S.flights.some(x => x.status === "preparando")) return;
+  const f = curFlight(); if (!f || f.id === alRefId() || !f.limites || ["preparando", "calculando"].includes(f.status)) return;
   const p = +$("alPasso").value || 0.1;
   if (!S.al || S.al.fid !== f.id) S.al = { fid: f.id, dx: 0, dy: 0 };
   S.al.dx = Math.round((S.al.dx + ex * p) * 1000) / 1000; S.al.dy = Math.round((S.al.dy + ny * p) * 1000) / 1000;
