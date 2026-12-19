@@ -283,6 +283,8 @@
       <h2>Avaliações de campo</h2>
       <p class="hint" style="color:var(--muted)">Produção, qualidade e doenças avaliadas no campo, por parcela (TCH, ATR, Pol, Fibra, severidade de estria vermelha ou ferrugem…). O TAH sai calculado (TCH × ATR / 1000). A análise e as letras aparecem em Resultados, junto com os voos.</p>
       <div class="ctrls" id="avTabs"></div>
+      <input type="file" id="avSisFile" accept=".xls,.htm,.html,application/vnd.ms-excel,text/html" hidden>
+      <div id="avSis" class="card" hidden></div>
       <div id="avBody"></div>
     </section>
 
@@ -464,7 +466,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=50"></script>
+<script src="app.js?v=51"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

@@ -1803,6 +1803,25 @@ def _ler_upload(f: UploadFile, maximo: int, nome: str) -> bytes:
     return dados
 
 
+@app.post("/api/ensaios/{tid}/campo/sistema")
+def campo_sistema_ler(tid: int, planilha: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Lê a planilha .xls do sistema de ensaios (valores por parcela) e devolve as avaliações de campo para conferir e importar."""
+    from . import campo_sistema
+    t = get_trial(s, tid)
+    dados = _ler_upload(planilha, _CADERNO_MAX, "Planilha")
+    plots = plots_of(t.croqui or {}, t.tratamentos or [])
+    if not plots:
+        raise HTTPException(422, "Monte o croqui do ensaio antes (parcelas como 1A, 2B...), para eu saber em que parcela vai cada valor.")
+    try:
+        out = campo_sistema.para_avaliacoes(campo_sistema.ler(dados), plots)
+    except campo_sistema.PlanilhaErro as ex:
+        raise HTTPException(422, str(ex))
+    if not out["avaliacoes"]:
+        raise HTTPException(422, "Nenhuma parcela da planilha bateu com o croqui (tratamento + bloco, ex.: T3R2 = 3B). "
+                                 "Confira se os códigos dos tratamentos do ensaio são os números T do sistema.")
+    return out
+
+
 @app.post("/api/ensaios/caderno/ler")
 def ensaio_caderno_ler(caderno: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Lê o Caderno de campo e monta um ensaio novo (tratamentos com os números T, croqui, ficha e clima) para conferir antes de criar."""

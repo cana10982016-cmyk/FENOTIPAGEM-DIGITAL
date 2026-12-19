@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-19-campo-sistema",
+      "data": "2026-12-19",
+      "tipo": "novidade",
+      "titulo": "Avaliações de campo direto da planilha do sistema de ensaios",
+      "texto": "Em Campo, use Importar do sistema (.xls) e envie a planilha exportada do sistema de ensaios. Cada data vira uma avaliação com a média de cada parcela (perfilhos, altura, diâmetro, TCH, ATR, Brix, Pol, severidade...). Repetição 1 vai para o bloco A, 2 para o B e assim por diante. Confira a lista antes de importar.",
+      "onde": "Campo › Importar do sistema (.xls)"
+    },
+    {
       "id": "2026-12-19-ensaio-pelo-caderno",
       "data": "2026-12-19",
       "tipo": "novidade",
