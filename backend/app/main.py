@@ -1361,7 +1361,7 @@ def trial_stats(tid: int, voo: int | None = None, indice: str = "CC", alpha: flo
         a = next((x for x in (t.campo or []) if str(x.get("id")) == aval), None)
         if not a:
             raise HTTPException(404, "Avaliação de campo não encontrada.")
-        return stats.analyze(plots_of(t.croqui, t.tratamentos or []), campo.valores(a), t.tratamentos or [], indice, alpha, teste)
+        return stats.analyze(plots_of(t.croqui, t.tratamentos or []), campo.valores(a, t.ficha), t.tratamentos or [], indice, alpha, teste)
     if voo is None:
         raise HTTPException(400, "Informe o voo ou a avaliação.")
     f = get_flight(s, voo)
@@ -1466,7 +1466,7 @@ def _source_values(s: Session, t: Trial, src: str) -> tuple[str, dict]:
         a = next((x for x in (t.campo or []) if str(x.get("id")) == src[1:]), None)
         if not a:
             raise HTTPException(404, "Avaliação de campo não encontrada.")
-        return a.get("rotulo") or "Avaliação", campo.valores(a)
+        return a.get("rotulo") or "Avaliação", campo.valores(a, t.ficha)
     try:
         f = get_flight(s, int(src.lstrip("v")))
     except ValueError:
@@ -2007,7 +2007,7 @@ def export_xlsx(tid: int, alpha: float = 0.1, teste: str = "tukey", _: User = De
         for c in ws4[1]:
             c.font, c.fill = bold, fill
         for a in avs:
-            vals = campo_mod.valores(a)
+            vals = campo_mod.valores(a, t.ficha)
             for p in plots:
                 r = vals.get(p.id) or {}
                 if not r:
@@ -2015,7 +2015,7 @@ def export_xlsx(tid: int, alpha: float = 0.1, teste: str = "tukey", _: User = De
                 trt = p.trt or {}
                 ws4.append([a.get("rotulo"), a.get("data"), p.id, trt.get("code"), trt.get("sigla"), p.bloco, *[r.get(v) for v in allv]])
         for a in avs:
-            vals = campo_mod.valores(a)
+            vals = campo_mod.valores(a, t.ficha)
             for k in campo_mod.variaveis(a):
                 an = stats.analyze(plots, vals, t.tratamentos or [], k, alpha, teste)
                 for g in an["grupos"]:

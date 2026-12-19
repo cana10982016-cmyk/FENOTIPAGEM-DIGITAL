@@ -1188,22 +1188,31 @@ $("idxSel").onchange = () => { setDesc(); hideTip(); draw(); };
 
 /* ---------------------------------------------------------------- avaliações de campo */
 const CV = {
-  TCH: ["Toneladas de cana por hectare", "t/ha", 1], ATR: ["Açúcar total recuperável", "kg/t", 1], TAH: ["Toneladas de açúcar por hectare", "t/ha", 2],
+  TCH: ["Toneladas de cana por hectare", "t/ha", 1], ATR: ["Açúcar total recuperável", "kg/t", 1], TAH: ["Toneladas de açúcar por hectare", "t/ha", 2], TCH_EST: ["TCH estimado (biometria)", "t/ha", 1],
   POL: ["Pol da cana", "%", 2], BRIX: ["Brix", "%", 2], FIBRA: ["Fibra", "%", 2], AR: ["Açúcares redutores", "%", 2], PUREZA: ["Pureza", "%", 1],
   BAGACO: ["Bagaço", "t/ha", 1], PALHA: ["Palha", "t/ha", 1], ENERGIA: ["Energia (cogeração)", "MWh/ha", 1],
-  COMPR: ["Comprimento do colmo", "cm", 1], DIAM: ["Diâmetro do colmo", "cm", 2], PERF: ["Número de perfilhos", "nº", 1], ALT_CAMPO: ["Altura medida no campo", "cm", 1],
+  COMPR: ["Comprimento do colmo", "cm", 1], DIAM: ["Diâmetro do colmo", "cm", 2], PERF: ["Número de perfilhos", "nº", 1], COLMOS: ["Colmos por metro", "colmos/m", 1], ALT_CAMPO: ["Altura medida no campo", "cm", 1],
   SEV: ["Severidade de doença", "%", 1], NOTA: ["Nota de severidade", "nota", 1], INC: ["Incidência de doença", "%", 1],
 };
 // doenças: menor é melhor; a doença avaliada e a escala ficam guardadas na avaliação
 const DOENCA = ["SEV", "NOTA", "INC"], DOENCAS = ["Estria vermelha", "Ferrugem marrom", "Ferrugem alaranjada", "Mancha parda", "Mancha anelar", "Carvão", "Escaldadura", "Podridão vermelha"];
 const ESCALAS = { SEV: "% de área foliar com lesão (0 a 100)", NOTA: "nota 1 a 9 (1 = sem sintoma, 9 = máxima)", INC: "% de plantas ou folhas com sintoma" };
-const CVN = { SEV: "Severidade", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
+const CVN = { SEV: "Severidade", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", COLMOS: "Colmos/m", TCH_EST: "TCH estimado", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
 const cvName = k => CVN[k] || k;
 // os índices de campo entram no mesmo catálogo usado pelos gráficos e tabelas
-for (const [k, [l, u, d]] of Object.entries(CV)) IDX[k] = { l: ["TCH", "ATR", "TAH", "AR"].includes(k) ? `${l} (${k})` : l, u, d, campo: true, inv: DOENCA.includes(k), desc: k === "TAH" ? "TCH × ATR / 1000." : DOENCA.includes(k) ? "Avaliado no campo. Quanto menor, melhor." : "Medido no campo." };
-const avVars = a => { const v = [...(a.vars || [])]; if (v.includes("TCH") && v.includes("ATR") && !v.includes("TAH")) v.push("TAH"); return v; };
+for (const [k, [l, u, d]] of Object.entries(CV)) IDX[k] = { l: ["TCH", "ATR", "TAH", "AR"].includes(k) ? `${l} (${k})` : l, u, d, campo: true, inv: DOENCA.includes(k), desc: k === "TAH" ? "TCH × ATR / 1000." : k === "TCH_EST" ? "Diâmetro² × colmos/m × altura × 0,007854 / espaçamento (Landell & Silva, 1995)." : DOENCA.includes(k) ? "Avaliado no campo. Quanto menor, melhor." : "Medido no campo." };
+const avVars = a => { const v = [...(a.vars || [])]; if (v.includes("TCH") && v.includes("ATR") && !v.includes("TAH")) v.push("TAH");
+  if (["COLMOS", "ALT_CAMPO", "DIAM"].every(k => v.includes(k)) && !v.includes("TCH_EST")) v.push("TCH_EST"); return v; };
+// calculadas: TAH = TCH × ATR / 1000; TCH estimado pela biometria (Landell & Silva, 1995) = D² × colmos/m × H × 0,007854 / espaçamento (D e H em cm)
+const CALC = ["TAH", "TCH_EST"];
+function espacamento() { const n = String((S.trial.ficha || {}).espacamento || "").replace(/,/g, ".").match(/\d+(?:\.\d+)?/g) || []; const v = n.map(Number).filter(x => x >= .3 && x <= 3); return v.length ? v.reduce((a, b) => a + b) / v.length : 1.5; }
 const num = v => { if (v == null || String(v).trim() === "") return null; const x = +String(v).replace(",", "."); return isFinite(x) ? x : null; };
-function avVal(a, pid, k) { const r = (a.valores || {})[pid] || {}; if (k === "TAH" && num(r.TAH) == null) { const t = num(r.TCH), at = num(r.ATR); return t != null && at != null ? t * at / 1000 : null; } return num(r[k]); }
+function avVal(a, pid, k) {
+  const r = (a.valores || {})[pid] || {};
+  if (k === "TAH" && num(r.TAH) == null) { const t = num(r.TCH), at = num(r.ATR); return t != null && at != null ? t * at / 1000 : null; }
+  if (k === "TCH_EST" && num(r.TCH_EST) == null) { const c = num(r.COLMOS), h = num(r.ALT_CAMPO), d = num(r.DIAM); return c != null && h != null && d != null ? d * d * c * h * 0.007854 / espacamento() : null; }
+  return num(r[k]);
+}
 let curAv = null;
 function renderCampo() {
   const T = S.trial; T.campo = T.campo || [];
@@ -1221,22 +1230,22 @@ function renderCampo() {
       <div class="field"><label for="avRot">Nome da avaliação</label><input type="text" id="avRot" value="${esc(a.rotulo || "")}"></div>
       <div class="field"><label for="avData">Data</label><input type="date" id="avData" value="${esc(a.data || "")}"></div>
       <div class="btns" style="margin:0"><button class="btn" id="avPaste">Colar do Excel</button><button class="btn" id="avDel" style="color:var(--neg)">Excluir avaliação</button></div></div>
-    <div class="field"><label>Variáveis medidas</label><div class="chips">${Object.keys(CV).filter(k => k !== "TAH").map(k => `<label class="chk chip"><input type="checkbox" data-v="${k}" ${a.vars.includes(k) ? "checked" : ""}> ${cvName(k)}</label>`).join("")}</div></div>
+    <div class="field"><label>Variáveis medidas</label><div class="chips">${Object.keys(CV).filter(k => !CALC.includes(k)).map(k => `<label class="chk chip"><input type="checkbox" data-v="${k}" ${a.vars.includes(k) ? "checked" : ""}> ${cvName(k)}</label>`).join("")}</div></div>
     ${a.vars.some(k => DOENCA.includes(k)) ? `<div class="row3" style="align-items:end"><div class="field"><label for="avDoenca">Doença avaliada</label><input type="text" id="avDoenca" list="avDoencaL" placeholder="Ex.: Estria vermelha" value="${esc(a.doenca || "")}"><datalist id="avDoencaL">${DOENCAS.map(d => `<option value="${d}">`).join("")}</datalist></div>
       <div class="field" style="grid-column:span 2"><label for="avEscala">Escala usada</label><input type="text" id="avEscala" placeholder="${esc(a.vars.filter(k => DOENCA.includes(k)).map(k => ESCALAS[k]).join("; "))}" value="${esc(a.escala || "")}"></div></div>
       <p class="hint" style="font-size:12px;margin-top:0">Para calibrar o drone, avalie parcelas inteiras (a mesma área que o drone vê) e inclua das sadias às mais doentes. Use sempre a mesma escala e o mesmo avaliador. A análise em Resultados trata severidade, nota e incidência como “quanto menor, melhor”.</p>` : ""}
     <div id="avPasteBox" hidden><p class="hint">Cole a planilha com a 1ª linha de títulos: a coluna da parcela (ex.: 1A ou como está no croqui) e as colunas das variáveis (TCH, ATR, Pol…).</p><textarea id="avPasteTxt" placeholder="Parcela&#9;TCH&#9;ATR&#10;1A&#9;98,5&#9;132,1"></textarea><div class="btns"><button class="btn primary" id="avPasteOk">Aplicar</button></div><div class="status" id="avPasteMsg" hidden></div></div>
   </div>
   <div class="tw"><table class="res ed-grid"><thead><tr><th>Parcela</th><th>Tratamento</th><th>Bloco</th>${vs.map(k => `<th>${cvName(k)}${CV[k] ? ` (${CV[k][1]})` : ""}</th>`).join("")}</tr></thead><tbody>
-  ${pp.map(p => `<tr><td class="pid"><b>${esc(p.id)}</b><span>${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : ""}${p.bloco ? " · bloco " + esc(p.bloco) : ""}</span></td><td class="trt" style="text-align:left">${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : "–"}</td><td class="blo">${esc(p.bloco || "")}</td>${vs.map(k => k === "TAH" && !a.vars.includes("TAH") ? `<td class="calc" data-l="${esc(cvName(k))}${CV[k] ? ` (${esc(CV[k][1])})` : ""}" data-tah="${esc(p.id)}">${fmt(avVal(a, p.id, "TAH"), 2) ?? "–"}</td>` : `<td data-l="${esc(cvName(k))}${CV[k] ? ` (${esc(CV[k][1])})` : ""}"><input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${esc(p.id)}" data-k="${k}" value="${esc((a.valores[p.id] || {})[k] ?? "")}"></td>`).join("")}</tr>`).join("")}
-  </tbody></table></div><p class="hint" style="font-size:12px">Use vírgula ou ponto. Tudo é salvo automaticamente.</p>`;
+  ${pp.map(p => `<tr><td class="pid"><b>${esc(p.id)}</b><span>${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : ""}${p.bloco ? " · bloco " + esc(p.bloco) : ""}</span></td><td class="trt" style="text-align:left">${p.trt ? esc((p.trt.sigla || p.trt.code) + " · " + (p.trt.nome || "")) : "–"}</td><td class="blo">${esc(p.bloco || "")}</td>${vs.map(k => CALC.includes(k) && !a.vars.includes(k) ? `<td class="calc" data-l="${esc(cvName(k))}${CV[k] ? ` (${esc(CV[k][1])})` : ""}" data-calc="${esc(p.id)}" data-ck="${k}">${fmt(avVal(a, p.id, k), CV[k][2]) ?? "–"}</td>` : `<td data-l="${esc(cvName(k))}${CV[k] ? ` (${esc(CV[k][1])})` : ""}"><input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-p="${esc(p.id)}" data-k="${k}" value="${esc((a.valores[p.id] || {})[k] ?? "")}"></td>`).join("")}</tr>`).join("")}
+  </tbody></table></div><p class="hint" style="font-size:12px">Use vírgula ou ponto. Tudo é salvo automaticamente.${vs.includes("TCH_EST") ? ` TCH estimado = diâmetro² × colmos/m × altura × 0,007854 / espaçamento (Landell &amp; Silva, 1995), com diâmetro e altura em cm e espaçamento de ${fmt(espacamento(), 2)} m${(S.trial.ficha || {}).espacamento ? " (da ficha do ensaio)" : " (padrão; ajuste em Ensaio › Ficha)"}. Meça a altura até a última folha com colarinho visível (TVD).` : ""}</p>`;
   $("avRot").oninput = e => { a.rotulo = e.target.value; save(); $("avTabs").querySelector(`[data-av="${a.id}"]`).textContent = a.rotulo || "Avaliação"; };
   $("avData").onchange = e => { a.data = e.target.value; save(); };
   if ($("avDoenca")) { $("avDoenca").oninput = e => { a.doenca = e.target.value; save(); }; $("avEscala").oninput = e => { a.escala = e.target.value; save(); }; }
-  body.querySelectorAll("[data-v]").forEach(c => c.onchange = () => { a.vars = Object.keys(CV).filter(k => k !== "TAH" && body.querySelector(`[data-v="${k}"]`).checked); save(); renderCampo(); });
+  body.querySelectorAll("[data-v]").forEach(c => c.onchange = () => { a.vars = Object.keys(CV).filter(k => !CALC.includes(k) && body.querySelector(`[data-v="${k}"]`).checked); save(); renderCampo(); });
   body.querySelectorAll("input[data-p]").forEach(inp => {
     inp.oninput = () => { const r = a.valores[inp.dataset.p] = a.valores[inp.dataset.p] || {}; r[inp.dataset.k] = inp.value.trim(); save(); markDone();
-      const td = body.querySelector(`[data-tah="${CSS.escape(inp.dataset.p)}"]`); if (td) td.textContent = avVal(a, inp.dataset.p, "TAH") == null ? "–" : fmt(avVal(a, inp.dataset.p, "TAH"), 2); };
+      body.querySelectorAll(`[data-calc="${CSS.escape(inp.dataset.p)}"]`).forEach(td => { const v = avVal(a, inp.dataset.p, td.dataset.ck); td.textContent = v == null ? "–" : fmt(v, CV[td.dataset.ck][2]); }); };
     inp.onkeydown = e => { if (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const all = [...body.querySelectorAll(`input[data-k="${inp.dataset.k}"]`)], i = all.indexOf(inp) + (e.key === "ArrowUp" ? -1 : 1); if (all[i]) all[i].focus(); } };
   });
   $("avPaste").onclick = () => { $("avPasteBox").hidden = !$("avPasteBox").hidden; };
@@ -1553,8 +1562,9 @@ async function renderMV(fid, cmp, KS, alpha) {
 }
 ["rIdx", "rDate", "rAlpha", "rTest"].forEach(i => $(i).onchange = renderResults);
 /* correlação entre os índices do drone e as avaliações de campo (Pearson) */
-const CORR = { fx: null, fy: null, vx: "CC", vy: "TCH", nivel: "parcela", metodo: "pearson", modelo: "auto" };
+const CORR = { fx: null, fy: null, vx: "CC", vy: "TCH", nivel: "parcela", metodo: "pearson", modelo: "auto", escolhido: false, todos: false };
 const MODELOS = [["auto", "Automático (menor AIC)"], ["linear", "Linear"], ["quadratico", "Quadrático"], ["exponencial", "Exponencial"], ["logaritmico", "Logarítmico"], ["potencia", "Potência"]];
+const forca = r => { const a = Math.abs(r); return a >= .7 ? "forte" : a >= .5 ? "moderada" : a >= .3 ? "fraca" : "muito fraca"; };
 async function renderCorr(done, avs) {
   const box = $("corrBox"); if (!box) return;
   if (!done.some(f => "v" + f.id === CORR.fx)) CORR.fx = "v" + done[done.length - 1].id;
@@ -1562,29 +1572,56 @@ async function renderCorr(done, avs) {
   const av = avs.find(a => "c" + a.id === CORR.fy), yv = avVars(av); if (!yv.includes(CORR.vy)) CORR.vy = yv.includes("TCH") ? "TCH" : yv[0];
   const xv = idxAvail(); if (!xv.includes(CORR.vx)) CORR.vx = "CC";
   const opt = (arr, v) => arr.map(([val, lab]) => `<option value="${esc(val)}" ${val === v ? "selected" : ""}>${esc(lab)}</option>`).join("");
-  box.innerHTML = `<p class="hint" style="margin-top:0">Mostra se o que o drone mede acompanha o que foi medido no campo. Por parcela usa todas as repetições; por tratamento usa as médias.</p>
+  const nome = k => IDX[k] ? IDX[k].l : k;
+  box.innerHTML = `<p class="hint" style="margin-top:0">Mostra quais índices do drone acompanham o que foi medido no campo. Escolha o voo e a avaliação de campo da mesma época.</p>
     <div class="ctrls">
       <div class="field"><label for="cfx">Voo</label><select id="cfx">${opt(done.map(f => ["v" + f.id, f.rotulo]), CORR.fx)}</select></div>
-      <div class="field"><label for="cvx">Índice do drone</label><select id="cvx">${opt(xv.map(k => [k, IDX[k].l]), CORR.vx)}</select></div>
       <div class="field"><label for="cfy">Avaliação de campo</label><select id="cfy">${opt(avs.map(a => ["c" + a.id, a.rotulo || "Avaliação"]), CORR.fy)}</select></div>
-      <div class="field"><label for="cvy">Variável de campo</label><select id="cvy">${opt(yv.map(k => [k, IDX[k].l]), CORR.vy)}</select></div>
-      <div class="field"><label for="cniv">Nível</label><select id="cniv">${opt([["parcela", "Por parcela"], ["tratamento", "Por média de tratamento"]], CORR.nivel)}</select></div>
-      <div class="field"><label for="cmet">Coeficiente</label><select id="cmet">${opt([["pearson", "Pearson (r, linear)"], ["spearman", "Spearman (ρ, por postos)"]], CORR.metodo)}</select></div>
-      <div class="field"><label for="cmod">Modelo de regressão</label><select id="cmod">${opt(MODELOS, CORR.modelo)}</select></div>
     </div><div id="corrOut"><p class="hint">Calculando…</p></div>`;
-  [["cfx", "fx"], ["cvx", "vx"], ["cfy", "fy"], ["cvy", "vy"], ["cniv", "nivel"], ["cmet", "metodo"], ["cmod", "modelo"]].forEach(([id, k]) => $(id).onchange = e => { CORR[k] = e.target.value; renderCorr(done, avs); });
+  [["cfx", "fx"], ["cfy", "fy"]].forEach(([id, k]) => $(id).onchange = e => { CORR[k] = e.target.value; CORR.escolhido = false; renderCorr(done, avs); });
   try {
     const q = (extra) => API.get(`/api/ensaios/${S.trial.id}/correlacao?fx=${CORR.fx}&fy=${encodeURIComponent(CORR.fy)}&nivel=${CORR.nivel}&metodo=${CORR.metodo}&modelo=${CORR.modelo}${extra}`);
-    const [D, M] = await Promise.all([q(`&vx=${CORR.vx}&vy=${CORR.vy}`), q(xv.map(k => "&vx=" + k).join("") + yv.map(k => "&vy=" + k).join(""))]);
-    const d = D.detalhe || {}, aj = d.ajuste, rs = CORR.metodo === "spearman" ? "ρ" : "r", star = P => P == null ? "" : P < .001 ? "***" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
-    let h = d.r == null ? `<p class="hint">Dados insuficientes (n = ${d.n || 0}) ou sem variação.</p>` :
-      `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0"><span class="pill ${d.P < .05 ? "sig" : ""}">${rs} = ${fmt(d.r, 3)} ${star(d.P)}</span><span style="color:var(--muted);font-size:12.5px">P = ${pFmt(d.P)} · n = ${d.n}${aj ? ` · modelo ${esc(aj.nome.toLowerCase())}: R² = ${fmt(aj.R2, 3)}, R²aj = ${fmt(aj.R2a, 3)}` : ""}</span></div>` + scatter(d, CORR.vx, CORR.vy) + modTable(d);
-    const ys = M.vy, xs = M.vx.filter(x => M.matriz.some(m => m.x === x && m.r != null)), cell = (x, y) => M.matriz.find(m => m.x === x && m.y === y) || {};
+    const M = await q(xv.map(k => "&vx=" + k).join("") + yv.map(k => "&vy=" + k).join(""));
+    const ok = M.matriz.filter(m => m.r != null), rs = CORR.metodo === "spearman" ? "ρ" : "r", star = P => P == null ? "" : P < .001 ? "***" : P < .01 ? "**" : P < .05 ? "*" : P < .1 ? "°" : "";
+    // as relações que valem a pena: significativas a 5%, da mais forte para a mais fraca
+    const top = ok.filter(m => m.P < .05 && Math.abs(m.r) >= .3).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+    if (!CORR.escolhido) {
+      const melhor = top.find(m => m.y === CORR.vy) || top[0];
+      if (melhor) { CORR.vx = melhor.x; CORR.vy = melhor.y; }
+    }
+    const D = await q(`&vx=${CORR.vx}&vy=${CORR.vy}`);
+    if (!$("corrOut")) return;
+    const d = D.detalhe || {}, aj = d.ajuste;
+    let h = `<h4 style="margin:12px 0 6px">O que o drone acompanhou</h4>`;
+    h += top.length ? `<div class="tw"><table class="res corr-top"><thead><tr><th style="text-align:left">Índice do drone</th><th style="text-align:left">Medida de campo</th><th>${rs}</th><th style="text-align:left">Relação</th><th>P</th></tr></thead><tbody>` +
+        top.slice(0, 8).map(m => `<tr data-x="${esc(m.x)}" data-y="${esc(m.y)}" tabindex="0" class="${m.x === CORR.vx && m.y === CORR.vy ? "sel" : ""}"><td style="text-align:left">${esc(nome(m.x))}</td><td style="text-align:left">${esc(nome(m.y))}</td><td>${fmt(m.r, 2)}</td><td style="text-align:left">${forca(m.r)}, ${m.r > 0 ? "quando um sobe o outro sobe" : "quando um sobe o outro cai"}</td><td>${pFmt(m.P)}</td></tr>`).join("") +
+        `</tbody></table></div><p class="hint" style="font-size:12px">Só as relações significativas (P &lt; 0,05)${top.length > 8 ? `, as 8 mais fortes de ${top.length}` : ""}. Clique numa linha para ver o gráfico.</p>`
+      : `<p class="hint">Nenhum índice deste voo acompanhou as medidas desta avaliação (nenhuma relação com P &lt; 0,05). Tente um voo mais perto da data da avaliação.</p>`;
+    h += `<h4 style="margin:16px 0 6px">Gráfico</h4><div class="ctrls">
+      <div class="field"><label for="cvx">Índice do drone</label><select id="cvx">${opt(xv.map(k => [k, nome(k)]), CORR.vx)}</select></div>
+      <div class="field"><label for="cvy">Medida de campo</label><select id="cvy">${opt(yv.map(k => [k, nome(k)]), CORR.vy)}</select></div></div>`;
+    h += d.r == null ? `<p class="hint">Dados insuficientes (n = ${d.n || 0}) ou sem variação.</p>` :
+      `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0"><span class="pill ${d.P < .05 ? "sig" : ""}">${rs} = ${fmt(d.r, 2)} ${star(d.P)} · ${forca(d.r)}</span><span style="color:var(--muted);font-size:12.5px">P = ${pFmt(d.P)} · n = ${d.n}${aj ? ` · modelo ${esc(aj.nome.toLowerCase())}: R² = ${fmt(aj.R2, 3)}` : ""}</span></div>` + scatter(d, CORR.vx, CORR.vy);
+    // detalhes para quem quer: opções da análise, comparação de modelos e a matriz completa
+    const ys = M.vy, sig = x => ys.some(y => { const c = M.matriz.find(m => m.x === x && m.y === y); return c && c.P != null && c.P < .1; });
+    const xsAll = M.vx.filter(x => M.matriz.some(m => m.x === x && m.r != null)), xs = CORR.todos ? xsAll : xsAll.filter(sig), cell = (x, y) => M.matriz.find(m => m.x === x && m.y === y) || {};
     const bg = r => r == null ? "" : `background:${r > 0 ? `rgba(29,138,58,${Math.abs(r) * .45})` : `rgba(215,48,31,${Math.abs(r) * .45})`}`;
-    h += `<h3 style="margin-top:18px">Todos os índices × todas as variáveis (${CORR.metodo === "spearman" ? "ρ de Spearman" : "r de Pearson"})</h3><div class="tw"><table class="res"><thead><tr><th>Índice</th>${ys.map(y => `<th>${esc(y)}</th>`).join("")}</tr></thead><tbody>` +
+    h += `<details class="ficha" style="margin-top:14px"><summary>Opções da análise</summary><div class="ctrls" style="margin-top:8px">
+      <div class="field"><label for="cniv">Nível</label><select id="cniv">${opt([["parcela", "Por parcela"], ["tratamento", "Por média de tratamento"]], CORR.nivel)}</select></div>
+      <div class="field"><label for="cmet">Coeficiente</label><select id="cmet">${opt([["pearson", "Pearson (r, linear)"], ["spearman", "Spearman (ρ, por postos)"]], CORR.metodo)}</select></div>
+      <div class="field"><label for="cmod">Modelo de regressão</label><select id="cmod">${opt(MODELOS, CORR.modelo)}</select></div></div>
+      <p class="hint" style="font-size:12px;margin:6px 0 0">Por parcela usa todas as repetições; por tratamento usa as médias (poucos pontos, cuidado com o P).</p>${modTable(d)}</details>`;
+    h += `<details class="ficha" style="margin-top:8px"><summary>Tabela completa (${xs.length} de ${xsAll.length} índices)</summary>
+      <label class="chk" style="display:inline-flex;gap:6px;margin:8px 0;font-size:13px"><input type="checkbox" id="ctodos" ${CORR.todos ? "checked" : ""}> Mostrar também os índices sem relação (P ≥ 0,10)</label>
+      <div class="tw"><table class="res"><thead><tr><th>Índice</th>${ys.map(y => `<th>${esc(y)}</th>`).join("")}</tr></thead><tbody>` +
       xs.map(x => `<tr><td>${esc(x)}</td>${ys.map(y => { const c = cell(x, y); return `<td style="${bg(c.r)}" title="P = ${pFmt(c.P)} · n = ${c.n ?? 0}">${c.r == null ? "–" : fmt(c.r, 2) + star(c.P)}</td>`; }).join("")}</tr>`).join("") +
-      `</tbody></table></div><p class="hint" style="font-size:12px">*** P &lt; 0,001 · ** P &lt; 0,01 · * P &lt; 0,05 · ° P &lt; 0,10. Verde: quando um sobe o outro sobe; vermelho: quando um sobe o outro cai.</p>`;
+      `</tbody></table></div><p class="hint" style="font-size:12px">*** P &lt; 0,001 · ** P &lt; 0,01 · * P &lt; 0,05 · ° P &lt; 0,10. Verde: quando um sobe o outro sobe; vermelho: quando um sobe o outro cai.</p></details>`;
     $("corrOut").innerHTML = h;
+    const escolhe = (x, y) => { CORR.vx = x; CORR.vy = y; CORR.escolhido = true; renderCorr(done, avs); };
+    $("corrOut").querySelectorAll("tr[data-x]").forEach(tr => { tr.onclick = () => escolhe(tr.dataset.x, tr.dataset.y); tr.onkeydown = e => { if (e.key === "Enter") escolhe(tr.dataset.x, tr.dataset.y); }; });
+    $("cvx").onchange = e => escolhe(e.target.value, CORR.vy); $("cvy").onchange = e => escolhe(CORR.vx, e.target.value);
+    [["cniv", "nivel"], ["cmet", "metodo"], ["cmod", "modelo"]].forEach(([id, k]) => $(id).onchange = e => { CORR[k] = e.target.value; renderCorr(done, avs); });
+    $("ctodos").onchange = e => { CORR.todos = e.target.checked; renderCorr(done, avs); };
   } catch (e) { $("corrOut").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 /* calibração: estima a nota de campo (ex.: severidade de estria vermelha) pelos índices do drone */

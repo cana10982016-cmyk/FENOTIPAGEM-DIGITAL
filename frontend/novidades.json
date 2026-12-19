@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-19-colmos-tch-estimado",
+      "data": "2026-12-19",
+      "tipo": "novidade",
+      "titulo": "Colmos por metro, TCH estimado e correlações mais simples",
+      "texto": "Em Campo há a variável Colmos/m. Com colmos/m, altura e diâmetro na mesma avaliação, o app calcula o TCH estimado de cada parcela (Landell & Silva, 1995), usando o espaçamento da ficha do ensaio. Em Resultados, a correlação drone × campo agora começa pela lista das relações que valem a pena (significativas, da mais forte para a mais fraca); as opções e a tabela completa ficam recolhidas.",
+      "onde": "Campo › Colmos/m · Resultados › Correlação drone × campo"
+    },
+    {
       "id": "2026-12-19-campo-sistema",
       "data": "2026-12-19",
       "tipo": "novidade",

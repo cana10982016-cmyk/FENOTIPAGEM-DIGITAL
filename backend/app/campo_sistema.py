@@ -15,7 +15,7 @@ from datetime import datetime
 MAPA = [
     ("contagem de perfilhos", "PERF"), ("perfilho", "PERF"),
     ("altura de plantas", "ALT_CAMPO"), ("altura", "ALT_CAMPO"),
-    ("diametro", "DIAM"), ("comprimento", "COMPR"),
+    ("diametro", "DIAM"), ("comprimento", "COMPR"), ("numero de colmos", "COLMOS"), ("contagem de colmos", "COLMOS"), ("colmos", "COLMOS"),
     ("toneladas de cana", "TCH"), ("tch", "TCH"),
     ("acucar total recuperavel", "ATR"), ("atr", "ATR"),
     ("toneladas de acucar", "TAH"), ("tah", "TAH"),
