@@ -1665,6 +1665,7 @@ def public_report(token: str, s: Session = Depends(get_session)):
         t, p = _pub_trial(s, token)
     except HTTPException:
         return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    _clima_em_dia(s, t)
     html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
                            correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto",
                            imagens=p.get("imagens") or "todas")
@@ -1679,6 +1680,7 @@ def public_report_pdf(token: str, s: Session = Depends(get_session)):
         t, p = _pub_trial(s, token)
     except HTTPException:
         return Response(_LINK_OFF, status_code=404, media_type="text/html")
+    _clima_em_dia(s, t)
     html_ = relatorio.gerar(t, p.get("vars"), p.get("teste") or "scottknott", float(p.get("alpha") or 0.05), "laudo", p.get("mapa"), publico=True,
                            correl=p.get("correl") or "pearson", modelo=p.get("modelo") or "auto", imagens=p.get("imagens") or "todas")
     return _pdf_resp(t, html_, _PUB_HDR)
@@ -1764,7 +1766,21 @@ def report_html(tid: int, vars: list[str] | None = Query(None), teste: str = "sc
                 _: User = Depends(current_user), s: Session = Depends(get_session)):
     from . import relatorio
     t = get_trial(s, tid)
+    _clima_em_dia(s, t)
     return Response(relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo, imagens=imagens), media_type="text/html; charset=utf-8")
+
+
+def _clima_em_dia(s: Session, t: Trial) -> None:
+    """Antes do relatório: completa o clima do período todo (o Caderno só traz uns 60 dias). Falha sem barulho."""
+    from . import clima
+    try:
+        novo = clima.completar(t)
+    except Exception:  # noqa: BLE001 — sem internet o relatório sai com o clima que houver
+        log.warning("clima: não deu para completar o ensaio %s", t.id, exc_info=True)
+        return
+    if novo:
+        t.ficha = {**(t.ficha or {}), "clima": novo}
+        s.commit()
 
 
 def _pdf_resp(t: Trial, html_: str, headers: dict | None = None) -> Response:
@@ -1787,6 +1803,7 @@ def report_pdf(tid: int, vars: list[str] | None = Query(None), teste: str = "sco
     """O mesmo laudo do HTML, já em PDF, pronto para enviar ao cliente."""
     from . import relatorio
     t = get_trial(s, tid)
+    _clima_em_dia(s, t)
     html_ = relatorio.gerar(t, vars, teste, alpha, formato, mapa, correl=correl, modelo=modelo, imagens=imagens)
     return _pdf_resp(t, html_.replace(" contenteditable", ""))
 

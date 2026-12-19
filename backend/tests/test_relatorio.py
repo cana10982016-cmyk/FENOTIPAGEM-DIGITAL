@@ -41,6 +41,7 @@ def test_relatorio_laudo_e_slides():
         assert "Siglas usadas neste relatório" in h and "Toneladas de cana por hectare" in h
         assert "IR (%)" in h and "CV (%)" in h and "Scott-Knott" in h and "Fulano" in h
         assert "Correlação entre drone e campo" in h and "Conclusões" in h
+        assert "Escreva aqui" not in h and "T2 – Produto 2" in h and "houve diferença entre os tratamentos" in h
         s = c.get(f"/api/ensaios/{tid}/relatorio.html", params={"formato": "slides"}).text
         assert 'class="slides"' in s and "landscape" in s
         vazio = c.post("/api/ensaios", json={"nome": "Vazio"}).json()["id"]
@@ -153,3 +154,42 @@ def test_laudo_em_pdf():
         assert rp.status_code == 200 and rp.content[:5] == b"%PDF-"
         c.delete(f"/api/ensaios/{tid}/publico")
         assert anon.get(f"{link['caminho']}/relatorio.pdf").status_code == 404
+
+
+def test_nomes_curtos_e_quase_constante():
+    from app.relatorio import nomes_curtos, quase_constante, trt_txt
+    b = "Fipronil 250 g/ha + Opera 500 mL/ha"
+    trts = [{"code": "1", "nome": f"TESTEMUNHA: {b}", "ctrl": True}, {"code": "2", "nome": f"ICL: {b} + Longevus 5.000 mL/ha"},
+            {"code": "3", "nome": f"CAR BIO: {b} + Condiciona 5.000 mL/ha"}]
+    c = nomes_curtos(trts)
+    assert c == {"1": "Testemunha", "2": "Longevus", "3": "Condiciona"}
+    assert trt_txt({"code": "2", "sigla": "T2"}, c) == "T2 – Longevus"
+    assert quase_constante([0] * 17 + [0.7, 1.4, 2.6]) and not quase_constante([1, 2, 3, 4, 5, 0, 0])
+
+
+def test_sem_diferenca_sem_ranking():
+    """Nada significativo: sem ranking/biplot (a ordem seria acaso), correlação resumida e conclusão sem rascunho."""
+    from app import main as M
+
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        trts = [{"code": str(i), "sigla": f"T{i}", "nome": f"Base + Produto {i}", "ctrl": i == 1} for i in range(1, 5)]
+        cells = [[f"{t}{b}" for t in (1, 2, 3, 4)] for b in "ABCD"]
+        tid = c.post("/api/ensaios", json={"nome": "Sem diferença", "tratamentos": trts,
+                                           "croqui": {"kind": "frac", "rows": 4, "cols": 4, "cells": cells,
+                                                      "corners": [[0, 0], [1, 0], [1, 1], [0, 1]]}}).json()["id"]
+        ruido = [3, -2, 5, -4, 1, 4, -3, -1, 2, -5, 0, 3, -2, 1, -4, 2]
+        ps = [f"{t}{b}" for t in (1, 2, 3, 4) for b in "ABCD"]
+        with M.SessionLocal() as s:
+            s.add(M.Flight(ensaio_id=tid, rotulo="v", data_voo="2026-11-05", status="processado",
+                           resultados={p: {"CC": 50 + ruido[i], "ExGveg": 0.33 + ruido[(i * 7) % 16] / 1000,
+                                           "FALHA": 2.0 if i == 5 else 0.0, "cells": []} for i, p in enumerate(ps)}))
+            s.commit()
+        campo = [{"id": "a", "rotulo": "30 DAP", "data": "2026-10-01", "vars": ["PERF"],
+                  "valores": {p: {"PERF": 10 + ruido[(i * 5) % 16] / 3} for i, p in enumerate(ps)}}]
+        c.put(f"/api/ensaios/{tid}", json={"campo": campo, "ficha": {"data_instalacao": "2026-09-01"}})
+        h = c.get(f"/api/ensaios/{tid}/relatorio.html", params={"teste": "scottknott", "alpha": 0.05}).text
+        assert "Ranking dos tratamentos" not in h and "Biplot" not in h and "Ajuste dos modelos" not in h
+        assert ("Nenhuma foi significativa" in h or "Ela não foi significativa" in h) and "não diferiram entre si nem da testemunha" in h
+        assert "Escreva aqui" not in h and "Foi realizado 1 voo" in h
