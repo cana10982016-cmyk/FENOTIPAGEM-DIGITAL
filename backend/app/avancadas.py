@@ -42,7 +42,7 @@ def _tem(src: dict, k: str) -> bool:
     return any(isinstance(v.get(k), (int, float)) and math.isfinite(v[k]) for v in src["vals"].values())
 
 
-def calcular(t, alpha: float = 0.05) -> dict:
+def calcular(t, alpha: float = 0.05, teste: str = "scottknott") -> dict:
     """{chave: {"res": resultado, "fontes": texto, ...}} só das análises que deram certo."""
     from .relatorio import fontes
     trts = t.tratamentos or []
@@ -61,10 +61,10 @@ def calcular(t, alpha: float = 0.05) -> dict:
     if vf:
         try:
             from .stats import analyze
-            an = {k: analyze(plots, vf["vals"], trts, k, alpha, "scottknott") for k in ("FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE")
+            an = {k: analyze(plots, vf["vals"], trts, k, alpha, teste) for k in ("FALHA", "FALHA_MHA", "FALHA_N", "ESTANDE")
                   if _tem(vf, k)}
             if an.get("FALHA", {}).get("grupos"):
-                out["falhas"] = {"res": an, "fontes": f"{vf['rotulo']}, {vf['col']}", "gsd": getattr(vf.get("voo"), "gsd_m", None),
+                out["falhas"] = {"teste": teste, "alpha": alpha, "res": an, "fontes": f"{vf['rotulo']}, {vf['col']}", "gsd": getattr(vf.get("voo"), "gsd_m", None),
                                  "vals": vf["vals"], "falha_min": float(((t.ajustes or {}).get("falha_min_m")) or 0.5)}
         except Exception:  # noqa: BLE001
             pass
@@ -190,9 +190,10 @@ def _svg_obs_prev(pts: list[tuple[float, float, str]], trts: list, nx: str, ny: 
 
 
 def _trt(by: dict, code) -> str:
-    from .relatorio import e, trt_label
+    from .relatorio import e, nomes_curtos, trt_txt
     t = by.get(str(code)) or {"code": code}
-    return e(trt_label(t)) + (" <small>(testemunha)</small>" if t.get("ctrl") else "")
+    txt = trt_txt(t, nomes_curtos(list(by.values())))
+    return e(txt) + (" <small>(testemunha)</small>" if t.get("ctrl") and "Testemunha" not in txt else "")
 
 
 def _p(P) -> str:
@@ -202,7 +203,30 @@ def _p(P) -> str:
     return "< 0,001" if P < 0.001 else num(P, 3)
 
 
-def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
+def _nada_separa(calc: dict, alpha: float) -> tuple[bool, str]:
+    """Se nenhuma medida do ranking separou os tratamentos (P do F ≥ alpha em todas): nesse caso a ordem do ranking, o
+    biplot e as distâncias são obra do acaso e não entram no laudo. Devolve (sem_diferenca, texto explicando)."""
+    from .relatorio import nome_min, num
+    sel = (calc.get("selecao") or {}).get("res") or {}
+    prm = [p for p in sel.get("parametros") or [] if p.get("P") is not None]
+    mv = ((calc.get("multivariada") or {}).get("res") or {}).get("geral") or {}
+    if not prm and not mv:
+        return False, ""
+    sig_uni = any(p["P"] < alpha for p in prm)
+    sig_mv = bool(mv.get("significativo"))
+    if sig_uni or sig_mv:
+        return False, ""
+    nomes = ", ".join(nome_min(p["var"]) for p in prm)
+    h2 = [p.get("H2") for p in prm if p.get("H2") is not None]
+    txt = (f"Nenhuma das medidas ({nomes}) diferiu entre os tratamentos (P &gt; {num(alpha * 100, 0)}% no teste F"
+           + (f"; herdabilidade de {num(min(h2), 2)} a {num(max(h2), 2)}" if h2 else "")
+           + (f"; análise conjunta: Wilks = {num(mv.get('wilks'), 3)}, P = {num(mv.get('P'), 3)}" if mv.get("P") is not None else "")
+           + "). Com essa variação, qualquer ordem entre os tratamentos seria obra do acaso, por isso o ranking pelo índice de "
+           "seleção, as distâncias entre tratamentos e o biplot não foram apresentados.")
+    return True, txt
+
+
+def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1, alpha: float = 0.05) -> list[str]:
     """Corpo de cada página (sem cabeçalho/rodapé) das análises calculadas."""
     from .relatorio import e, num, var_info
     trts = t.tratamentos or []
@@ -216,6 +240,13 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
     if "falhas" in calc:
         out.append(_pag_falhas(t, calc["falhas"], by, n_tab))
         n_tab += 1
+    nada, txt_nada = _nada_separa(calc, alpha)
+    if nada:
+        calc = {k: v for k, v in calc.items() if k not in ("selecao", "multivariada", "biplot")}
+        if out:
+            out[-1] += f"<h2 style=\"margin-top:16px\">Comparação conjunta dos tratamentos</h2><p>{txt_nada}</p>"
+        else:
+            out.append(f"<h2>Comparação conjunta dos tratamentos</h2><p>{txt_nada}</p>")
 
     if "previsao" in calc:
         r, fx = calc["previsao"]["res"], calc["previsao"]["fontes"]
@@ -246,7 +277,7 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1) -> list[str]:
             rows = "".join(f"<tr><td>{_trt(by, g['code'])}</td><td>{num(g['media'], 1)} {e(g.get('letras') or '')}</td>"
                            f"<td>{num(g.get('ganho_pct'), 1) if g.get('ganho_pct') is not None else '–'}</td></tr>" for g in gs)
             corpo = (f'<h3>TCH estimado por tratamento</h3><p class="cap"><b>Tabela {n_tab}.</b> TCH estimado pelo drone, média por tratamento. '
-                     f'Médias seguidas da mesma letra não diferem pelo teste de Scott-Knott a 5%.</p>'
+                     f'Médias seguidas da mesma letra não diferem pelo teste de Scott-Knott a {num(alpha * 100, 0)}%.</p>'
                      f'<table><thead><tr><th>Tratamento</th><th>TCH estimado (t/ha)</th><th>Ganho s/ testemunha (%)</th></tr></thead><tbody>{rows}</tbody></table>')
             n_tab += 1
             if r.get("avisos"):
@@ -406,7 +437,9 @@ def _pag_falhas(t, d: dict, by: dict, n_tab: int) -> str:
                  f"<td>{num(gm['media'], 0) if gm else '–'}</td><td>{num(gn['media'], 1) if gn else '–'}</td>"
                  f"<td>{num(ge['media'], 0) if ge else '–'}</td><td style=\"overflow-wrap:normal;font-size:8pt\">{e(stolf)}</td>{dist}</tr>")
     cv = an["FALHA"].get("CV")
-    sig = an["FALHA"].get("P") is not None and an["FALHA"]["P"] < 0.05
+    sig = an["FALHA"].get("P") is not None and an["FALHA"]["P"] < d.get("alpha", 0.05)
+    from .stats import TESTES
+    nome_teste = TESTES.get(d.get("teste") or "scottknott", "Scott-Knott")
     aviso = aviso_gsd_falhas(d.get("gsd"))
     txt = (f"As falhas foram medidas pelo drone ao longo de cada linha de plantio ({e(d['fontes'])}), contando os trechos sem cana de "
            f"{num(d['falha_min'], 1)} m ou mais (critério de Stolf, 1986). O mato não conta como cana. "
@@ -415,10 +448,10 @@ def _pag_falhas(t, d: dict, by: dict, n_tab: int) -> str:
     cab_cl = "".join(f"<th>{e(r)}</th>" for r, _, _ in CLASSES_FALHA)
     return (f"<h2>Falhas de plantio e estande</h2><p>{txt}</p>"
             f'<p class="cap"><b>Tabela {n_tab}.</b> Falhas e estande por tratamento, da menor para a maior % de falhas.</p>'
-            f'<table class="modelos"><thead><tr><th rowspan="2" style="width:16%">Tratamento</th><th rowspan="2">Falhas (%)</th><th rowspan="2">Falhas (m/ha)</th>'
+            f'<table class="modelos"><thead><tr><th rowspan="2" style="width:21%">Tratamento</th><th rowspan="2">Falhas (%)</th><th rowspan="2">Falhas (m/ha)</th>'
             f'<th rowspan="2">Nº de falhas / 100 m</th><th rowspan="2">Estande (m/ha)</th><th rowspan="2">Plantio (Stolf)</th>'
             f'<th colspan="{len(CLASSES_FALHA)}">Falhas por tamanho do trecho (m/ha)</th></tr><tr>{cab_cl}</tr></thead>'
             f"<tbody>{rows}</tbody></table>"
-            '<p class="nota">Médias de falhas (%) seguidas da mesma letra não diferem pelo teste de Scott-Knott a 5%. Estande: metros de linha com '
-            'cana por hectare. Classes de Stolf pela % de falhas: até 10% excelente; 10–20% normal; 20–35% subnormal; 35–50% ruim; acima de 50% péssimo.</p>'
+            f'<p class="nota">Médias de falhas (%) seguidas da mesma letra não diferem pelo teste de {e(nome_teste)} a {num(d.get("alpha", 0.05) * 100, 0)}%. '
+            'Estande: metros de linha com cana por hectare. Classes de Stolf pela % de falhas: até 10% excelente; 10–20% normal; 20–35% subnormal; 35–50% ruim; acima de 50% péssimo.</p>'
             + (f'<p class="nota" style="color:#a15c00"><b>Atenção:</b> {e(aviso)}</p>' if aviso else ""))

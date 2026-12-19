@@ -137,6 +137,39 @@ def colar(txt: str) -> dict:
     return {"fonte": "Estação da área", "dias": dias}
 
 
+_TENTADO: dict = {}  # ensaio → (início, fim, hora) da última busca que falhou, para não tentar a cada relatório
+
+
+def completar(t, hoje: date | None = None) -> dict | None:
+    """Clima do período inteiro do ensaio. O Caderno de campo traz só uns 60 dias: o resto (até a última avaliação ou voo)
+    vem do Open-Meteo, sem trocar os dias que já existem. Devolve o clima novo, ou None se já cobre o período ou não deu."""
+    import time
+    cl = (t.ficha or {}).get("clima") or {}
+    dias = [x for x in cl.get("dias") or [] if _d(x.get("d"))]
+    try:
+        ini, fim = periodo(t, hoje)
+    except ClimaError:
+        return None
+    if dias:
+        d0, d1 = _d(dias[0]["d"]), _d(dias[-1]["d"])
+        if d0 <= ini + timedelta(days=3) and d1 >= fim - timedelta(days=3):
+            return None
+    chave = (getattr(t, "id", None), ini, fim)
+    if chave in _TENTADO and time.time() - _TENTADO[chave] < 3600:
+        return None
+    try:
+        novo = buscar(t)
+    except ClimaError:
+        _TENTADO[chave] = time.time()
+        return None
+    ja = {x["d"]: x for x in dias}
+    junto = {**{x["d"]: x for x in novo["dias"]}, **ja}
+    fonte_ant = cl.get("fonte") or ""
+    fonte = novo["fonte"] if not dias else (f"{fonte_ant} + {novo['fonte']}" if fonte_ant and novo["fonte"] not in fonte_ant else fonte_ant or novo["fonte"])
+    return {**cl, **{k: v for k, v in novo.items() if k not in ("dias", "fonte")}, "fonte": fonte,
+            "dias": [junto[k] for k in sorted(junto)]}
+
+
 def resumo(cl: dict | None) -> dict | None:
     dias = (cl or {}).get("dias") or []
     if not dias:
