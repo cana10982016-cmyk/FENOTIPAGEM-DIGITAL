@@ -422,6 +422,12 @@
         <div class="chips" id="lwVoos"></div>
         <div class="ctrls" style="margin:10px 0 0"><div class="field"><label for="lwMapa">Mapa colorido por</label><select id="lwMapa"></select></div></div>
       </div>
+      <div id="lwIaBox" hidden style="margin:12px 0 0"><label class="chip"><input type="checkbox" id="lwIa" checked> Escrever título, introdução, discussão e conclusões com IA</label>
+        <p class="hint" style="margin:6px 0 0">A IA lê os resultados do Caderno e escreve no estilo dos laudos já feitos. Leva 1 a 3 minutos; revise o texto no Word.</p></div>
+      <details class="ficha" id="lwIaCfg" hidden><summary>Ativar textos escritos pela IA</summary>
+        <p class="hint" style="margin:6px 0">Com uma chave da API da Anthropic, ensaios sem texto preparado saem com título, introdução, discussão e conclusões próprias, escritas a partir dos resultados. Crie a chave em console.anthropic.com (API Keys) e cole aqui; ela fica guardada só no servidor. Custo: alguns centavos de dólar por laudo.</p>
+        <div class="ctrls"><div class="field" style="flex:1"><label for="lwIaChave">Chave (sk-ant-…)</label><input type="password" id="lwIaChave" autocomplete="off"></div>
+        <button class="btn" type="button" id="lwIaSalvar">Salvar chave</button></div></details>
       <details class="ficha" id="lwEmp"><summary>Empresa requerente (capa)</summary>
         <p class="hint" id="lwEmpNota" style="margin:6px 0"></p>
         <div class="field"><label for="lwEmp0">Nome</label><input type="text" id="lwEmp0"></div>

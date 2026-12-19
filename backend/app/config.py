@@ -47,6 +47,10 @@ PREVIEW_MAX_PX = int(_env("PREVIEW_MAX_PX", "4096"))
 LINK_BASE = _env("LINK_BASE", "https://5-222-12-243.sslip.io")
 PERMITIR_ENVIO = _env("PERMITIR_ENVIO", "true").lower() not in ("0", "false", "nao", "não", "no")
 
+# Chave da API da Anthropic (console.anthropic.com): com ela, o laudo do Caderno sai com
+# introdução, discussão e conclusões escritas pela IA para cada ensaio. Vazia = textos automáticos.
+ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY", "")
+
 FRONTEND_DIR = Path(_env("FRONTEND_DIR", str(Path(__file__).resolve().parents[2] / "frontend")))
 
 

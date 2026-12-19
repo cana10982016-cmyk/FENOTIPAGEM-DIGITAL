@@ -1834,11 +1834,34 @@ def laudo_caderno_ler(tid: int, caderno: UploadFile = File(...), _: User = Depen
     return info
 
 
+class ChaveIAIn(BaseModel):
+    chave: str = ""
+
+
+@app.get("/api/laudo-ia")
+def laudo_ia_status(_: User = Depends(current_user)):
+    """Se o laudo do Caderno pode sair com textos escritos pela IA (chave da Anthropic configurada)."""
+    from . import laudo_word
+    return {"ativa": laudo_word.ia_disponivel(), "no_env": bool(config.ANTHROPIC_API_KEY)}
+
+
+@app.put("/api/laudo-ia")
+def laudo_ia_chave(body: ChaveIAIn, _: User = Depends(admin_user)):
+    """O administrador cola (ou apaga, vazia) a chave da API da Anthropic; ela fica só no servidor."""
+    from . import laudo_word
+    try:
+        laudo_word.salvar_chave_ia(body.chave)
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
+    return {"ativa": laudo_word.ia_disponivel()}
+
+
 @app.post("/api/ensaios/{tid}/laudo-caderno.docx")
 def laudo_caderno_docx(tid: int, caderno: UploadFile = File(...), teste: str = Form("scottknott"), alpha: float = Form(0.1),
                        fenotipagem: bool = Form(False), vars: list[str] = Form([]), voos: list[int] = Form([]),
                        mapa: str = Form(""), sem_mapa: bool = Form(False), emissao: str = Form(""), empresa: list[str] = Form([]),
-                       logo: UploadFile | None = File(None), _: User = Depends(current_user), s: Session = Depends(get_session)):
+                       logo: UploadFile | None = File(None), ia: bool = Form(False),
+                       _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Relatório no modelo InovaAgro a partir do Caderno, com ou sem a seção de fenotipagem dos voos deste ensaio."""
     from datetime import date as _date
     from urllib.parse import quote
@@ -1861,7 +1884,7 @@ def laudo_caderno_docx(tid: int, caderno: UploadFile = File(...), teste: str = F
     try:
         info = laudo_word.ler(dados)
         docx_, pend = laudo_word.gerar(t, dados, teste, alpha, fenotipagem, vars, voos or None, mapa or None, de, empresa or None, lg,
-                                       mapas=not sem_mapa)
+                                       mapas=not sem_mapa, ia=ia)
     except ValueError as ex:
         raise HTTPException(422, str(ex))
     nome = laudo_word.nome_arquivo(info.get("mapa") or t.nome, fenotipagem)

@@ -1858,12 +1858,27 @@ function lwRender() {
     ["Tratamentos", I.trats.map(t => `T${t.t} ${t.nome}${t.dose && t.dose !== "-" ? " (" + t.dose + ")" : ""}`).join("; ")],
     ["Avaliações", I.aval.join("; ") || "–"], ["Teste no Caderno", I.teste ? `${I.teste.nome} a ${I.teste.nivel}%` : "não informado (escolha abaixo)"],
     ["Clima", I.clima ? I.clima + " dias" : "sem dados"],
-    ["Textos do ensaio", I.textos ? "introdução, discussão e conclusões já escritos para este ensaio" : "automáticos (revisar no Word)"]];
+    ["Textos do ensaio", I.textos ? "introdução, discussão e conclusões já escritos para este ensaio" + (I.ia ? " (ou pela IA, se marcar abaixo)" : "")
+      : I.ia ? "escritos pela IA a partir dos resultados (ou automáticos, se desmarcar abaixo)" : "automáticos (revisar no Word)"]];
+  $("lwIaBox").hidden = !I.ia;
+  if (LW.iaPara !== I) { $("lwIa").checked = !I.textos; LW.iaPara = I; }
+  $("lwIaCfg").hidden = !(ME.admin && !I.ia);
   let h = `<table><tbody>${linhas.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`;
   if (com && I.aviso_trats) h += `<div class="aviso">${esc(I.aviso_trats)}</div>`;
   else if (com && !I.voos.length) h += '<div class="aviso">Este ensaio ainda não tem voo processado. Processe um voo ou gere sem fenotipagem.</div>';
   $("lwResumo").innerHTML = h;
 }
+$("lwIaSalvar").onclick = async () => {
+  const k = $("lwIaChave").value.trim(); if (!k) { $("lwErr").textContent = "Cole a chave da API."; return; }
+  const b = $("lwIaSalvar"); b.disabled = true; $("lwErr").textContent = "";
+  try {
+    const r = await API.req("PUT", "/api/laudo-ia", { chave: k });
+    $("lwIaChave").value = "";
+    if (LW.info) LW.info.ia = r.ativa;
+    lwRender(); toast("Chave salva. Os próximos laudos saem com textos escritos pela IA.");
+  } catch (e) { $("lwErr").textContent = e.message; }
+  b.disabled = false;
+};
 $("lwForm").onsubmit = async ev => {
   ev.preventDefault();
   const I = LW.info, f = $("lwCad").files[0]; if (!I || !f) return;
@@ -1881,7 +1896,8 @@ $("lwForm").onsubmit = async ev => {
   const emp = ["lwEmp0", "lwEmp1", "lwEmp2", "lwEmp3"].map(id => $(id).value.trim());
   if (emp[0] && JSON.stringify(emp) !== JSON.stringify((I.empresa || []).concat(["", "", "", ""]).slice(0, 4))) emp.forEach(x => fd.append("empresa", x));
   if ($("lwLogo").files[0]) fd.append("logo", $("lwLogo").files[0]);
-  const b = $("lwOk"); b.disabled = true; b.textContent = "Gerando o Word…"; $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
+  const ia = I.ia && $("lwIa").checked; if (ia) fd.append("ia", "true");
+  const b = $("lwOk"); b.disabled = true; b.textContent = ia ? "A IA está escrevendo os textos…" : "Gerando o Word…"; $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
   try {
     await flushSave();
     const r = await API.req("POST", `/api/ensaios/${S.trial.id}/laudo-caderno.docx`, fd, true);
