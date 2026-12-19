@@ -86,3 +86,33 @@ def test_laudo_com_e_sem_fenotipagem():
         # arquivo que não é Caderno
         r = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler", files={"caderno": ("x.docx", b"nada")})
         assert r.status_code == 422
+
+
+def test_novo_ensaio_pelo_caderno():
+    """O ensaio criado pelo Caderno já sai com os códigos T, o croqui em blocos e serve para o laudo com fenotipagem."""
+    from app.geometry import plots_of
+
+    cad = Path(CAD).read_bytes()
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        r = c.post("/api/ensaios/caderno/ler", files={"caderno": ("c.docx", cad)})
+        assert r.status_code == 200, r.text
+        info = r.json()
+        E = info["ensaio"]
+        assert E["nome"] and E["tratamentos"] and sum(1 for t in E["tratamentos"] if t.get("ctrl")) == 1
+        assert all(t["code"].isdigit() and t["sigla"] == "T" + t["code"] for t in E["tratamentos"])
+        nr = int(info["n_rep"])
+        if E.get("croqui"):
+            plots = plots_of(E["croqui"], E["tratamentos"])
+            assert len(plots) == len(E["tratamentos"]) * nr and all(p.trt for p in plots)
+            assert len({p.bloco for p in plots}) == nr and len({p.id for p in plots}) == len(plots)
+        if E["ficha"].get("latitude"):
+            from app.clima import coord
+            assert coord(E["ficha"]["latitude"]) is not None
+        tid = c.post("/api/ensaios", json=E).json()["id"]
+        info2 = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler", files={"caderno": ("c.docx", cad)}).json()
+        assert info2["aviso_trats"] is None
+        again = c.post("/api/ensaios/caderno/ler", files={"caderno": ("c.docx", cad)}).json()
+        assert again["existente"]["id"] == tid
+        assert c.post("/api/ensaios/caderno/ler", files={"caderno": ("c.docx", b"nao e docx")}).status_code == 422

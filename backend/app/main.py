@@ -1803,6 +1803,20 @@ def _ler_upload(f: UploadFile, maximo: int, nome: str) -> bytes:
     return dados
 
 
+@app.post("/api/ensaios/caderno/ler")
+def ensaio_caderno_ler(caderno: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Lê o Caderno de campo e monta um ensaio novo (tratamentos com os números T, croqui, ficha e clima) para conferir antes de criar."""
+    from . import laudo_word
+    dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno")
+    try:
+        out = laudo_word.ensaio_do_caderno(dados)
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
+    igual = s.scalar(select(Trial).where(func.lower(Trial.nome) == out["ensaio"]["nome"].lower()))
+    out["existente"] = {"id": igual.id, "nome": igual.nome} if igual else None
+    return out
+
+
 @app.post("/api/ensaios/{tid}/laudo-caderno/ler")
 def laudo_caderno_ler(tid: int, caderno: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Lê o Caderno de campo e diz o que vai entrar no laudo em Word (e se os tratamentos batem com os do ensaio)."""

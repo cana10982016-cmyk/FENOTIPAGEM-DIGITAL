@@ -79,7 +79,7 @@
 <!-- lista de ensaios -->
 <div id="vList" hidden>
   <div class="page">
-    <div class="head"><div><h2>Ensaios</h2><p class="hint">Cada ensaio tem os tratamentos, os voos de drone, o croqui e os resultados.</p></div><button class="btn primary" id="newTrial">+ Novo ensaio</button></div>
+    <div class="head"><div><h2>Ensaios</h2><p class="hint">Cada ensaio tem os tratamentos, os voos de drone, o croqui e os resultados.</p></div><div class="btns" style="margin:0"><button class="btn" id="newTrialCad" title="Cria o ensaio com os tratamentos, o croqui, a ficha e o clima do Caderno de campo">Novo ensaio pelo Caderno</button><button class="btn primary" id="newTrial">+ Novo ensaio</button></div></div>
     <div class="cards" id="trialCards"></div>
   </div>
 </div>
@@ -436,8 +436,29 @@
     <div class="btns"><button class="btn primary" id="lwOk" type="submit" disabled>Gerar Word</button><button class="btn" id="lwCancel" type="button">Fechar</button></div>
   </form>
 </dialog>
+<dialog id="ncDlg" class="card" aria-labelledby="ncTit">
+  <form id="ncForm" method="dialog">
+    <button type="button" class="dlg-x" id="ncX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
+    <h2 id="ncTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Novo ensaio pelo Caderno</h2>
+    <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios). O app lê os tratamentos (com os números T como código, que é o que o laudo usa), o croqui, a ficha e o clima. Confira e ajuste antes de criar.</p>
+    <div class="field"><label for="ncCad">Caderno de campo (.docx)</label><input type="file" id="ncCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+    <div id="ncResumo"></div>
+    <div id="ncEd" hidden>
+      <div class="row2"><div class="field"><label for="ncNome">Nome do ensaio</label><input type="text" id="ncNome"></div><div class="field"><label for="ncCli">Cliente</label><input type="text" id="ncCli"></div></div>
+      <div class="row2"><div class="field"><label for="ncLocal">Local</label><input type="text" id="ncLocal"></div><div class="field"><label for="ncCult">Cultura</label><input type="text" id="ncCult"></div></div>
+      <div class="field"><label for="ncVar">Variedade</label><input type="text" id="ncVar"></div>
+      <label style="display:block;margin:12px 0 6px;font-weight:600">Tratamentos</label>
+      <div style="overflow:auto"><table class="ed" id="ncTrts"><thead><tr><th>Código</th><th>Sigla</th><th>Nome</th><th title="Testemunha / padrão de comparação">Testemunha</th></tr></thead><tbody></tbody></table></div>
+      <label style="display:block;margin:12px 0 6px;font-weight:600">Croqui</label>
+      <div id="ncCroqui"></div>
+      <div class="chips" style="margin-top:12px"><label class="chip"><input type="checkbox" id="ncFicha" checked> Ficha do ensaio</label><label class="chip"><input type="checkbox" id="ncClima" checked> <span id="ncClimaTxt">Clima</span></label></div>
+    </div>
+    <div class="err" id="ncErr"></div>
+    <div class="btns"><button class="btn primary" id="ncOk" type="submit" disabled>Criar ensaio</button><button class="btn" id="ncCancel" type="button">Fechar</button></div>
+  </form>
+</dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=49"></script>
+<script src="app.js?v=50"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

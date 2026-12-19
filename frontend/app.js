@@ -107,6 +107,73 @@ $("newTrial").onclick = async () => {
   } catch (e) { toast(e.message); }
 };
 
+/* novo ensaio pelo Caderno de campo: o app lê tratamentos (números T), croqui, ficha e clima; a pessoa confere e cria */
+const NC = { info: null, seq: 0 };
+function ncFecha() { $("ncDlg").close(); }
+$("newTrialCad").onclick = () => {
+  NC.info = null; NC.seq++; $("ncCad").value = ""; $("ncErr").textContent = ""; ncRender();
+  $("ncDlg").showModal(); $("ncDlg").scrollTop = 0;
+};
+$("ncCancel").onclick = ncFecha; $("ncX").onclick = ncFecha;
+$("ncDlg").addEventListener("click", e => {
+  if (e.target !== $("ncDlg")) return;
+  const r = $("ncDlg").getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) ncFecha();
+});
+$("ncCad").onchange = async () => {
+  const f = $("ncCad").files[0]; NC.info = null; ncRender(); if (!f) return;
+  const seq = ++NC.seq;
+  $("ncResumo").innerHTML = '<p class="hint">Lendo o Caderno…</p>'; $("ncErr").textContent = "";
+  try {
+    const fd = new FormData(); fd.append("caderno", f);
+    const info = await API.upload("/api/ensaios/caderno/ler", fd);
+    if (seq !== NC.seq) return;
+    NC.info = info; const E = info.ensaio;
+    $("ncNome").value = E.nome || ""; $("ncCli").value = E.cliente || ""; $("ncLocal").value = E.local || ""; $("ncCult").value = E.cultura || ""; $("ncVar").value = E.variedade || "";
+    const cl = (E.ficha || {}).clima; $("ncClima").checked = !!cl; $("ncClima").disabled = !cl;
+    $("ncClimaTxt").textContent = cl ? `Clima do Caderno (${cl.dias.length} dias)` : "Clima (o Caderno não traz)";
+  } catch (err) { if (seq === NC.seq) { $("ncResumo").innerHTML = ""; $("ncErr").textContent = err.message; } }
+  ncRender();
+};
+function ncRender() {
+  const I = NC.info;
+  $("ncEd").hidden = !I; $("ncOk").disabled = !I;
+  if (!I) { if (!$("ncCad").files.length) $("ncResumo").innerHTML = ""; return; }
+  const E = I.ensaio, F = E.ficha || {};
+  const linhas = [["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
+    ["Instalação", F.data_instalacao ? F.data_instalacao.split("-").reverse().join("/") + ` (${I.aplicacoes} aplicação${I.aplicacoes === 1 ? "" : "ões"})` : "–"],
+    ["Avaliações no Caderno", (I.aval || []).join("; ") || "–"]];
+  let h = `<table><tbody>${linhas.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`;
+  (I.avisos || []).forEach(a => h += `<div class="aviso">${esc(a)}</div>`);
+  if (I.existente) h += `<div class="aviso">Já existe um ensaio chamado “${esc(I.existente.nome)}”. <a href="#" id="ncAbrir">Abrir o que já existe</a> ou mude o nome abaixo para criar outro.</div>`;
+  $("ncResumo").innerHTML = h;
+  if (I.existente) $("ncAbrir").onclick = e => { e.preventDefault(); ncFecha(); openTrial(I.existente.id, "ensaio"); };
+  $("ncTrts").tBodies[0].innerHTML = E.tratamentos.map((t, i) => `<tr><td>${esc(t.code)}</td><td><input type="text" data-i="${i}" data-k="sigla" value="${esc(t.sigla || "")}" style="width:64px"></td><td><input type="text" data-i="${i}" data-k="nome" value="${esc(t.nome || "")}"></td><td><input type="radio" name="ncCtrl" data-i="${i}"${t.ctrl ? " checked" : ""} aria-label="Testemunha ${esc(t.sigla || t.code)}"></td></tr>`).join("");
+  const C_ = E.croqui, ctrl = new Set(E.tratamentos.filter(t => t.ctrl).map(t => t.code));
+  $("ncCroqui").innerHTML = C_ ? `<p class="hint" style="margin:0 0 6px">${C_.rows} linhas × ${C_.cols} colunas, como no Caderno (código = tratamento + bloco, ex.: 3B). Depois é só posicionar no mapa em Croqui.</p><div style="overflow:auto"><table><tbody>${C_.cells.map(r => `<tr>${r.map(v => `<td${ctrl.has(String(v).replace(/[A-Z]$/, "")) ? ' class="ctrl"' : ""}>${esc(v || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+    : '<p class="hint" style="margin:0">Sem croqui no Caderno: monte em Croqui depois de criar.</p>';
+}
+$("ncTrts").addEventListener("input", e => {
+  const i = e.target.dataset.i; if (i == null || !NC.info) return;
+  const T = NC.info.ensaio.tratamentos;
+  if (e.target.type === "radio") { T.forEach((t, j) => t.ctrl = j === +i); ncRender(); } else T[+i][e.target.dataset.k] = e.target.value;
+});
+$("ncForm").onsubmit = async ev => {
+  ev.preventDefault(); if (!NC.info) return;
+  const E = NC.info.ensaio, nome = $("ncNome").value.trim();
+  if (!nome) { $("ncErr").textContent = "Dê um nome ao ensaio."; return; }
+  let ficha = $("ncFicha").checked ? { ...(E.ficha || {}) } : {};
+  if (!$("ncClima").checked) delete ficha.clima; else if (!$("ncFicha").checked && E.ficha && E.ficha.clima) ficha = { clima: E.ficha.clima };
+  const body = { nome, cliente: $("ncCli").value.trim(), local: $("ncLocal").value.trim(), cultura: $("ncCult").value.trim(), variedade: $("ncVar").value.trim(),
+    observacoes: E.observacoes || "", tratamentos: E.tratamentos.map(t => ({ code: t.code, sigla: (t.sigla || "").trim(), nome: (t.nome || "").trim(), ...(t.ctrl ? { ctrl: true } : {}) })), ficha };
+  if (E.croqui) body.croqui = E.croqui;
+  $("ncOk").disabled = true; $("ncErr").textContent = "";
+  try {
+    const t = await API.post("/api/ensaios", body);
+    ncFecha(); toast("Ensaio criado a partir do Caderno"); openTrial(t.id, "ensaio");
+  } catch (err) { $("ncErr").textContent = err.message; $("ncOk").disabled = false; }
+};
+
 /* equipe */
 $("teamBtn").onclick = e => { e.preventDefault(); flushSave(); openTeam(); };
 async function openTeam() {

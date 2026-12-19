@@ -304,3 +304,102 @@ def nome_arquivo(mapa: str, com_fen: bool) -> str:
 def pendencias_header(p: list[str]) -> str:
     from urllib.parse import quote
     return quote(json.dumps(p, ensure_ascii=False)[:6000])
+
+
+# ------------------------------------------------------------------ novo ensaio pelo Caderno
+
+_PARCELA = re.compile(r"^\s*T?\s*(\d+)\s*[-_ ]?\s*R\s*(\d+)\s*$", re.I)
+
+
+def _dose_ha(d: str) -> str:
+    d = (d or "").strip()
+    return "" if d in ("", "-") else re.sub(r"\s*\.\s*ha(?:\s*-\s*[¹1])?", "/ha", d)
+
+
+def _iso(d: str) -> str:
+    m = re.match(r"\s*(\d{2})/(\d{2})/(\d{4})", d or "")
+    return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else ""
+
+
+def _coord_txt(v: str) -> str:
+    """O Caderno escreve S19°45'59.532" (letra na frente); a ficha entende 19°45'59.532"S."""
+    v = (v or "").strip()
+    m = re.match(r"^([NSEWLO])\s*(.+)$", v, re.I)
+    return f"{m.group(2)}{m.group(1).upper()}" if m else v
+
+
+def _croqui_caderno(cro: list[list[str]], codigos: set[str]) -> tuple[dict | None, str | None]:
+    """Croqui do Caderno ('T3R2' = tratamento 3, repetição 2) no formato do app ('3B' = tratamento 3, bloco B)."""
+    grade = [[m if (m := _PARCELA.match(c or "")) and int(m.group(1)) and int(m.group(2)) else None for c in linha] for linha in cro or []]
+    cols = [j for j in range(max((len(x) for x in grade), default=0)) if any(j < len(x) and x[j] for x in grade)]
+    linhas = [x for x in grade if any(m for m in x)]
+    if not linhas or not cols:
+        return None, "O Caderno não traz o croqui preenchido (parcelas T1R1, T2R1...). Monte o croqui no app depois de criar o ensaio."
+    cells, fora = [], set()
+    for x in linhas:
+        row = []
+        for j in cols:
+            m = x[j] if j < len(x) else None
+            if not m:
+                row.append("")
+                continue
+            t, r = str(int(m.group(1))), int(m.group(2))
+            if t not in codigos:
+                fora.add("T" + t)
+            row.append(f"{t}{chr(64 + r)}" if 1 <= r <= 26 else t)
+        cells.append(row)
+    aviso = ("O croqui tem tratamentos que não estão na lista: " + ", ".join(sorted(fora)) + ".") if fora else None
+    return {"kind": None, "corners": None, "rows": len(cells), "cols": len(cols), "margin": 8, "gx": 4, "gy": 5, "cells": cells}, aviso
+
+
+def ensaio_do_caderno(dados: bytes) -> dict:
+    """Ensaio novo montado a partir do Caderno: tratamentos com os números T como código, croqui, ficha e clima."""
+    g = _gerador()
+    from caderno import ler_caderno  # noqa: PLC0415 — vem da pasta do gerador
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            c = ler_caderno(_tmp_docx(dados, d))
+            E = g.Ensaio(c, {})
+        except Exception as ex:  # noqa: BLE001 — arquivo que não é Caderno
+            raise ValueError("Não consegui ler este arquivo como Caderno de campo (.docx exportado do sistema de ensaios).") from ex
+    if not E.T:
+        raise ValueError("Não encontrei a tabela de tratamentos no Caderno.")
+    info = ler(dados)
+    trts = []
+    for t, x in E.T.items():
+        partes = [" ".join(p for p in (p_["produto"], _dose_ha(p_.get("dose", ""))) if p) for p_ in x["prods"]]
+        rot = next((p_.get("rotulo") for p_ in x["prods"] if p_.get("rotulo")), "")
+        nome = " + ".join(partes) or x["nome"]
+        if rot and rot.lower() not in nome.lower():
+            nome = f"{rot}: {nome}"
+        trts.append({"code": str(t), "sigla": f"T{t}", "nome": nome, "ctrl": t == E.t_test})
+    croqui, aviso_croqui = _croqui_caderno(c.get("croqui"), {x["code"] for x in trts})
+    ap = c.get("aplicacoes") or []
+    pr = c["protocolo"]
+    aplic = "; ".join(f"{a.get('Aplicação Nº', '')} em {a.get('Data', '').split(' ')[0]}" for a in ap if a.get("Data"))
+    equip = " · ".join(v for v in (pr.get("Equipamento", ""), f"{c['volume_calda']} L/ha" if c.get("volume_calda") else "",
+                                    pr.get("Forma de Aplicação", "")) if v)
+    ficha = {"titulo": c.get("titulo_caderno") or pr.get("TITULO", ""), "responsavel": pr.get("Resp. Técnico") or c.get("responsavel", ""),
+             "fazenda": c.get("local", ""), "municipio": c.get("municipio", ""), "latitude": _coord_txt(c.get("lat", "")), "longitude": _coord_txt(c.get("long", "")),
+             "altitude": re.sub(r"\s*m$", "", c.get("alt", "")), "area_parcela": re.sub(r"\s*m2$", "", c.get("area_parcela", "")),
+             "data_instalacao": _iso(ap[0].get("Data", "")) if ap else _iso(c.get("data_inicio", "")), "sigla_dias": "DA1A",
+             "aplicacao": " — ".join(v for v in (equip, aplic) if v), "caderno": c["mapa"]}
+    dias = [{"d": _iso(x["data"]), "chuva": x["prec"], "tmax": x["tmax"], "tmin": x["tmin"], "ur": x["ur"]} for x in c.get("clima") or []]
+    if dias:
+        ficha["clima"] = {"fonte": "Caderno de campo", "dias": sorted((x for x in dias if x["d"]), key=lambda x: x["d"])}
+    ficha = {k: v for k, v in ficha.items() if v}
+    emp = info.get("empresa")
+    obs = [f"Criado a partir do Caderno {c['mapa']}."]
+    if c.get("delineamento") or c.get("n_rep"):
+        obs.append(f"{c.get('delineamento') or 'Delineamento não informado'}, {c.get('n_rep') or '?'} repetições, parcela {c.get('tamanho_parcela') or '–'}.")
+    avisos = [a for a in (aviso_croqui,) if a]
+    if croqui and str(c.get("n_rep") or "").isdigit():
+        n = sum(1 for r in croqui["cells"] for v in r if v)
+        if n != len(trts) * int(c["n_rep"]):
+            avisos.append(f"O croqui tem {n} parcelas, mas {len(trts)} tratamentos × {c['n_rep']} repetições dariam {len(trts) * int(c['n_rep'])}.")
+    ensaio = {"nome": c["mapa"] or "Ensaio do Caderno", "cliente": emp[0] if emp else "", "local": ", ".join(v for v in (c.get("local"), c.get("municipio")) if v),
+              "cultura": c.get("cultura", ""), "variedade": c.get("cultivar", ""), "observacoes": " ".join(obs), "tratamentos": trts, "ficha": ficha}
+    if croqui:
+        ensaio["croqui"] = croqui
+    return {"ensaio": ensaio, "delineamento": c.get("delineamento", ""), "n_rep": c.get("n_rep", ""), "parcela": c.get("tamanho_parcela", ""),
+            "aplicacoes": len(ap), "clima": len(dias), "aval": info["aval"], "avisos": avisos}
