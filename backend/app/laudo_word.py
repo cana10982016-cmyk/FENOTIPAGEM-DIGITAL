@@ -473,6 +473,7 @@ def ensaio_do_caderno(dados: bytes) -> dict:
              "fazenda": c.get("local", ""), "municipio": c.get("municipio", ""), "latitude": _coord_txt(c.get("lat", "")), "longitude": _coord_txt(c.get("long", "")),
              "altitude": re.sub(r"\s*m$", "", c.get("alt", "")), "area_parcela": re.sub(r"\s*m2$", "", c.get("area_parcela", "")),
              "data_instalacao": _iso(ap[0].get("Data", "")) if ap else _iso(c.get("data_inicio", "")), "sigla_dias": "DA1A",
+             "espacamento": "1,5",  # sempre 1,5 m entre linhas nos ensaios da InovaAgro
              "aplicacao": " — ".join(v for v in (equip, aplic) if v), "caderno": c["mapa"]}
     dias = [{"d": _iso(x["data"]), "chuva": x["prec"], "tmax": x["tmax"], "tmin": x["tmin"], "ur": x["ur"]} for x in c.get("clima") or []]
     if dias:

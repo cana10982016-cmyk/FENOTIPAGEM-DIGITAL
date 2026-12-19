@@ -40,6 +40,7 @@ NOMES_CIENTIFICOS = ['Saccharum officinarum', 'Colletotrichum falcatum', 'C. fal
 SC = 'cana-de-açúcar (Saccharum officinarum L.)'
 # identidade visual InovaAgro (cores do logo). VIS['on'] = False volta ao visual simples (preto e cinza).
 VIS = {'on': True, 'verde': '4E7A0B', 'verde2': '8CC63F', 'claro': 'EEF5E1', 'zebra': 'F5F9EE', 'cinza': '404040'}
+ESPACAMENTO = '1,5'  # m entre linhas: sempre 1,5 m nos ensaios da InovaAgro (Leandro, 19/12/2026)
 TAM_LEGENDA = 10  # títulos de tabelas e figuras, todos no mesmo tamanho
 COR_BARRA = '#5E8C12'
 
@@ -1362,7 +1363,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         f'realizado em condições de campo no município de {mun}/MG, durante o período de '
         f'{d_ini.strftime("%d/%m/%Y") if d_ini else "XX"} a {d_fim.strftime("%d/%m/%Y") if d_fim else "XX"}. O ensaio foi '
         f'conduzido na cultura da cana-de-açúcar, variedade {cultivar}, em área de {ciclo}. O plantio foi realizado no dia '
-        f'{plantio}, no espaçamento de XX m entre linhas. O ensaio foi composto por {ext(ntrat)} tratamentos e '
+        f'{plantio}, no espaçamento de {ESPACAMENTO} m entre linhas. O ensaio foi composto por {ext(ntrat)} tratamentos e '
         f'{ext(nrep) if nrep else "XX"} repetições, totalizando {ntrat * nrep if nrep else "XX"} parcelas. Cada unidade '
         f'experimental foi constituída por uma área de {fmt(area) if area else "XX"} m² ({fmt(l_m) if l_m else "XX"} m de '
         f'largura x {fmt(c_m) if c_m else "XX"} m de comprimento), empregando-se o delineamento em blocos casualizados. '
@@ -1404,7 +1405,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     D.par(f'A área utilizada era destinada ao cultivo de “{ciclo}”'
           + (', onde esta se encontrava em seu primeiro ciclo de produção' if ciclo == 'cana planta' else
              ', cujas plantas se encontravam em seu XX corte') +
-          f'. O plantio foi realizado no dia {plantio}, no espaçamento de XX m entre linhas e com uma densidade média de '
+          f'. O plantio foi realizado no dia {plantio}, no espaçamento de {ESPACAMENTO} m entre linhas e com uma densidade média de '
           f'XX plantas por hectare.')
     D.par('Os tratos culturais realizados foram os mesmos sugeridos a uma lavoura comercial. As manutenções '
           'fitossanitárias foram realizadas quando pertinente (Anexo I), evitando-se o uso de qualquer substância que '

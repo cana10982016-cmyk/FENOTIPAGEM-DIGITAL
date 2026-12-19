@@ -54,7 +54,7 @@ tratamentos foram estatisticamente semelhantes e trate as diferenças como numé
 dos produtos, clima do período, época/estádio da aplicação, pressão da praga ou doença), o que ele implica na prática, \
 e quando não houver diferença, o que o CV permite detectar. Comportamentos sem explicação biológica (ex.: altura que \
 diminui) devem ser apontados com cautela, com [XX – conferir ...].
-- O que os dados não trazem e o texto precisar (espaçamento, histórico da área, nota de campo) fica como \
+- O espaçamento entre linhas é sempre 1,5 m. O que os dados não trazem e o texto precisar (histórico da área, nota de campo) fica como \
 [XX – descrição curta] para o responsável revisar. Prefira omitir a especular.
 - Cite literatura só quando tiver certeza de que a obra existe e diz aquilo (autores consagrados da área). Cada obra \
 citada no texto como (AUTOR, ano) entra em referencias_extra, no formato ABNT dos exemplos. Na dúvida, não cite.

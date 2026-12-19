@@ -20,7 +20,7 @@ médias com letras, CV e médias, IR (%) de TCH/TAH, eficiência de Abbott (prag
 aplicação quando difere entre tratamentos, gráfico e Anexo II de clima, e texto de resultados a partir da estatística.
 
 ## O que fica em amarelo (XX)
-O que o Caderno não traz: espaçamento, densidade, tipo de ponta, BBCH, nº de plantas/metros amostrados, empresa
+O que o Caderno não traz (espaçamento é sempre 1,5 m, já fixo no gerador): densidade, tipo de ponta, BBCH, nº de plantas/metros amostrados, empresa
 requerente (se não estiver em `empresas.json`), fichas de produtos novos (`produtos.json`) e, em alguns Cadernos,
 o teste de médias. O programa lista essas pendências ao terminar.
 
