@@ -1208,7 +1208,8 @@ let curAv = null;
 function renderCampo() {
   const T = S.trial; T.campo = T.campo || [];
   if (!T.campo.find(a => a.id === curAv)) curAv = T.campo.length ? T.campo[T.campo.length - 1].id : null;
-  $("avTabs").innerHTML = T.campo.map(a => `<button class="btn ${a.id === curAv ? "primary" : ""}" data-av="${a.id}">${esc(a.rotulo || "Avaliação")}</button>`).join("") + `<button class="btn" id="avNew">+ Nova avaliação</button>`;
+  $("avTabs").innerHTML = T.campo.map(a => `<button class="btn ${a.id === curAv ? "primary" : ""}" data-av="${a.id}">${esc(a.rotulo || "Avaliação")}</button>`).join("") + `<button class="btn" id="avNew">+ Nova avaliação</button><button class="btn" id="avSisBtn" title="Planilha .xls exportada do sistema de ensaios, com os valores por parcela">Importar do sistema (.xls)</button>`;
+  $("avSisBtn").onclick = () => { $("avSisFile").value = ""; $("avSisFile").click(); };
   $("avTabs").querySelectorAll("[data-av]").forEach(b => b.onclick = () => { curAv = b.dataset.av; renderCampo(); });
   $("avNew").onclick = () => { const n = T.campo.length + 1, prev = T.campo[T.campo.length - 1]; T.campo.push({ id: "a" + Date.now().toString(36), rotulo: `${n}ª avaliação`, data: "", vars: prev ? [...prev.vars] : ["TCH", "ATR"], valores: {} }); curAv = T.campo[T.campo.length - 1].id; save(); renderCampo(); markDone(); };
   const a = T.campo.find(x => x.id === curAv), body = $("avBody");
@@ -1242,6 +1243,37 @@ function renderCampo() {
   $("avPasteOk").onclick = () => { const m = pasteCampo(a, $("avPasteTxt").value, pp); $("avPasteMsg").hidden = false; $("avPasteMsg").textContent = m; save(); markDone(); setTimeout(renderCampo, 1200); };
   $("avDel").onclick = () => { if ($("avDel").dataset.sure !== "1") { $("avDel").dataset.sure = "1"; $("avDel").textContent = "Confirmar exclusão"; return; } T.campo = T.campo.filter(x => x !== a); curAv = null; save(); renderCampo(); markDone(); };
 }
+/* importar avaliações da planilha do sistema de ensaios (.xls com os valores por parcela) */
+let avSis = null;
+$("avSisFile").onchange = async () => {
+  const f = $("avSisFile").files[0]; if (!f) return;
+  const box = $("avSis"); box.hidden = false; box.innerHTML = '<p class="hint" style="margin:0">Lendo a planilha…</p>'; avSis = null;
+  try {
+    await flushSave();
+    const fd = new FormData(); fd.append("planilha", f);
+    avSis = await API.upload(`/api/ensaios/${S.trial.id}/campo/sistema`, fd);
+    const T = S.trial, ja = new Set((T.campo || []).map(a => (a.rotulo || "") + "|" + (a.data || "")));
+    const lin = avSis.avaliacoes.map(a => `<tr><td>${esc(a.rotulo)}</td><td>${a.data ? esc(a.data.split("-").reverse().join("/")) : "–"}</td><td>${esc(a.vars.map(cvName).join(", "))}</td><td class="n">${Object.keys(a.valores).length}</td><td>${ja.has(a.rotulo + "|" + a.data) ? "substitui a que já existe" : "nova"}</td></tr>`).join("");
+    let h = `<b>Planilha do sistema: ${avSis.avaliacoes.length} avaliação(ões)</b><p class="hint" style="margin:4px 0 8px">Vai a média de cada parcela (das amostras) em cada data. Repetição 1 = bloco A, 2 = B…</p>
+      <div class="tw"><table class="res"><thead><tr><th>Avaliação</th><th>Data</th><th>Variáveis</th><th class="n">Parcelas</th><th></th></tr></thead><tbody>${lin}</tbody></table></div>`;
+    if (avSis.fora.length) h += `<div class="aviso">Parcelas da planilha que não estão no croqui (ficaram de fora): ${esc(avSis.fora.slice(0, 12).join(", "))}${avSis.fora.length > 12 ? "…" : ""}.</div>`;
+    if (avSis.ignoradas.length) h += `<div class="aviso">Variáveis que o app ainda não tem e não foram importadas: ${esc(avSis.ignoradas.join("; "))}.</div>`;
+    h += `<div class="btns"><button class="btn primary" id="avSisOk">Importar</button><button class="btn" id="avSisNo">Cancelar</button></div>`;
+    box.innerHTML = h;
+    $("avSisNo").onclick = () => { box.hidden = true; avSis = null; };
+    $("avSisOk").onclick = () => {
+      const T = S.trial; T.campo = T.campo || [];
+      avSis.avaliacoes.forEach((n, i) => {
+        const old = T.campo.find(a => a.rotulo === n.rotulo && (a.data || "") === (n.data || ""));
+        if (old) { old.vars = [...new Set([...(old.vars || []), ...n.vars])]; old.valores = old.valores || {}; Object.entries(n.valores).forEach(([p, v]) => old.valores[p] = { ...(old.valores[p] || {}), ...v }); }
+        else T.campo.push({ id: "a" + Date.now().toString(36) + i, rotulo: n.rotulo, data: n.data, vars: n.vars, valores: n.valores, origem: "sistema" });
+      });
+      T.campo.sort((x, y) => (x.data || "9").localeCompare(y.data || "9"));
+      curAv = T.campo.length ? T.campo[T.campo.length - 1].id : null;
+      box.hidden = true; toast(`${avSis.avaliacoes.length} avaliação(ões) importadas`); avSis = null; save(); renderCampo(); markDone();
+    };
+  } catch (e) { box.innerHTML = `<p class="err" style="margin:0">${esc(e.message)}</p>`; }
+};
 function pasteCampo(a, txt, pp) {
   const lines = txt.split(/\r?\n/).filter(l => l.trim()); if (lines.length < 2) return "Cole a linha de títulos e pelo menos uma linha de valores.";
   const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";

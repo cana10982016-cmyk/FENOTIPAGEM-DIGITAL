@@ -1,0 +1,71 @@
+"""Importação das avaliações de campo pela planilha .xls (HTML) do sistema de ensaios."""
+import os
+import tempfile
+
+os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="fenotipagem-sis-"))
+os.environ.setdefault("ADMIN_EMAIL", "admin@teste.com")
+os.environ.setdefault("ADMIN_PASSWORD", "senha-teste")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import campo_sistema  # noqa: E402
+from app.main import app  # noqa: E402
+
+TD = 'valign=center width="15px" scope="row"'
+
+
+def _planilha(n_trat=3, n_rep=2) -> bytes:
+    """Mesmo formato do sistema: perfilhos com 2 amostras por parcela (média + amostras + E%), TCH com 1 valor por parcela."""
+    h = ['<table><thead><tr><td><b>Código: 999 - TESTE</b></td></tr></thead></table>']
+    h.append('<table><thead><tr><th colspan="9">Tabela 1. Contagem de Perfilhos (m) - Geral - Geral</th></tr>'
+             '<tr><th>Produto</th><th>Tratamento</th><th>Repetições</th><th>30DAP04/06/2026</th><th>30DAP04/06/2026</th>'
+             '<th>E(%)</th><th>60DAP04/07/2026</th><th>60DAP04/07/2026</th><th>E(%)</th></tr></thead><tbody>')
+    for t in range(1, n_trat + 1):
+        for r in range(1, n_rep + 1):
+            m1, m2 = 3 + t + r / 10, 8 + t
+            e = f'<td scope="row" rowspan="{2 * n_rep}">0,00</td>' if r == 1 else ''
+            h.append(f'<tr><td {TD} rowspan="2">TRAT {t}Produto</td><td {TD} rowspan="2">{t}</td><td {TD} rowspan="2">{r}</td>'
+                     f'<td {TD} rowspan="2">{m1:.2f}'.replace(".", ",") + f'</td><td {TD}>1,00</td>{e}'
+                     f'<td {TD} rowspan="2">{m2:.2f}'.replace(".", ",") + f'</td><td {TD}>2,00</td>{e}</tr>'
+                     f'<tr><td {TD}>9,00</td><td {TD}>9,00</td></tr>')
+    h.append('</tbody></table>')
+    h.append('<table><thead><tr><th colspan="3">Tabela 2. Toneladas de Cana por ha (Kg) - Geral - Geral</th></tr>'
+             '<tr><th>Produto</th><th>Tratamento</th><th>Repetições</th><th>330DAP31/03/2027</th><th>E(%)</th></tr></thead><tbody>')
+    for t in range(1, n_trat + 1):
+        for r in range(1, n_rep + 1):
+            e = f'<td scope="row" rowspan="{n_rep}">0,00</td>' if r == 1 else ''
+            h.append(f'<tr><td {TD} rowspan="1">TRAT {t}</td><td {TD} rowspan="1">{t}</td><td {TD} rowspan="1">{r}</td>'
+                     f'<td {TD} rowspan="1"></td>{e}</tr>')  # ainda não colhido
+    h.append('</tbody></table>')
+    h.append('<table><tr><td>Tabela 3. Contagem de Perfilhos - Anova</td></tr><tr><td>Anova</td><td>30DAP</td></tr>'
+             '<tr><td>S.Q. Blocos</td><td>1,0</td></tr></table>')
+    return ("\ufeff" + "".join(h)).encode("utf-8")
+
+
+def test_ler_planilha():
+    L = campo_sistema.ler(_planilha())
+    assert L["variaveis"] == ["PERF"]
+    assert list(L["datas"]) == ["30 DAP", "60 DAP"]
+    d = L["datas"]["30 DAP"]
+    assert d["data"] == "2026-06-04" and len(d["valores"]) == 6
+    assert d["valores"][(2, 1)]["PERF"] == 5.1  # a média da parcela, não as amostras
+    assert L["datas"]["60 DAP"]["valores"][(3, 2)]["PERF"] == 11.0
+
+
+def test_importar_no_ensaio():
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        trts = [{"code": str(t), "sigla": f"T{t}", "nome": f"Trat {t}"} for t in (1, 2, 3)]
+        tid = c.post("/api/ensaios", json={"nome": "Sistema", "tratamentos": trts}).json()["id"]
+        r = c.post(f"/api/ensaios/{tid}/campo/sistema", files={"planilha": ("p.xls", _planilha())})
+        assert r.status_code == 422 and "croqui" in r.json()["detail"]
+        c.put(f"/api/ensaios/{tid}", json={"croqui": {"rows": 2, "cols": 2, "cells": [["1A", "2A"], ["1B", "3B"]]}})
+        r = c.post(f"/api/ensaios/{tid}/campo/sistema", files={"planilha": ("p.xls", _planilha())})
+        assert r.status_code == 200, r.text
+        out = r.json()
+        assert [a["rotulo"] for a in out["avaliacoes"]] == ["30 DAP", "60 DAP"]
+        assert set(out["avaliacoes"][0]["valores"]) == {"1A", "2A", "1B", "3B"}
+        assert out["avaliacoes"][0]["valores"]["3B"]["PERF"] == "6,2"
+        assert out["fora"] == ["T2R2", "T3R1"]
+        assert c.post(f"/api/ensaios/{tid}/campo/sistema", files={"planilha": ("p.xlsx", b"PK\x03\x04xx")}).status_code == 422
