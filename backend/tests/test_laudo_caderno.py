@@ -116,3 +116,26 @@ def test_novo_ensaio_pelo_caderno():
         again = c.post("/api/ensaios/caderno/ler", files={"caderno": ("c.docx", cad)}).json()
         assert again["existente"]["id"] == tid
         assert c.post("/api/ensaios/caderno/ler", files={"caderno": ("c.docx", b"nao e docx")}).status_code == 422
+
+
+def test_caderno_guardado_no_ensaio():
+    """Depois de importado, o Caderno fica no ensaio: o laudo sai sem enviar o arquivo de novo."""
+    cad = Path(CAD).read_bytes()
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        tid = c.post("/api/ensaios", json={"nome": "Caderno guardado"}).json()["id"]
+        assert c.get(f"/api/ensaios/{tid}/caderno").json()["caderno"] is None
+        r = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler")
+        assert r.status_code == 422 and "Envie" in r.json()["detail"]
+        assert c.post(f"/api/ensaios/{tid}/caderno", files={"caderno": ("x.docx", b"nada")}).status_code == 422
+        assert c.get(f"/api/ensaios/{tid}/caderno").json()["caderno"] is None
+        g = c.post(f"/api/ensaios/{tid}/caderno", files={"caderno": ("Caderno 194.docx", cad)}).json()["caderno"]
+        assert g["nome"] == "Caderno 194.docx" and g["em"]
+        info = c.post(f"/api/ensaios/{tid}/laudo-caderno/ler").json()
+        assert info["trats"] and info["guardado"]["nome"] == "Caderno 194.docx"
+        r = c.post(f"/api/ensaios/{tid}/laudo-caderno.docx", data={"teste": "scottknott", "alpha": "0.1"})
+        assert r.status_code == 200, r.text
+        c.delete(f"/api/ensaios/{tid}")
+        from app import config
+        assert not (config.DATA_DIR / "cadernos" / f"{tid}.docx").exists()

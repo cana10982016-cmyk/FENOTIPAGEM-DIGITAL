@@ -406,8 +406,9 @@
   <form id="lwForm" method="dialog">
     <button type="button" class="dlg-x" id="lwX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
     <h2 id="lwTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Laudo do Caderno (Word)</h2>
-    <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios). O laudo sai em Word no modelo da InovaAgro, com as avaliações de campo do Caderno. Com fenotipagem, entra também uma seção com os índices dos voos deste ensaio: tabelas com letras, gráfico e mapa.</p>
+    <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios); ele fica guardado no ensaio e não precisa ser enviado de novo. O laudo sai em Word no modelo da InovaAgro, com as avaliações de campo do Caderno. Com fenotipagem, entra também uma seção com os índices dos voos deste ensaio: tabelas com letras, gráfico e mapa.</p>
     <div class="field"><label for="lwCad">Caderno de campo (.docx)</label><input type="file" id="lwCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+    <p class="hint" id="lwGuard" style="margin:-4px 0 8px"></p>
     <div id="lwResumo"></div>
     <div id="lwOpts" hidden>
       <div class="ctrls" style="margin:10px 0 0">
@@ -448,7 +449,7 @@
   <form id="ncForm" method="dialog">
     <button type="button" class="dlg-x" id="ncX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
     <h2 id="ncTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Novo ensaio pelo Caderno</h2>
-    <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios). O app lê os tratamentos (com os números T como código, que é o que o laudo usa), o croqui, a ficha e o clima. Confira e ajuste antes de criar.</p>
+    <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios); ele fica guardado no ensaio e não precisa ser enviado de novo. O app lê os tratamentos (com os números T como código, que é o que o laudo usa), o croqui, a ficha e o clima. Confira e ajuste antes de criar.</p>
     <div class="field"><label for="ncCad">Caderno de campo (.docx)</label><input type="file" id="ncCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
     <div id="ncResumo"></div>
     <div id="ncEd" hidden>
@@ -466,7 +467,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=52"></script>
+<script src="app.js?v=53"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

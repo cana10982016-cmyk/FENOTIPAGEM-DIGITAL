@@ -170,6 +170,9 @@ $("ncForm").onsubmit = async ev => {
   $("ncOk").disabled = true; $("ncErr").textContent = "";
   try {
     const t = await API.post("/api/ensaios", body);
+    // guarda o Caderno no ensaio: o laudo em Word usa este arquivo sem pedir de novo
+    const cf = $("ncCad").files[0];
+    if (cf) { try { const fd = new FormData(); fd.append("caderno", cf); await API.upload(`/api/ensaios/${t.id}/caderno`, fd); } catch (_) { } }
     ncFecha(); toast("Ensaio criado a partir do Caderno"); openTrial(t.id, "ensaio");
   } catch (err) { $("ncErr").textContent = err.message; $("ncOk").disabled = false; }
 };
@@ -1886,22 +1889,37 @@ $("expLaudo").onclick = () => {
   if (!$("lwData").value) $("lwData").value = new Date().toISOString().slice(0, 10);
   $("lwDlg").showModal(); $("lwDlg").scrollTop = 0;
   if (LW.info && LW.tid !== S.trial.id) { LW.info = null; $("lwCad").value = ""; lwRender(); }
+  if (!LW.info && !$("lwCad").files.length) lwLer(null, true);
 };
+function lwGuardadoTxt(g) {
+  if (!g) return "";
+  const d = g.em ? new Date(g.em).toLocaleDateString("pt-BR") : "";
+  return `Usando o Caderno já guardado neste ensaio: <b>${esc(g.nome)}</b>${d ? " (" + d + ")" : ""}. Para usar outro, escolha o arquivo acima.`;
+}
 $("lwCancel").onclick = lwFecha; $("lwX").onclick = lwFecha;
 $("lwDlg").addEventListener("click", e => {
   if (e.target !== $("lwDlg")) return;
   const r = $("lwDlg").getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lwFecha();
 });
-$("lwCad").onchange = async () => {
-  const f = $("lwCad").files[0]; LW.info = null; lwRender(); if (!f) return;
+$("lwCad").onchange = () => { const f = $("lwCad").files[0]; LW.info = null; lwRender(); if (f) lwLer(f, false); };
+/* lê o Caderno enviado agora ou, sem arquivo, o que já está guardado no ensaio (importado antes) */
+async function lwLer(f, guardado) {
   const seq = ++LW.seq;
-  $("lwResumo").innerHTML = '<p class="hint">Lendo o Caderno…</p>'; $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
+  $("lwErr").textContent = ""; $("lwPend").innerHTML = "";
+  if (guardado) {
+    $("lwGuard").innerHTML = "";
+    let g = null;
+    try { g = (await API.get(`/api/ensaios/${S.trial.id}/caderno`)).caderno; } catch (_) { }
+    if (seq !== LW.seq || !g) return;
+  }
+  $("lwResumo").innerHTML = '<p class="hint">Lendo o Caderno…</p>';
   try {
     await flushSave();
-    const fd = new FormData(); fd.append("caderno", f);
+    const fd = new FormData(); if (f) fd.append("caderno", f);
     const info = await API.upload(`/api/ensaios/${S.trial.id}/laudo-caderno/ler`, fd);
     if (seq !== LW.seq) return;
+    $("lwGuard").innerHTML = lwGuardadoTxt(guardado ? info.guardado : null);
     LW.info = info; LW.tid = S.trial.id;
     if (info.teste && info.teste.k) { $("lwTest").value = info.teste.k; const a = String(info.teste.nivel / 100); if ([...$("lwAlpha").options].some(o => o.value === a)) $("lwAlpha").value = a; }
     const e = info.empresa || [];
@@ -1916,12 +1934,13 @@ $("lwCad").onchange = async () => {
     if (info.indices.some(v => v.k === "CC")) $("lwMapa").value = "CC";
   } catch (err) { if (seq === LW.seq) { $("lwResumo").innerHTML = ""; $("lwErr").textContent = err.message; } }
   lwRender();
-};
+}
 document.querySelectorAll('input[name="lwModo"]').forEach(r => r.onchange = lwRender);
 function lwRender() {
   const I = LW.info, com = lwModoCom();
   $("lwOpts").hidden = !I; $("lwOk").disabled = !I; $("lwFen").hidden = !com;
-  if (!I) { if (!$("lwCad").files.length) $("lwResumo").innerHTML = ""; return; }
+  if (!I) { if (!$("lwCad").files.length) { $("lwResumo").innerHTML = ""; $("lwGuard").innerHTML = ""; } return; }
+  if ($("lwCad").files.length) $("lwGuard").innerHTML = "";
   const linhas = [["Ensaio", I.mapa], ["Empresa", I.empresa ? I.empresa[0] : "não identificada no Caderno"], ["Cultura", [I.cultura, I.cultivar].filter(Boolean).join(" · ")],
     ["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
     ["Tratamentos", I.trats.map(t => `T${t.t} ${t.nome}${t.dose && t.dose !== "-" ? " (" + t.dose + ")" : ""}`).join("; ")],
@@ -1950,9 +1969,10 @@ $("lwIaSalvar").onclick = async () => {
 };
 $("lwForm").onsubmit = async ev => {
   ev.preventDefault();
-  const I = LW.info, f = $("lwCad").files[0]; if (!I || !f) return;
+  const I = LW.info, f = $("lwCad").files[0]; if (!I) return;
   const com = lwModoCom(), fd = new FormData();
-  fd.append("caderno", f); fd.append("teste", $("lwTest").value); fd.append("alpha", $("lwAlpha").value);
+  if (f) fd.append("caderno", f);
+  fd.append("teste", $("lwTest").value); fd.append("alpha", $("lwAlpha").value);
   fd.append("fenotipagem", com ? "true" : "false"); fd.append("emissao", $("lwData").value || "");
   if (com) {
     const ks = [...$("lwVars").querySelectorAll("input:checked")].map(x => x.value), vs = [...$("lwVoos").querySelectorAll("input:checked")].map(x => x.value);
