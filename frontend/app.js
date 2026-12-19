@@ -554,7 +554,7 @@ function fitCorners() {
 }
 $("fitCorners").onclick = fitCorners;
 const CQ = { cRows: "rows", cCols: "cols", cMargin: "margin", gX: "gx", gY: "gy" };
-function fillCroq() { for (const [k, f] of Object.entries(CQ)) $(k).value = C()[f]; renderCroqTbl(); }
+function fillCroq() { for (const [k, f] of Object.entries(CQ)) $(k).value = C()[f]; $("cRet").checked = C().retangular !== false; renderCroqTbl(); }
 for (const [k, f] of Object.entries(CQ)) $(k).addEventListener("input", e => {
   if (e.target.value === "") return; const v = Math.max(+e.target.min || 0, Math.min(+e.target.max || 99, parseInt(e.target.value) || 0));
   C()[f] = v; if (f === "rows" || f === "cols") renderCroqTbl(); croqStatus(); draw(); save();
@@ -601,6 +601,14 @@ function croqStatus() {
   const p = parsedPlots(), el = $("croqStatus"), blocks = new Set(p.plots.filter(x => x.bloco).map(x => x.bloco));
   el.classList.toggle("warn", p.bad > 0 || !p.plots.length || p.rep);
   el.textContent = !p.plots.length ? "Preencha a identificação das parcelas." : p.bad ? `${p.bad} parcela(s) com tratamento não encontrado no cadastro.` : `${p.plots.length} parcelas · ${new Set(p.plots.map(x => x.trt.code)).size} tratamentos · ${blocks.size} blocos.` + (p.rep ? " Há códigos repetidos: cada parcela foi identificada pela posição (linha e coluna). Para a análise em blocos (DBC), escreva o nº do tratamento + a letra do bloco (ex.: 1A, 2A, 1B)." : "");
+  const f0 = curFlight(), ar = f0 && areasParcelas(f0), fm = (v, d = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  if (ar && p.plots.length) {
+    const dif = ar.max > 0 ? (ar.max - ar.min) / ar.max : 0;
+    el.innerHTML = esc(el.textContent) + `<br>Parcela: ${fm(ar.lw)} × ${fm(ar.lh)} m (${fm(ar.lw * ar.lh, 0)} m²).`
+      + (dif > 0.02 ? ` <b>As parcelas estão com tamanhos diferentes (de ${fm(ar.min, 0)} a ${fm(ar.max, 0)} m²)</b> porque o croqui não está retangular. <div class="btns" style="margin-top:6px"><button class="btn" id="cIgualar">Igualar as parcelas</button></div>` : "");
+    if (dif > 0.02) el.classList.add("warn");
+    if ($("cIgualar")) $("cIgualar").onclick = igualarParcelas;
+  }
   markDone();
 }
 function bil(q, u, v) { return [(1 - u) * (1 - v) * q[0][0] + u * (1 - v) * q[1][0] + u * v * q[2][0] + (1 - u) * v * q[3][0], (1 - u) * (1 - v) * q[0][1] + u * (1 - v) * q[1][1] + u * v * q[2][1] + (1 - u) * v * q[3][1]]; }
@@ -636,6 +644,67 @@ function renderCroqData() {
     catch (e) { toast(e.message); }
   };
 }
+
+/* ---------------------------------------------------------------- parcelas do mesmo tamanho */
+// croqui retangular = todas as parcelas com a mesma área. As contas são feitas em metros (lon/lat) ou em pixels (sem georreferência).
+const retOn = () => C().retangular !== false;
+function metr(f, cs) {
+  if (C().kind === "lonlat") {
+    const lon0 = cs[0][0], lat0 = cs[0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+    return { pts: cs.map(p => [(p[0] - lon0) * kx, (p[1] - lat0) * ky]), back: q => [lon0 + q[0] / kx, lat0 + q[1] / ky] };
+  }
+  const W = f ? f.previa_w : 1, H = f ? f.previa_h : 1;
+  return { pts: cs.map(p => [p[0] * W, p[1] * H]), back: q => [q[0] / W, q[1] / H] };
+}
+const vsub = (a, b) => [a[0] - b[0], a[1] - b[1]], vadd = (a, b) => [a[0] + b[0], a[1] + b[1]], vmul = (a, k) => [a[0] * k, a[1] * k];
+const vdot = (a, b) => a[0] * b[0] + a[1] * b[1], vnorm = a => { const n = Math.hypot(a[0], a[1]) || 1; return [a[0] / n, a[1] / n]; };
+// eixos do croqui: u ao longo da borda de cima (canto 1 → 2), v da borda de cima para a de baixo
+function eixos(P) {
+  const u = vnorm(vadd(vsub(P[1], P[0]), vsub(P[2], P[3])));
+  let v = [-u[1], u[0]]; if (vdot(vadd(vsub(P[3], P[0]), vsub(P[2], P[1])), v) < 0) v = vmul(v, -1);
+  return { u, v };
+}
+// arrastar o canto i mantendo o retângulo: o canto oposto fica parado e o croqui não gira
+function cantoRetangular(f, cs, i, w) {
+  const T = metr(f, [...cs, w]), P = T.pts.slice(0, 4), { u, v } = eixos(P), j = (i + 2) % 4, d = vsub(T.pts[4], P[j]);
+  const a = vdot(d, u), b = vdot(d, v); if (Math.abs(a) < 1e-9 || Math.abs(b) < 1e-9) return null;
+  const out = []; out[j] = P[j]; out[i] = vadd(P[j], vadd(vmul(u, a), vmul(v, b)));
+  const k = (i + 1) % 4, l = (i + 3) % 4, Au = vadd(P[j], vmul(u, a)), Bv = vadd(P[j], vmul(v, b));
+  if (i % 2 === 0) { out[k] = Bv; out[l] = Au; } else { out[k] = Au; out[l] = Bv; }
+  return out.map(T.back);
+}
+// o retângulo que melhor cabe nos 4 cantos atuais (mesmo centro, giro, largura e altura médias)
+function esquadrar(f, cs) {
+  const T = metr(f, cs), P = T.pts, { u, v } = eixos(P), c = vmul(P.reduce(vadd, [0, 0]), .25);
+  const w = (Math.abs(vdot(vsub(P[1], P[0]), u)) + Math.abs(vdot(vsub(P[2], P[3]), u))) / 4;
+  const h = (Math.abs(vdot(vsub(P[3], P[0]), v)) + Math.abs(vdot(vsub(P[2], P[1]), v))) / 4;
+  return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => T.back(vadd(c, vadd(vmul(u, x), vmul(v, y)))));
+}
+function girar(f, cs, ang) {
+  const T = metr(f, cs), P = T.pts, c = vmul(P.reduce(vadd, [0, 0]), .25), co = Math.cos(ang), si = Math.sin(ang);
+  return P.map(p => { const d = vsub(p, c); return T.back(vadd(c, [d[0] * co - d[1] * si, d[0] * si + d[1] * co])); });
+}
+// tamanho das parcelas (sem a bordadura) no croqui desta data, em metros
+function areasParcelas(f) {
+  const cs = cornersOf(f); if (!cs || C().kind !== "lonlat") return null;
+  const T = metr(f, cs), { rows, cols } = C(), A = [], area = q => Math.abs(q.reduce((s, p, i) => { const n = q[(i + 1) % 4]; return s + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) A.push(area(plotQuad(T.pts, r, c)));
+  const q = plotQuad(T.pts, 0, 0), lw = Math.hypot(...vsub(q[1], q[0])), lh = Math.hypot(...vsub(q[3], q[0]));
+  return { min: Math.min(...A), max: Math.max(...A), lw, lh };
+}
+// alça de girar: acima do meio da borda de cima (na tela)
+function alcaGiro(f) {
+  const cp = cornersPix(f); if (!cp) return null; const s = cp.map(scr), c = vmul(s.reduce(vadd, [0, 0]), .25), m = vmul(vadd(s[0], s[1]), .5);
+  return { m, h: vadd(m, vmul(vnorm(vsub(m, c)), 32)), c };
+}
+function igualarParcelas() {
+  const f = curFlight(); if (!f || !C().corners) return;
+  C().corners = esquadrar(f, C().corners);
+  for (const k of Object.keys(C().por_voo || {})) C().por_voo[k] = esquadrar(f, C().por_voo[k]);
+  C().retangular = true; $("cRet").checked = true; croqStatus(); renderCroqData(); draw(); save();
+  toast("Croqui retangular: todas as parcelas com o mesmo tamanho. Recalcule os índices.");
+}
+$("cRet").onchange = () => { if ($("cRet").checked) igualarParcelas(); else { C().retangular = false; save(); croqStatus(); draw(); } };
 
 /* ---------------------------------------------------------------- processar */
 $("thrMode").onchange = () => { S.trial.ajustes.thr_mode = $("thrMode").value; $("thrFixedF").hidden = $("thrMode").value !== "fixed"; S.masks = {}; draw(); save(); };
@@ -738,6 +807,8 @@ function draw() {
   }
   if (S.step === "croqui") {
     ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); poly(cp); ctx.stroke(); ctx.setLineDash([]);
+    const al = alcaGiro(f);
+    if (al) { ctx.strokeStyle = "#ffd54a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(al.m[0], al.m[1]); ctx.lineTo(al.h[0], al.h[1]); ctx.stroke(); ctx.beginPath(); ctx.arc(al.h[0], al.h[1], 9, 0, 7); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 12px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⟳", al.h[0], al.h[1] + .5); }
     cp.forEach((pt, i) => { const s = scr(pt); ctx.beginPath(); ctx.arc(s[0], s[1], 9, 0, 7); ctx.fillStyle = "#ffd54a"; ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "#222"; ctx.font = '700 11px "IBM Plex Sans",Inter,system-ui,sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), s[0], s[1] + .5); });
   }
   pcDraw(f);
@@ -753,13 +824,15 @@ cv.addEventListener("pointerdown", e => {
   if (cmpFlight(f) && Math.abs(p[0] - cmpX()) < 14) { drag = { cortina: true }; return; }
   if (S.pick) {
     S.pick.pts.push(unscr(p));
-    if (S.pick.pts.length === 4) { const novos = S.pick.pts.map(q => toWorld(f, q)); if (croqDaData(f)) C().por_voo = { ...(C().por_voo || {}), [f.id]: novos }; else { C().kind = kindFor(f); C().corners = novos; } setPick(null); croqStatus(); save(); toast("Cantos marcados. Arraste para ajustar."); }
+    if (S.pick.pts.length === 4) { let novos = S.pick.pts.map(q => toWorld(f, q)); if (!croqDaData(f)) C().kind = kindFor(f); if (retOn()) novos = esquadrar(f, novos); if (croqDaData(f)) C().por_voo = { ...(C().por_voo || {}), [f.id]: novos }; else { C().kind = kindFor(f); C().corners = novos; } setPick(null); croqStatus(); save(); toast("Cantos marcados. Arraste para ajustar."); }
     else setPick(S.pick);
     draw(); return;
   }
   if (S.step === "croqui" && C().corners) {
     const cp = cornersPix(f), i = cp.findIndex(c => { const s = scr(c); return Math.hypot(s[0] - p[0], s[1] - p[1]) < 14; });
-    if (i >= 0) { drag = { corner: i }; return; }
+    if (i >= 0) { drag = { corner: i, base: cornersOf(f).map(q => [q[0], q[1]]) }; return; }
+    const al = alcaGiro(f);
+    if (al && Math.hypot(al.h[0] - p[0], al.h[1] - p[1]) < 14) { drag = { giro: true, c: al.c, a0: Math.atan2(p[1] - al.c[1], p[0] - al.c[0]), base: cornersOf(f).map(q => [q[0], q[1]]) }; cornersEditaveis(f); return; }
     // data que não é a de referência: arrastar o croqui pelo meio move o croqui só desta data
     if (croqDaData(f) && noPoly(cp.map(scr), p)) { const cs = cornersEditaveis(f); drag = { croqData: true, w0: toWorld(f, unscr(p)), base: cs.map(q => [q[0], q[1]]) }; cv.style.cursor = "move"; renderCroqData(); return; }
   }
@@ -769,7 +842,17 @@ cv.addEventListener("pointermove", e => {
   const p = evPt(e); if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p); const f = curFlight(); if (!f || !S.bmp[f.id]) return;
   if (drag && drag.pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; zoomAt(drag.c, drag.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / drag.d / S.view.s); return; }
   if (drag && drag.cortina) { S.cortina = Math.max(.02, Math.min(.98, p[0] / (cv.width / DPR))); hideTip(); draw(); return; }
-  if (drag && drag.corner != null) { cornersEditaveis(f)[drag.corner] = toWorld(f, unscr(p)); renderCroqData(); draw(); return; }
+  if (drag && drag.corner != null) {
+    const cs = cornersEditaveis(f), w = toWorld(f, unscr(p));
+    if (retOn()) { const r = cantoRetangular(f, drag.base, drag.corner, w); if (r) r.forEach((q, k) => { cs[k] = q; }); }
+    else cs[drag.corner] = w;
+    renderCroqData(); draw(); return;
+  }
+  if (drag && drag.giro) {
+    // na tela o y cresce para baixo; em metros, para cima: o ângulo troca de sinal (lon/lat)
+    const da = Math.atan2(p[1] - drag.c[1], p[0] - drag.c[0]) - drag.a0, cs = cornersEditaveis(f);
+    girar(f, drag.base, C().kind === "lonlat" ? -da : da).forEach((q, k) => { cs[k] = q; }); draw(); hideTip(); return;
+  }
   if (drag && drag.croqData) {
     const w = toWorld(f, unscr(p)), dx = w[0] - drag.w0[0], dy = w[1] - drag.w0[1];
     C().por_voo[f.id] = drag.base.map(q => [q[0] + dx, q[1] + dy]); draw(); hideTip(); return;
@@ -777,7 +860,7 @@ cv.addEventListener("pointermove", e => {
   if (drag && drag.pan) { if (!drag.moved && Math.hypot(p[0] - drag.x, p[1] - drag.y) < 5) return; drag.moved = true; S.view.tx = drag.tx + p[0] - drag.x; S.view.ty = drag.ty + p[1] - drag.y; draw(); hideTip(); return; }
   hover(p);
 });
-const endPtr = e => { const d = drag; ptrs.delete(e.pointerId); if (d && (d.corner != null || d.croqData)) save(); if (ptrs.size < 2 && d && d.pinch) drag = null; if (!ptrs.size) { drag = null; cv.style.cursor = ""; } if (e.type === "pointerup" && d && d.pan && !d.moved) clickAt(evPt(e)); };
+const endPtr = e => { const d = drag; ptrs.delete(e.pointerId); if (d && (d.corner != null || d.croqData || d.giro)) { save(); croqStatus(); } if (ptrs.size < 2 && d && d.pinch) drag = null; if (!ptrs.size) { drag = null; cv.style.cursor = ""; } if (e.type === "pointerup" && d && d.pan && !d.moved) clickAt(evPt(e)); };
 cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr); cv.addEventListener("pointerleave", () => { if (!S.pin) hideTip(); });
 cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(evPt(e), Math.exp(-e.deltaY * .0015)); }, { passive: false });
 function zoomAt(c, f) { const s = Math.max(.02, Math.min(60, S.view.s * f)), k = s / S.view.s; S.view.tx = c[0] - (c[0] - S.view.tx) * k; S.view.ty = c[1] - (c[1] - S.view.ty) * k; S.view.s = s; draw(); }
@@ -1027,6 +1110,7 @@ function alTxt(f) {
 }
 function renderAlinhar() {
   if (!S.trial) return;
+  croqStatus();
   renderCroqData();
   const geo = alGeo(), opts = l => l.map(f => `<option value="${f.id}">${esc(vooLabel(f))}</option>`).join("");
   const byDate = [...geo].sort((a, b) => (a.data_voo || "").localeCompare(b.data_voo || "") || a.id - b.id);
