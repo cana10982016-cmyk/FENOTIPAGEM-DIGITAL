@@ -364,6 +364,8 @@ def gerar(t, caderno: bytes, teste: str, alpha: float, com_fen: bool, ks: list[s
         except Exception as ex:  # noqa: BLE001 — sem a IA, o laudo sai com os textos automáticos
             aviso_ia = (f"A IA não conseguiu escrever os textos ({type(ex).__name__}: {str(ex)[:120]}): saíram os textos "
                         + ("preparados para o ensaio." if info["textos"] else "automáticos."))
+    if not com_fen:
+        tx.pop("fenotipagem", None)  # seção montada à mão no texto do ensaio só entra quando a pessoa pede fenotipagem
     if com_fen:
         msg = conferir_tratamentos(t, info["trats"])
         if msg:
