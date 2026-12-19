@@ -45,6 +45,40 @@ TAM_LEGENDA = 10  # títulos de tabelas e figuras, todos no mesmo tamanho
 COR_BARRA = '#5E8C12'
 
 
+def secoes_extra(D, secoes, ntab, nfig, local_cap, ano):
+    """Subseções extras de resultados vindas dos textos: [{titulo, blocos: [{par}|{tabela}|{figura}]}].
+    tabela: {legenda, linhas, cab, larguras, nota}; figura: {arquivo|png_b64, legenda, largura_cm}.
+    Nos textos, {TAB} e {FIG} viram o número da próxima tabela/figura; {TAB+1} etc. também."""
+    import base64
+
+    def sub(txt):
+        txt = re.sub(r'\{TAB\+(\d+)\}', lambda m: str(ntab + int(m.group(1))), txt)
+        txt = re.sub(r'\{FIG\+(\d+)\}', lambda m: str(nfig + int(m.group(1))), txt)
+        return txt.replace('{TAB}', str(ntab)).replace('{FIG}', str(nfig))
+    for sx in secoes:
+        D.titulo(sx['titulo'], 1)
+        for b in sx.get('blocos', []):
+            if 'par' in b:
+                D.par(sub(b['par']))
+            elif 'tabela' in b:
+                tb = b['tabela']
+                D.par(f'**Tabela {ntab}.** {sub(tb["legenda"])}. {local_cap}. {ano}.', estilo='legenda')
+                D.tabela(tb['linhas'], larguras=tb.get('larguras'), cab=tb.get('cab', 1), tam=tb.get('tam', 9),
+                         mesclar=[tuple(m) for m in tb.get('mesclar', [])] or None)
+                if tb.get('nota'):
+                    D.par(sub(tb['nota']), estilo='nota', depois=4)
+                ntab += 1
+            elif 'figura' in b:
+                fg = b['figura']
+                png = open(fg['arquivo'], 'rb').read() if fg.get('arquivo') else base64.b64decode(fg['png_b64'])
+                _p = D.imagem(png, largura_cm=fg.get('largura_cm', 15), altura_max_cm=fg.get('altura_max_cm', 9))
+                if _p is not None:
+                    _p.paragraph_format.keep_with_next = True
+                D.par(f'**Figura {nfig}.** {sub(fg["legenda"])}. {local_cap}. {ano}.', estilo='nota', tam=TAM_LEGENDA)
+                nfig += 1
+    return ntab, nfig
+
+
 # =====================================================================
 # Utilidades de formatação
 # =====================================================================
@@ -1337,6 +1371,8 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     if fen:
         import fenotipagem
         itens.append((1, f'4.{len(secs_presentes) + 1} {fenotipagem.TITULO_SECAO}'))
+    for k, sx in enumerate(tx.get('secoes_extra', [])):  # subseções extras de resultados (ex.: análises complementares)
+        itens.append((1, f'4.{len(secs_presentes) + (2 if fen else 1) + k} {sx["titulo"]}'))
     itens += [(0, '5. CONCLUSÕES'), (0, '6. REFERÊNCIAS BIBLIOGRÁFICAS'), (1, 'ANEXO I'), (1, 'ANEXO II')]
     D.sumario(itens)
     D.iniciar_corpo()
@@ -1572,7 +1608,8 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         for p in disc.get(s, []) or []:
             D.par(p)
     if fen:
-        fenotipagem.secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=nfig)
+        ntab, nfig = fenotipagem.secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=nfig)
+    ntab, nfig = secoes_extra(D, tx.get('secoes_extra', []), ntab, nfig, local_cap, ano)
     if tx.get('fechamento'):
         for p in tx['fechamento']:
             D.par(p)
