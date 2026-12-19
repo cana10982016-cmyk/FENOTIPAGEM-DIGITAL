@@ -145,7 +145,7 @@ def texto_data(fen, E, d, ntab):
 def _tabela(D, E, fen, d, ntab, local_cap, ano):
     idx = fen['indices']
     trats = list(E.T.keys())
-    D.par(f'**TABELA {ntab}.** Índices de vegetação obtidos por imagens RGB de drone na cultura da cana-de-açúcar '
+    D.par(f'**Tabela {ntab}.** Índices de vegetação obtidos por imagens RGB de drone na cultura da cana-de-açúcar '
           f'(Saccharum officinarum L.) em função dos tratamentos avaliados, em {d["rotulo"]}. {local_cap}. {ano}.',
           estilo='legenda')
     r1 = ['Tratamentos', E.dose_cab] + [i['sigla'] for i in idx]
@@ -187,6 +187,11 @@ def grafico(fen, E):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+    try:
+        import visual
+        visual.fonte_graficos()
+    except Exception:  # noqa: BLE001
+        pass
     k = fen.get('principal') or fen['indices'][0]['k']
     info = _idx(fen).get(k) or fen['indices'][0]
     trats = list(E.T.keys())
@@ -246,7 +251,7 @@ def secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=2):
             _p.paragraph_format.keep_with_next = True
         D.par(f'**Figura {nfig}.** {idx[k]["nome"]} por tratamento nas datas de avaliação por imagem de drone. '
               f'Letras iguais na mesma data não diferem pelo teste de {fen.get("teste", "XX")} ({fen.get("nivel", "XX")}%). '
-              f'{local_cap}. {ano}.', estilo='nota')
+              f'{local_cap}. {ano}.', estilo='nota', tam=10)
         nfig += 1
     except Exception as e:  # matplotlib ausente: segue sem o gráfico
         E.pend(f'Gráfico da fenotipagem não gerado ({e}).')
@@ -260,7 +265,7 @@ def secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=2):
             _p.paragraph_format.keep_with_next = True
         D.par(f'**Figura {nfig}.** Ortomosaico da área experimental em {mp["rotulo"]} com as parcelas coloridas pelo índice '
               f'{mp.get("indice", idx[k]["nome"])}{" (" + mp["faixa"] + ")" if mp.get("faixa") else ""}. '
-              f'{local_cap}. {ano}.', estilo='nota')
+              f'{local_cap}. {ano}.', estilo='nota', tam=10)
         nfig += 1
     return ntab, nfig
 

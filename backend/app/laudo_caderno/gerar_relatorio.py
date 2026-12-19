@@ -40,6 +40,7 @@ NOMES_CIENTIFICOS = ['Saccharum officinarum', 'Colletotrichum falcatum', 'C. fal
 SC = 'cana-de-açúcar (Saccharum officinarum L.)'
 # identidade visual InovaAgro (cores do logo). VIS['on'] = False volta ao visual simples (preto e cinza).
 VIS = {'on': True, 'verde': '4E7A0B', 'verde2': '8CC63F', 'claro': 'EEF5E1', 'zebra': 'F5F9EE', 'cinza': '404040'}
+TAM_LEGENDA = 10  # títulos de tabelas e figuras, todos no mesmo tamanho
 COR_BARRA = '#5E8C12'
 
 
@@ -128,6 +129,7 @@ class Doc:
             pf.space_after = Pt(0 if depois is None else depois)
         elif estilo == 'legenda':  # título de tabela/figura
             pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            tam = tam or TAM_LEGENDA
             pf.space_before = Pt(12 if antes is None else antes)
             pf.space_after = Pt(3)
             pf.keep_with_next = True
@@ -1506,7 +1508,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         D.imagem(grafico_clima(clima), largura_cm=15)
         D.par(f'**Figura 1.** Elementos meteorológicos registrados ao longo do período experimental. {local_cap}. {ano}. '
               f'[XX – O Caderno traz dados de {c0} a {c1}; completar até o fim do ensaio se necessário.]',
-              estilo='nota', tam=10)
+              estilo='nota', tam=TAM_LEGENDA)
         if d_fim and pdata(c1) and pdata(c1) < d_fim:
             E.pend(f'Clima: o Caderno só tem dados de {c0} a {c1}; o ensaio foi até {d_fim.strftime("%d/%m/%Y")}. '
                    f'Figura 1 e Anexo II cobrem só esse período.')
@@ -1564,7 +1566,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
                                                for o in E.blocos[E.blocos.index(b) + 1:])
                 for png, leg in figuras_bloco(E, b, ultimo):
                     D.imagem(png, largura_cm=15, altura_max_cm=9)
-                    D.par(f'**Figura {nfig}.** {leg}. {local_cap}. {ano}.', estilo='nota', tam=10)
+                    D.par(f'**Figura {nfig}.** {leg}. {local_cap}. {ano}.', estilo='nota', tam=TAM_LEGENDA)
                     nfig += 1
         for p in disc.get(s, []) or []:
             D.par(p)
@@ -1747,7 +1749,7 @@ def tabela_resultado(D, E, b, ntab, local_cap, ano):
         'atr': f'Análises de qualidade tecnológica de colmos de {SC} em função dos tratamentos avaliados',
         'falhas': f'Falhas de plantio (%) na cultura da {SC} em função dos tratamentos avaliados',
     }.get(tipo, f'{b["cols"][0]["grupo"]} na cultura da {SC} em função dos tratamentos avaliados')
-    D.par(f'**TABELA {ntab}.** {leg}. {local_cap}. {ano}.', estilo='legenda')
+    D.par(f'**Tabela {ntab}.** {leg}. {local_cap}. {ano}.', estilo='legenda')
     cols = b['cols']
     T1 = E.t_test
     # cabeçalho em 3 linhas: grupo / sub / m
@@ -1934,11 +1936,20 @@ def _num_val(x):
     return float(x)
 
 
+def _fonte_graficos():
+    try:
+        import visual
+        visual.fonte_graficos()
+    except Exception:  # noqa: BLE001 — sem a fonte, fica a padrão do matplotlib
+        pass
+
+
 def grafico_barras(rotulos, valores, textos, titulo, ylabel=''):
     """Gráfico de colunas no estilo dos relatórios InovaAgro (azul, valor sobre a barra, rótulo dose/produto)."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+    _fonte_graficos()
     import textwrap
     n = len(valores)
     fig, ax = plt.subplots(figsize=(max(6.5, 1.35 * n + 2), 3.9), dpi=150)
@@ -2038,6 +2049,7 @@ def grafico_clima(clima):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+    _fonte_graficos()
     import matplotlib.dates as mdates
     xs = [pdata(c['data']) for c in clima]
     prec = [c['prec'] for c in clima]
