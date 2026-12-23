@@ -13,11 +13,12 @@ import os
 import re
 from collections import OrderedDict
 
+import conferir
 import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '9'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '10'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -85,6 +86,14 @@ comparados. Se o resultado contrariou o esperado, diga isso e aponte a causa mai
 pode aparecer só depois de alguns cortes: se o ensaio tem um corte, diga isso quando ajudar a interpretar.
 - Um indicador pode melhorar pelo motivo errado: ATR maior com TCH menor pode refletir seca ou crescimento restrito, e não \
 ganho do manejo. Verifique isso antes de chamar de benefício.
+- Quando a tabela trouxer "diferença mínima aproximada" e não houver diferença estatística, use-a para dizer o que o ensaio \
+consegue enxergar (ex.: com esse CV, só diferenças acima de cerca de 15% seriam detectadas). É aproximação: escreva "cerca de".
+- "Semelhante ao padrão com dose menor" só indica economia de adubo se a área respondeu à adubação, isto é, se o padrão superou \
+a testemunha sem adubo. Se nem o padrão diferiu, a área já supria o nutriente e a comparação não separa os produtos.
+- Em adubação e bioestimulante, relacione o resultado à chuva das semanas seguintes à aplicação e à época da avaliação: até \
+cerca de 135 dias após o corte a soca acumula pouca biomassa, e avaliações iniciais mostram pouco do efeito.
+- Ao citar resultado da literatura que variou entre locais ou anos, dê a faixa ou diga onde não houve resposta, e não só o \
+maior valor ("até 28%"). Estudo em vaso, viveiro ou simulação é identificado como tal e não prova efeito em campo.
 - Evite: definição de livro no lugar de interpretação, tendência sem diferença estatística tratada como efeito, e conclusão \
 mais forte que os dados. As conclusões respondem ao objetivo.
 - Refira-se aos tratamentos como T1, T2... com o nome do produto e a dose quando ajudar a leitura. T1 é a \
@@ -158,7 +167,7 @@ def _nome_bloco(b):
     return b.get('nome') or v.get('titulo') or v.get('nome') or b['cols'][0]['grupo']
 
 
-def _tabela(E, b):
+def _tabela(E, b, nivel=5):
     trats = list(E.T)
     T1 = E.t_test
     linhas = []
@@ -187,6 +196,10 @@ def _tabela(E, b):
             extra.append(f'média {c["media"]["txt"]}')
         if c['cv']:
             extra.append(f'CV {c["cv"]["txt"]}%')
+            letras = [set(x['letra'].lower()) for x in c['vals'].values() if x and x.get('letra')]
+            dm = conferir.dif_minima(c['cv'].get('v'), E.c.get('n_rep'), len(E.T), float(nivel))
+            if dm and not any(not a & b for a in letras for b in letras):
+                extra.append(f'diferença mínima aproximada {_f(dm)}% da média')
         linhas.append(f'  {rot}{quando}: ' + '; '.join(partes) + (f' | {", ".join(extra)}' if extra else ''))
     return '\n'.join(linhas)
 
@@ -258,7 +271,7 @@ def contexto(E, tipo, teste, nivel):
     L += ['', 'Tabelas do relatório (chave: dados por época; valores por tratamento com letras do teste):']
     for k, b in chaves_blocos(E):
         L.append(f'- chave "{k}" – {_nome_bloco(b)}')
-        L.append(_tabela(E, b))
+        L.append(_tabela(E, b, nivel))
     if getattr(E, 'pendentes', None):
         L += ['', 'Avaliações ainda sem dados (o ensaio está em andamento; não discutir como concluídas): ' +
               '; '.join(f'{v} {p}' for v, p, _ in E.pendentes)]
@@ -312,6 +325,13 @@ def exemplos(E, tipo, n=2):
     return out
 
 
+def _literatura(E, tipo):
+    """Artigos recentes do ensaio, menos os que têm a mesma chamada (AUTOR, ano) de outra obra da introdução de referência."""
+    ref = g.escolher_texto_base(E, tipo) or {}
+    intro, refs = ' '.join(ref.get('introducao') or []), ref.get('referencias') or []
+    return [r for r in g.referencias_recentes(E, tipo, 10) if r['citacao'] not in intro or r['abnt'] in refs]
+
+
 def mensagem(E, tipo, teste, nivel, assinados=None):
     """Texto do pedido: exemplos de estilo, introdução de referência e os dados do ensaio."""
     partes = []
@@ -327,9 +347,11 @@ def mensagem(E, tipo, teste, nivel, assinados=None):
                       '\n</exemplos_de_estilo>')
     ref = g.escolher_texto_base(E, tipo)
     if ref:
+        refs = ref.get('referencias') or []
         partes.append(f'<introducao_de_referencia relatorio="{ref["relatorio"]}">\n' + '\n\n'.join(ref['introducao']) +
+                      ('\n\nReferências desse texto (se mantiver a chamada, copie a referência daqui):\n' + '\n'.join(refs) if refs else '') +
                       '\n</introducao_de_referencia>')
-    rec = g.referencias_recentes(E, tipo, 10)
+    rec = _literatura(E, tipo)
     if rec:
         partes.append('<literatura_recente>\n' + json.dumps(
             [{k: r[k] for k in ('citacao', 'frase', 'estudo')} for r in rec], ensure_ascii=False, indent=1) +
@@ -389,7 +411,7 @@ def converter(E, d):
             out[k] = xs
     # artigos da biblioteca citados no texto: a referência completa sai sempre da biblioteca, não da memória da IA
     corpo = ' '.join(out.get('introducao', []) + [p for ps in disc.values() for p in ps] + out.get('conclusoes', []))
-    citados = [r for r in g.referencias_recentes(E, g.tipo_ensaio(E), 10) if r['citacao'] in corpo]
+    citados = [r for r in _literatura(E, g.tipo_ensaio(E)) if r['citacao'] in corpo]
     if citados:
         dois = {r['abnt'].split('DOI: ')[-1].rstrip('.') for r in citados}
         out['referencias_extra'] = ([x for x in out.get('referencias_extra', []) if not any(doi in x for doi in dois)]

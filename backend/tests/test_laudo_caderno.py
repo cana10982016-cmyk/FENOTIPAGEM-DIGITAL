@@ -182,3 +182,10 @@ def test_altura_que_diminui():
                     {"t": 3, "vals": [{"v": 222.6, "letra": "a"}, {"v": 207.1, "letra": "a"}]}]}
     x = " | ".join(pontos({"resultados": [r]}, {1: [{"produto": "Testemunha"}], 3: [{"produto": "Bio", "dose": "11"}]}, 1, [], []))
     assert "T3 (222,6 para 207,1, 150 DA1A para 180 DA1A)" in x and "T1 (" not in x
+
+
+def test_diferenca_minima():
+    from app.laudo_caderno.conferir import dif_minima
+    # t(12 gl; 5%) = 2,1788: DBC com 5 tratamentos e 4 repetições
+    assert abs(dif_minima(10, '4', 5) - 2.1788 * 10 * (2 / 4) ** 0.5) < 0.01
+    assert dif_minima(None, 4, 5) is None and dif_minima(10, 'XX', 5) is None and dif_minima(10, 2, 2) is None

@@ -1,6 +1,7 @@
 """Pontos a conferir no laudo: afirmações do texto que os dados ou os tratamentos do ensaio não sustentam.
 Só avisa; nunca muda o texto. Quem decide é o responsável técnico."""
 import re
+from statistics import NormalDist
 
 import docx
 
@@ -41,6 +42,22 @@ def partes(caminho_ou_doc):
 
 def _frases(pars):
     return [f.strip() for p in pars for f in re.split(r'(?<=[.;])\s+(?=[A-ZÀ-Ú])', p) if f.strip()]
+
+
+def dif_minima(cv, n_rep, n_trat, nivel=5.0):
+    """Menor diferença entre duas médias (% da média geral) que o ensaio em blocos consegue separar: t x CV x raiz(2/r).
+    Aproximação pelo teste t; Tukey exige diferença maior. None quando faltam dados."""
+    try:
+        cv, r, n = float(cv), int(n_rep), int(n_trat)
+    except (TypeError, ValueError):
+        return None
+    gl = (r - 1) * (n - 1)
+    if cv <= 0 or gl < 3:
+        return None
+    z = NormalDist().inv_cdf(1 - nivel / 200)
+    t = z + (z ** 3 + z) / (4 * gl) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * gl ** 2) \
+        + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * gl ** 3)
+    return t * cv * (2 / r) ** 0.5
 
 
 def _var(nome):
@@ -162,6 +179,20 @@ def pontos(cad, tratamentos, testemunha, disc, conc):
         if quedas:
             out.append(f'{r["variavel"]} diminuiu em ' + '; '.join(quedas) + ': confira a planilha de campo (digitação, tombamento '
                        'ou plantas diferentes amostradas).')
+
+    # sem diferença estatística: o que o ensaio conseguiria enxergar
+    alcance = []
+    for _, nome, v, cv in chave:
+        if any(_difere(x.get('letra'), y.get('letra')) for x in v.values() for y in v.values()):
+            continue
+        dm = dif_minima(cv, cad.get('n_rep'), len(tratamentos))
+        vals = [x['v'] for x in v.values()]
+        if dm and len(vals) > 1 and sum(vals) > 0:
+            alcance.append(f'{nome} (só separa cerca de {_fmt(dm)}% ou mais; a maior diferença foi de '
+                           f'{_fmt((max(vals) - min(vals)) / (sum(vals) / len(vals)) * 100)}%)')
+    if alcance:
+        out.append('Alcance do ensaio, pelo CV e pelo número de repetições (aproximação pelo teste t a 5%): ' + '; '.join(alcance)
+                   + '. Não haver diferença não prova que os tratamentos são iguais.')
 
     altos = [f'{n} ({_fmt(cv)}%)' for _, n, _, cv in chave if cv and cv > CV_ALTO]
     if altos:
