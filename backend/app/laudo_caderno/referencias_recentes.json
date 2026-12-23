@@ -18,7 +18,9 @@
   "abnt": "FONSECA, M. et al. Combining plant growth-promoting bacteria as a tool to improve the metabolism and productivity of sugarcane. Plant Physiology and Biochemistry, v. 225, 109980, 2025. DOI: 10.1016/j.plaphy.2025.109980.",
   "frase": "Em ensaios conduzidos em casa de vegetação e em dois locais do estado de São Paulo, a inoculação com Azospirillum brasilense, isolado ou associado a Nitrospirillum amazonense, elevou a produtividade de colmos em 10,9% e 12,2% e a de açúcar em 13,3% e 13,7%, respectivamente (FONSECA et al., 2025).",
   "estudo": "Casa de vegetação + 2 locais em SP (Maracaí e Pradópolis); no campo os ganhos nutricionais foram significativos a 10%.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "225"
  },
  {
   "temas": [
@@ -35,11 +37,13 @@
    "BIOLOG",
    "BIOLÓG"
   ],
-  "citacao": "SILVA et al., 2026",
-  "abnt": "SILVA, J. F. et al. Microbial consortia as a sustainable management strategy for ratoon sugarcane cultivation. Brazilian Journal of Biology, v. 86, e308996, 2026. DOI: 10.1590/1519-6984.308996.",
-  "frase": "Em cana soca de terceiro ciclo cultivada em solo arenoso na Paraíba, a associação de A. brasilense, Pseudomonas fluorescens e um consórcio microbiano resultou em cerca de 112 t.ha⁻¹ de colmos, frente a 87 t.ha⁻¹ no manejo padrão (SILVA et al., 2026).",
+  "citacao": "SILVA et al., 2026b",
+  "abnt": "SILVA, J. F. et al. Microbial consortia as a sustainable management strategy for ratoon sugarcane cultivation. Brazilian Journal of Biology, v. 86, e308996, 2026b. DOI: 10.1590/1519-6984.308996.",
+  "frase": "Em cana soca de terceiro ciclo cultivada em solo arenoso na Paraíba, a associação de A. brasilense, Pseudomonas fluorescens e um consórcio microbiano resultou em cerca de 112 t.ha⁻¹ de colmos, frente a 87 t.ha⁻¹ no manejo padrão (SILVA et al., 2026b).",
   "estudo": "Um local e um ciclo, sequeiro, RB92579, Tukey 5%. Não citar os valores de ºBrix (inconsistentes no artigo).",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "86"
  },
  {
   "temas": [
@@ -58,7 +62,9 @@
   "abnt": "FERNANDES, G. C. et al. Technological quality of sugarcane inoculated with plant-growth-promoting bacteria and residual effect of phosphorus rates. Plants, v. 12, n. 14, 2699, 2023. DOI: 10.3390/plants12142699.",
   "frase": "A coinoculação de A. brasilense e P. fluorescens associada ao efeito residual de 135 kg.ha⁻¹ de P₂O₅ aumentou em 42% a produtividade de colmos de cana soca, indicando potencial de redução da adubação fosfatada (FERNANDES et al., 2023).",
   "estudo": "Ilha Solteira/SP, segunda soca, RB92579, fatorial 5 x 8, três repetições.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "14"
  },
  {
   "temas": [
@@ -69,7 +75,9 @@
   "abnt": "SANTOS, E. A. et al. Effect of organic and mineral phosphate fertilization of the plant cane and first ratoon on agronomic performance and industrial quality of the second ratoon in the Brazilian Cerrado region. Agronomy, v. 15, n. 8, 2004, 2025. DOI: 10.3390/agronomy15082004.",
   "frase": "No Cerrado goiano, a adubação fosfatada mineral associada à orgânica na cana planta e na primeira soca aumentou em 27% a produtividade de colmos da segunda soca, evidenciando o efeito residual do manejo nutricional (SANTOS et al., 2025).",
   "estudo": "Jandaia/GO, IACSP95-5094, superfosfato triplo x cama de frango, fatorial 5 x 5, um ciclo e um local.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "8"
  },
  {
   "temas": [
@@ -80,7 +88,9 @@
   "abnt": "XAVIER, M. F. N. et al. Influence of nitrogen sources and foliar silicon fertilization on agronomic characteristics and differential profit from sugarcane stalk production. Journal of Plant Nutrition, 2025. DOI: 10.1080/01904167.2025.2527680.",
   "frase": "A fonte de nitrogênio também influencia a resposta da cultura: em segunda soca, o nitrato de amônio e cálcio com inibidor de nitrificação superou a ureia em 12,14% na produtividade de colmos e em 14,30% na de açúcar (XAVIER et al., 2025).",
   "estudo": "Variedade CTC-04, safra 2021/22, fatorial com silício foliar (melhor dose 900 g.ha⁻¹).",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "Journal of Plant Nutrition"
  },
  {
   "temas": [
@@ -98,18 +108,22 @@
   "abnt": "HERVATIN, C. M. et al. The frequency and phenological stage of foliar application of nutrients and biostimulant can increase sugarcane yield and biomass and bioenergy productions. Crop Science, v. 64, n. 2, p. 870-886, 2024. DOI: 10.1002/csc2.21196.",
   "frase": "Em 17 locais e quatro safras, a aplicação foliar de nutrientes e bioestimulante nas fases vegetativa e de maturação favoreceu a atividade antioxidante das plantas, com produtividades de 105, 92 e 86 t.ha⁻¹ nas colheitas de início, meio e final de safra, respectivamente, mostrando que o estádio e a frequência de aplicação condicionam a resposta da cultura (HERVATIN et al., 2024).",
   "estudo": "17 locais, 4 safras (2017/18 a 2020/21).",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "870-886"
  },
  {
   "temas": [
    "bioestimulante"
   ],
   "exige": [],
-  "citacao": "CASTRO et al., 2024",
-  "abnt": "CASTRO, S. G. Q. et al. Combining seaweed extract from Ascophyllum nodosum with nutrients enhances stalk yield when applied in the dry season during sugarcane development. Plant Stress, v. 13, 100535, 2024. DOI: 10.1016/j.stress.2024.100535.",
-  "frase": "A associação de nutrientes foliares com extrato de algas (Ascophyllum nodosum) elevou a produtividade de colmos em 17,5% a 24,1% na cana planta e em cerca de 23,8% na soca, sem alterar de forma relevante os atributos tecnológicos da matéria-prima (CASTRO et al., 2024).",
+  "citacao": "CASTRO et al., 2024b",
+  "abnt": "CASTRO, S. G. Q. et al. Combining seaweed extract from Ascophyllum nodosum with nutrients enhances stalk yield when applied in the dry season during sugarcane development. Plant Stress, v. 13, 100535, 2024b. DOI: 10.1016/j.stress.2024.100535.",
+  "frase": "A associação de nutrientes foliares com extrato de algas (Ascophyllum nodosum) elevou a produtividade de colmos em 17,5% a 24,1% na cana planta e em cerca de 23,8% na soca, sem alterar de forma relevante os atributos tecnológicos da matéria-prima (CASTRO et al., 2024b).",
   "estudo": "Sales Oliveira/SP, dois campos comerciais, RB855156, Tukey 5%.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "13"
  },
  {
   "temas": [
@@ -129,7 +143,9 @@
   "abnt": "SILVA, D. P. et al. Effects of thiamethoxam insecticide on sugarcane plant growth under chemical ripening at early and late harvest. Frontiers in Plant Science, v. 16, 1558071, 2025. DOI: 10.3389/fpls.2025.1558071.",
   "frase": "Em seis ensaios de campo no estado de São Paulo, o maturador trinexapaque-etílico elevou o açúcar total recuperável em até 11% em relação à testemunha, enquanto a resposta em produtividade de colmos variou entre os locais (SILVA et al., 2025).",
   "estudo": "Seis ensaios, três locais, início e final de safra, LSD 5%; em dois locais não houve diferença em produtividade.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "16"
  },
  {
   "temas": [
@@ -145,7 +161,9 @@
   "abnt": "FERREIRA, P. H. U.; FERREIRA, M. C. Sphenophorus levis behavior studies: evaluating insect attractiveness or repellency to one insecticide treatment and assessing nocturnal insect activity and location pattern. Insects, v. 14, n. 2, 205, 2023. DOI: 10.3390/insects14020205.",
   "frase": "O hábito críptico do bicudo-da-cana limita a exposição aos inseticidas: cerca de 95% dos adultos permanecem abrigados durante o dia e a atividade se concentra entre 18h e 2h (FERREIRA; FERREIRA, 2023).",
   "estudo": "Soqueiras em recipientes ao ar livre, 20 adultos marcados, observação por 24 h em três datas. Não é ensaio de controle em campo.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "2"
  },
  {
   "temas": [
@@ -161,7 +179,9 @@
   "abnt": "FERREIRA, P. H. U.; FERREIRA, M. C.; VIEIRA, E. Improving Sphenophorus levis adult mortality through solid insecticide applications and increased insecticide dose. Neotropical Entomology, v. 53, n. 6, p. 1293-1308, 2024. DOI: 10.1007/s13744-024-01204-y.",
   "frase": "Em bioensaios, a mortalidade de adultos de S. levis com inseticidas ficou abaixo de 53% na dose usual, e chegou a 76,7% com formulação sólida em dose maior, o que reforça a dificuldade de controle da praga (FERREIRA; FERREIRA; VIEIRA, 2024).",
   "estudo": "Bioensaio simulando o campo, não é ensaio de parcela. Lambda-cialotrina + tiametoxam; na dose de bula da aplicação sólida, 58,8% no segundo experimento.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "1293-1308"
  },
  {
   "temas": [
@@ -177,7 +197,9 @@
   "abnt": "FRANCHINI, G.; SOARES, J. R. S.; FERNANDES, O. A. Straw management in sugarcane affects sugarcane billbug (Coleoptera: Curculionidae) dispersal. Journal of Economic Entomology, v. 119, n. 3, p. 1869-1879, 2026. DOI: 10.1093/jee/toag062.",
   "frase": "O manejo da palhada também interfere na praga, visto que a retirada da palha reduziu a distância de dispersão dos adultos de S. levis no campo (FRANCHINI; SOARES; FERNANDES, 2026).",
   "estudo": "Marcação e recaptura em Jaboticabal/SP, duas safras; recaptura baixa (3,3%).",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "1869-1879"
  },
  {
   "temas": [
@@ -193,7 +215,9 @@
   "abnt": "ROJAS, A. R. et al. Systematic review of sustainable control strategies for the sugarcane pest Sphenophorus levis. Discover Sustainability, 2026. DOI: 10.1007/s43621-026-05258-3.",
   "frase": "Revisão sistemática de 35 estudos concluiu que estratégias isoladas não são suficientes para o controle de S. levis, com eficácias de 78% a 83% apenas em combinações de métodos (ROJAS et al., 2026).",
   "estudo": "Revisão PRISMA, 35 estudos, maioria de SP e MG; versão de acesso antecipado.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "Discover Sustainability"
  },
  {
   "temas": [
@@ -210,7 +234,9 @@
   "abnt": "DINARDO-MIRANDA, L. et al. Bionematicides in sugarcane planting. Arquivos do Instituto Biológico, v. 93, e00042025, 2026. DOI: 10.1590/1808-1657000042025.",
   "frase": "Em oito ensaios de campo no estado de São Paulo, bionematicidas aplicados no sulco de plantio aumentaram a produtividade em cerca de 5% a 6%, abaixo do padrão químico, e nenhum tratamento reduziu significativamente Meloidogyne spp. nas raízes (DINARDO-MIRANDA et al., 2026).",
   "estudo": "Oito ensaios; Bacillus subtilis + B. licheniformis (5%) e Pochonia chlamydosporia (6%); carbosulfano 10-11%.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "93"
  },
  {
   "temas": [
@@ -226,7 +252,9 @@
   "abnt": "SILVA, T. C. et al. Dry rot caused by the complex Colletotrichum falcatum and Thielaviopsis paradoxa emerges as a key stalk disorder in newly expanded sugarcane plantations from northwestern São Paulo, Brazil. Agronomy, v. 13, n. 11, 2729, 2023. DOI: 10.3390/agronomy13112729.",
   "frase": "Levantamento em áreas comerciais do noroeste paulista registrou podridão vermelha em 88,2% e podridão seca do colmo em 97,1% dos canaviais avaliados, com perda total estimada em 20,1% da produtividade para o conjunto de problemas de colmo (SILVA et al., 2023).",
   "estudo": "Levantamento em seis municípios, não é ensaio de fungicida; a perda inclui danos de cigarrinha.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "11"
  },
  {
   "temas": [
@@ -241,18 +269,22 @@
   "abnt": "CERILO, K. V. et al. Silicon sources can promote growth and induce systemic resistance at the microscale to control fungal diseases in sugarcane. Acta Scientiarum. Agronomy, v. 48, e74903, 2026. DOI: 10.4025/actasciagron.v48i1.74903.",
   "frase": "Em Iturama/MG, a aplicação de silício alterou a espessura dos tecidos foliares da cana-de-açúcar, sem efeito consistente sobre altura de plantas e teor de clorofila, com respostas dependentes da cultivar (CERILO et al., 2026).",
   "estudo": "Campo em Iturama/MG, duas cultivares, SNK 5%. Citar só quando houver silício ou indução de resistência.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "48"
  },
  {
   "temas": [
    "herbicida"
   ],
   "exige": [],
-  "citacao": "CASTRO et al., 2024",
-  "abnt": "CASTRO, R. A. et al. Effect of postharvest sugarcane straw amount and herbicides on Digitaria spp. control and green cane yield. Weed Science, v. 72, n. 5, p. 604-614, 2024. DOI: 10.1017/wsc.2024.45.",
-  "frase": "Em cana crua, a manutenção de 15 t.ha⁻¹ de palha reduziu a infestação de Digitaria spp. e favoreceu a produtividade, enquanto com 5 t.ha⁻¹ e sem herbicida a densidade da planta daninha foi cerca de quatro vezes maior (CASTRO et al., 2024).",
+  "citacao": "CASTRO et al., 2024a",
+  "abnt": "CASTRO, R. A. et al. Effect of postharvest sugarcane straw amount and herbicides on Digitaria spp. control and green cane yield. Weed Science, v. 72, n. 5, p. 604-614, 2024a. DOI: 10.1017/wsc.2024.45.",
+  "frase": "Em cana crua, a manutenção de 15 t.ha⁻¹ de palha reduziu a infestação de Digitaria spp. e favoreceu a produtividade, enquanto com 5 t.ha⁻¹ e sem herbicida a densidade da planta daninha foi cerca de quatro vezes maior (CASTRO et al., 2024a).",
   "estudo": "Dois locais, dois anos.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "604-614"
  },
  {
   "temas": [
@@ -263,7 +295,9 @@
   "abnt": "CASTRO, R. A. et al. The relationship between straw and herbicide for controlling Ipomoea sp. in sugarcane ratoon. Advances in Weed Science, v. 41, e020230078, 2023. DOI: 10.51694/AdvWeedSci/2023;41:00021.",
   "frase": "Em soqueira, sulfentrazona + tebutiurom controlou Ipomoea spp. em níveis próximos a 100%, com fitointoxicação de 10,7% a 13,9% aos 30 dias e recuperação completa da cultura aos 60 dias (CASTRO et al., 2023).",
   "estudo": "Dois anos, parcelas subdivididas, quatro repetições.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "41"
  },
  {
   "temas": [
@@ -274,7 +308,9 @@
   "abnt": "ALEXANDRE, M. L. S. et al. Sugarcane (Saccharum officinarum) productivity estimation using multispectral sensors in RPAs, biometric variables, and vegetation indices. Agronomy, v. 15, n. 9, 2149, 2025. DOI: 10.3390/agronomy15092149.",
   "frase": "O uso de sensores multiespectrais embarcados em drones, associado a variáveis biométricas, permitiu estimar a produtividade de 16 cultivares de cana-de-açúcar com R² de 0,83 na validação cruzada, valor que caiu para 0,66 em cultivares não utilizadas no treinamento (ALEXANDRE et al., 2025).",
   "estudo": "Itirapina e Iracemápolis/SP, 96 parcelas, XGBoost.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "9"
  },
  {
   "temas": [
@@ -285,6 +321,947 @@
   "abnt": "VASCONCELOS, J. C. S. et al. Estimating sugar yield in sugarcane using green normalized difference vegetation index derived from imagery obtained by remotely piloted aircrafts. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01737-z.",
   "frase": "A estimativa de açúcar por hectare a partir do índice GNDVI é influenciada pelo local, pela cultivar, pelo ciclo e pela precipitação acumulada, o que exige cautela ao extrapolar resultados de um único ensaio (VASCONCELOS et al., 2026).",
   "estudo": "Dois locais, duas safras.",
-  "conferido": "2026-12-22"
+  "conferido": "2026-12-22",
+  "brasil": true,
+  "revista": "Sugar Tech"
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "biologico"
+  ],
+  "exige": [],
+  "citacao": "SILVA et al., 2026a",
+  "abnt": "SILVA, G. P. et al. Multi-site evaluation of phosphorus fertilization with bio-inputs in sugarcane: Yield and soil P fractions. Field Crops Research, v. 340, 110379, 2026a. DOI: 10.1016/j.fcr.2026.110379.",
+  "frase": "Em seis áreas comerciais do Centro-Sul do Brasil, a adubação fosfatada no plantio elevou a produtividade de colmos em cerca de 9 t.ha⁻¹ na cana-planta, ao passo que a reaplicação de fósforo na primeira soca apresentou efeito médio pequeno e não significativo, com resposta aos bioinsumos modesta e dependente do local (SILVA et al., 2026a).",
+  "estudo": "Seis locais comerciais, dois ciclos.",
+  "revista": "Field Crops Research",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "POTASS",
+   "POTÁSS",
+   "KCL",
+   "POLIHAL",
+   "POLYHAL",
+   "K2O",
+   "GESSO"
+  ],
+  "citacao": "ÁLVARES et al., 2026",
+  "abnt": "ÁLVARES, K. V. et al. Potassium management in sugarcane using polyhalite: Long-term field evidence on crop performance and agronomic efficiency. European Journal of Agronomy, v. 182, 128311, 2026. DOI: 10.1016/j.eja.2026.128311.",
+  "frase": "Em Argissolo do Sudeste do Brasil, avaliado entre 2020 e 2024, o manejo do potássio com cloreto de potássio, polihalita ou misturas resultou em 82,9 a 93,2 t.ha⁻¹ na terceira soca, ante 74,6 t.ha⁻¹ na testemunha, sem alteração expressiva da qualidade tecnológica do caldo (ÁLVARES et al., 2026).",
+  "estudo": "Blocos casualizados, cana-planta e socas; efeito em TCH só a partir da terceira soca.",
+  "revista": "European Journal of Agronomy",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "bioestimulante"
+  ],
+  "exige": [
+   "SILICI",
+   "SILÍCI"
+  ],
+  "citacao": "FARIAS-RAMÍREZ et al., 2024",
+  "abnt": "FARIAS-RAMÍREZ, A. J. et al. Combined effect of silicon and nitrogen doses applied to planting furrows on sugar, biomass and energy water productivity of sugarcane (Saccharum spp.). Agricultural Water Management, v. 296, 108796, 2024. DOI: 10.1016/j.agwat.2024.108796.",
+  "frase": "Em Piracicaba/SP, a aplicação de silício no sulco de plantio associada ao nitrogênio influenciou o consumo de água e a produtividade, com maior rendimento (162,3 t.ha⁻¹) na combinação de 60 kg.ha⁻¹ de N com 350 kg.ha⁻¹ de Si (FARIAS-RAMÍREZ et al., 2024).",
+  "estudo": "USP/ESALQ, blocos casualizados, 12 tratamentos.",
+  "revista": "Agricultural Water Management",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "UREIA",
+   "UREÍA",
+   "NITROG",
+   "ORGANO",
+   "LIBERAÇÃO",
+   "ESTERCO",
+   "TORTA"
+  ],
+  "citacao": "WANG et al., 2026",
+  "abnt": "WANG, H. et al. Innovative integrated management achieves high productivity and profitability of sugarcane in China with low environmental costs. European Journal of Agronomy, v. 175, 127985, 2026. DOI: 10.1016/j.eja.2026.127985.",
+  "frase": "Em dois anos de estudo em Guangxi, na China, o manejo integrado com ajuste das doses e ureia de liberação controlada reduziu em 47% o aporte de NPK em relação à prática do produtor e elevou a produtividade de colmos em 4,6 a 5,8% (WANG et al., 2026).",
+  "estudo": "Dois canaviais em Guangxi, com retorno da palha; condição chinesa de doses muito altas.",
+  "revista": "European Journal of Agronomy",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "NITROG",
+   "UREIA",
+   "NITRATO",
+   "AMÔNIO",
+   "AMONIO"
+  ],
+  "citacao": "CHEVALIER et al., 2025",
+  "abnt": "CHEVALIER, L. et al. Root biomass plasticity in response to nitrogen fertilization and soil fertility in sugarcane cropping systems. European Journal of Agronomy, v. 167, 127549, 2025. DOI: 10.1016/j.eja.2025.127549.",
+  "frase": "Em dez locais da Ilha da Reunião, a biomassa de raízes da cana-de-açúcar foi 15% maior nas parcelas sem nitrogênio, o que evidencia a plasticidade do sistema radicular em resposta à adubação e à fertilidade do solo (CHEVALIER et al., 2025).",
+  "estudo": "Dez locais, cinco tipos de solo, raízes até 50 cm.",
+  "revista": "European Journal of Agronomy",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "UREIA",
+   "INIBIDOR",
+   "NBPT",
+   "DMPP",
+   "NITRIFIC"
+  ],
+  "citacao": "WELUTUNG et al., 2025",
+  "abnt": "WELUTUNG, P. et al. Soil Nitrous Oxide Emissions from Sugarcane Field Affected by Nitrogen Fertilizer Rate and Inhibitors of Urea Hydrolysis and Nitrification Process. Sugar Tech, v. 27, n. 6, p. 1816-1828, 2025. DOI: 10.1007/s12355-025-01645-8.",
+  "frase": "O uso de inibidores da urease e da nitrificação, em conjunto com o ajuste da dose de nitrogênio, elevou a eficiência agronômica do nutriente em canavial na Tailândia, embora a redução das emissões de óxido nitroso não tenha sido significativa em todos os tratamentos (WELUTUNG et al., 2025).",
+  "estudo": "Tailândia; redução de até 19,1% nas emissões, nem sempre significativa.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "UREIA",
+   "NITROG"
+  ],
+  "citacao": "YAO et al., 2026",
+  "abnt": "YAO, S. et al. Reducing nitrogen use under optimal irrigation and planting date can sustain sugarcane yield and gross margin under climate change. Agricultural Water Management, v. 326, 110160, 2026. DOI: 10.1016/j.agwat.2026.110160.",
+  "frase": "Simulações com o modelo APSIM para a Austrália indicam que, com irrigação e época de plantio adequadas, a dose de nitrogênio poderia ser reduzida em até 40% sem perda da produtividade atual em cenários climáticos futuros (YAO et al., 2026).",
+  "estudo": "Simulação (modelo), não é ensaio de campo. Austrália.",
+  "revista": "Agricultural Water Management",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "PALHA",
+   "PALHIÇO",
+   "CANA CRUA",
+   "QUEIMA"
+  ],
+  "citacao": "MKHONZA; MUCHAONYERWA, 2026",
+  "abnt": "MKHONZA, N. P.; MUCHAONYERWA, P. Soil Phosphorus Reserves and Availability Under Contrasting Sugarcane Harvesting System in Umbric Rhodic Ferralsols. Sugar Tech, v. 28, n. 1, p. 313-325, 2026. DOI: 10.1007/s12355-025-01667-2.",
+  "frase": "A colheita de cana crua elevou o fósforo extraível e dobrou o fósforo da biomassa microbiana em relação à colheita com queima, em Latossolo ácido da África do Sul (MKHONZA; MUCHAONYERWA, 2026).",
+  "estudo": "África do Sul, áreas adjacentes, perfil até 100 cm.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "geral"
+  ],
+  "exige": [
+   "IRRIG",
+   "GOTEJ",
+   "LÂMINA",
+   "LAMINA DE",
+   "HÍDRIC",
+   "HIDRIC",
+   "PIVÔ",
+   "FERTIRRIG",
+   "MICRONUTR"
+  ],
+  "citacao": "ANDRADE et al., 2025",
+  "abnt": "ANDRADE, W. J. M. et al. Extraction and export of nutrients by sugarcane under pulsed and continuous irrigation. Pesquisa Agropecuária Brasileira, v. 60, e03892, 2025. DOI: 10.1590/s1678-3921.pab2025.v60.03892.",
+  "frase": "Em Carpina/PE, o potássio e o nitrogênio foram os nutrientes mais extraídos pela cana-de-açúcar, e a forma de irrigação, pulsada ou contínua, influenciou a extração de ferro, manganês e zinco (ANDRADE et al., 2025).",
+  "estudo": "Carpina/PE, 2019/2020, fatorial 2 x 5, quatro repetições.",
+  "revista": "Pesquisa Agropecuária Brasileira",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "geral"
+  ],
+  "exige": [
+   "VINHAÇA",
+   "VINHACA"
+  ],
+  "citacao": "NUNES et al., 2025",
+  "abnt": "NUNES, J. A. et al. Carbon storage in irrigated and rainfed sugarcane production systems with vinasse application. Bragantia, v. 84, e20240249, 2025. DOI: 10.1590/1678-4499.20240249.",
+  "frase": "Em ambiente tropical, a irrigação com vinhaça resultou em estoque de carbono no solo cerca de 70% superior ao da irrigação sem vinhaça, com preservação das condições físicas do solo (NUNES et al., 2025).",
+  "estudo": "Blocos casualizados, cinco repetições, 0 a 20 cm.",
+  "revista": "Bragantia",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "geral"
+  ],
+  "exige": [
+   "BIOCHAR",
+   "BIOCARV",
+   "CARVÃO"
+  ],
+  "citacao": "LIMA; WHITE, 2025",
+  "abnt": "LIMA, I. M.; WHITE, P. M. Four-Year Field Study: Increased Yields in Soils Amended with Biochar from Sugarcane Residues. Sugar Tech, v. 27, n. 6, p. 1840-1853, 2025. DOI: 10.1007/s12355-025-01600-7.",
+  "frase": "Em quatro anos de campo na Louisiana, a aplicação única de biochar de resíduos da cana-de-açúcar resultou em até 85,8 t.ha⁻¹ de colmos, ante 68,3 t.ha⁻¹ no controle, embora parte dos tratamentos não tenha diferido estatisticamente (LIMA; WHITE, 2025).",
+  "estudo": "Louisiana/EUA, HoCP 96-540, quatro anos.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "geral"
+  ],
+  "exige": [
+   "BIOCHAR",
+   "BIOCARV",
+   "CARVÃO"
+  ],
+  "citacao": "LOPES et al., 2024",
+  "abnt": "LOPES, E. M. G. et al. Biochar alters the soil microbiological activity of sugarcane fields over time. Scientia Agricola, v. 81, e20230289, 2024. DOI: 10.1590/1678-992x-2023-0289.",
+  "frase": "A incorporação de biochar de eucalipto elevou linearmente a altura das plantas e o carbono orgânico total do solo em canavial avaliado por dois anos (LOPES et al., 2024).",
+  "estudo": "Fatorial 5 x 2, quatro repetições, doses de 0 a 40 t/ha.",
+  "revista": "Scientia Agricola",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fertilizante",
+   "bioestimulante"
+  ],
+  "exige": [
+   "NANO"
+  ],
+  "citacao": "ABOU-BAKER et al., 2025",
+  "abnt": "ABOU-BAKER, N. H. et al. Sugarcane Response to Two Different Application Methods of Nano-Iron and Nano-Zinc. Sugar Tech, v. 27, n. 2, p. 566-583, 2025. DOI: 10.1007/s12355-024-01486-x.",
+  "frase": "Em casa de vegetação, a resposta da cana-de-açúcar a nanopartículas de ferro e zinco dependeu da forma de aplicação, sendo a segunda aplicação de nanozinco via solo prejudicial ao crescimento (ABOU-BAKER et al., 2025).",
+  "estudo": "Casa de vegetação, Egito.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "biologico",
+   "fertilizante",
+   "bioestimulante"
+  ],
+  "exige": [
+   "AZOSPIR",
+   "AZOK",
+   "NITROSPIR",
+   "INOCUL"
+  ],
+  "citacao": "SCUDELETTI et al., 2023",
+  "abnt": "SCUDELETTI, D. et al. Inoculation with Azospirillum brasilense as a strategy to enhance sugarcane biomass production and bioenergy potential. European Journal of Agronomy, v. 144, 126749, 2023. DOI: 10.1016/j.eja.2023.126749.",
+  "frase": "Em dois locais e duas safras, a inoculação com Azospirillum brasilense nas duas maiores doses aumentou a população de colmos, a produtividade de colmos e a produção de açúcar, sem alterar a nutrição das plantas nem a qualidade da matéria-prima (SCUDELETTI et al., 2023).",
+  "estudo": "Cinco doses, dois estádios (brotação e perfilhamento), dois locais.",
+  "revista": "European Journal of Agronomy",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "biologico",
+   "fertilizante",
+   "bioestimulante"
+  ],
+  "exige": [
+   "AZOSPIR",
+   "AZOK",
+   "NITROSPIR",
+   "INOCUL"
+  ],
+  "citacao": "FONSECA et al., 2026",
+  "abnt": "FONSECA, M. et al. Synergistic effects from combining foliar and soil inoculation of plant growth promoting microbes: enhanced sugarcane physiology and rhizosphere modulation via organic acid exudation and nitrogen-cycling. Biology and Fertility of Soils, v. 62, n. 4, p. 585-605, 2026. DOI: 10.1007/s00374-026-01992-y.",
+  "frase": "Em casa de vegetação, a associação de A. brasilense e Nitrospirillum amazonense elevou a taxa fotossintética, a biomassa total e a recuperação do nitrogênio do fertilizante (FONSECA et al., 2026).",
+  "estudo": "Casa de vegetação, 15N.",
+  "revista": "Biology and Fertility of Soils",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "biologico",
+   "bioestimulante"
+  ],
+  "exige": [
+   "BACILL",
+   "SUBTILIS",
+   "PUMILUS",
+   "AMYLOLIQ",
+   "RIZOBACT"
+  ],
+  "citacao": "BENTES et al., 2026",
+  "abnt": "BENTES, V. V. et al. Rhizobacteria Act on Photosynthetic and Protective Metabolism of Sugarcane Varieties Subjected to Water Deficit. Sugar Tech, v. 28, n. 6, p. 1863-1875, 2026. DOI: 10.1007/s12355-026-01780-w.",
+  "frase": "Em RB966928 e CTC7515BT sob déficit hídrico, a inoculação com Bacillus aumentou a atividade das enzimas antioxidantes peroxidase e superóxido dismutase, atenuando os efeitos do estresse (BENTES et al., 2026).",
+  "estudo": "Fase de brotação/transplantio, 40% da capacidade de retenção.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "bioestimulante",
+   "biologico"
+  ],
+  "exige": [
+   "TRIPTOFOL",
+   "BIOPOL",
+   "ALGINATO",
+   "MPB"
+  ],
+  "citacao": "MIRANDA et al., 2026",
+  "abnt": "MIRANDA, P. H. C. et al. Biopolymer and Biostimulant Coatings for Sugarcane Single-Budded Sett: Biotech to Modulate Early Growth and Metabolic Resilience. Sugar Tech, v. 28, n. 4, p. 1252-1263, 2026. DOI: 10.1007/s12355-026-01730-6.",
+  "frase": "O revestimento de minitoletes de cana-de-açúcar com biopolímero híbrido e triptofol favoreceu o crescimento inicial da parte aérea em bioensaios e elevou o teor de sólidos solúveis no campo (MIRANDA et al., 2026).",
+  "estudo": "Bioensaios em laboratório e campo.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "biologico"
+  ],
+  "exige": [
+   "DIAZOTR",
+   "GLUCONACET",
+   "HERBASPIR",
+   "BURKHOLD"
+  ],
+  "citacao": "GUIMARÃES et al., 2025",
+  "abnt": "GUIMARÃES, N. F. et al. Germination of Saccharum complex genotypes in response to inoculation using selected diazotrophic bacteria before and after a heat treatment. Bragantia, v. 84, e20240154, 2025. DOI: 10.1590/1678-4499.20240154.",
+  "frase": "A inoculação com bactérias diazotróficas selecionadas na germinação elevou em 100 a 1.000 vezes a colonização das plantas de genótipos do complexo Saccharum, com resposta dependente do genótipo (GUIMARÃES et al., 2025).",
+  "estudo": "20 genótipos, germinação.",
+  "revista": "Bragantia",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "inseticida"
+  ],
+  "exige": [
+   "BROCA",
+   "DIATRAEA",
+   "SACCHARALIS"
+  ],
+  "citacao": "ASSIS et al., 2023",
+  "abnt": "ASSIS, H. L. B. et al. Estimating the relationship of sugarcane borer larvae and crop damage based on adult captures and climate variables. Scientia Agricola, v. 80, e20210274, 2023. DOI: 10.1590/1678-992x-2021-0274.",
+  "frase": "Em Nova Ponte e Tupaciguara, em Minas Gerais, a captura de machos de Diatraea saccharalis em armadilhas apresentou relação direta com a densidade de larvas no interior dos colmos, o que permite estimar os danos a partir do monitoramento de adultos (ASSIS et al., 2023).",
+  "estudo": "Dois locais em MG, 2016/2017; modelos ainda sem validação em campo.",
+  "revista": "Scientia Agricola",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "inseticida"
+  ],
+  "exige": [
+   "BROCA",
+   "DIATRAEA",
+   "SACCHARALIS"
+  ],
+  "citacao": "PENN; READ, 2024",
+  "abnt": "PENN, H. J.; READ, Q. D. Stem borer herbivory dependent on interactions of sugarcane variety, associated traits, and presence of prior borer damage. Pest Management Science, v. 80, n. 3, p. 1126-1136, 2024. DOI: 10.1002/ps.7843.",
+  "frase": "Dados de 28 anos e 16 variedades na Louisiana mostram que o dano da broca-da-cana varia com a variedade e aumenta quando o colmo já apresenta dano anterior da praga (PENN; READ, 2024).",
+  "estudo": "Louisiana/EUA, dados históricos.",
+  "revista": "Pest Management Science",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "inseticida",
+   "biologico"
+  ],
+  "exige": [
+   "COTESIA",
+   "FLAVIPES",
+   "PARASITO"
+  ],
+  "citacao": "PINTO et al., 2026",
+  "abnt": "PINTO, C. P. G. et al. Superparasitism Increases Parasitoid Production and High Fitness Costs are Associated with Resistance of Diatraea saccharalis to the Parasitism of Cotesia flavipes. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01830-3.",
+  "frase": "A resistência de D. saccharalis ao parasitismo por Cotesia flavipes apresentou custo adaptativo elevado, o que dificulta o estabelecimento de populações resistentes ao controle biológico (PINTO et al., 2026).",
+  "estudo": "Laboratório.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "inseticida"
+  ],
+  "exige": [
+   "BROCA GIGANTE",
+   "BROCA-GIGANTE",
+   "TELCHIN",
+   "CRY1",
+   "TRANSG"
+  ],
+  "citacao": "SAKUNO et al., 2024",
+  "abnt": "SAKUNO, C. I. R. et al. Transgenic sugarcane expressing Bacillus thuringiensis Cry1Ac protein offers new possibilities for controlling the giant borer, Telchin licus (Drury), a pest difficult to control. Crop Protection, v. 175, 106469, 2024. DOI: 10.1016/j.cropro.2023.106469.",
+  "frase": "Variedades de cana-de-açúcar que expressam a proteína Cry1Ac apresentaram alta eficiência no controle da broca-gigante Telchin licus em cinco ensaios independentes de campo e casa de vegetação (SAKUNO et al., 2024).",
+  "estudo": "Cinco ensaios, cinco variedades Bt.",
+  "revista": "Crop Protection",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "inseticida"
+  ],
+  "exige": [
+   "BICUDO",
+   "SPHENOPH",
+   "GORGULHO",
+   "LEVIS"
+  ],
+  "citacao": "ROSA; SOARES; FERNANDES, 2024",
+  "abnt": "ROSA, J. O.; SOARES, J. R. S.; FERNANDES, O. A. Harvest load transfer sites influence sugarcane billbug (Coleoptera: Curculionidae) spatiotemporal injury in sugarcane. Pest Management Science, v. 80, n. 4, p. 1771-1778, 2024. DOI: 10.1002/ps.7912.",
+  "frase": "O risco de injúria por Sphenophorus levis foi maior em um raio de até 740 m dos pontos de transbordo da colheita, com expansão estimada da área injuriada de 11,96% a cada safra (ROSA; SOARES; FERNANDES, 2024).",
+  "estudo": "Modelagem espaço-temporal em áreas de produção.",
+  "revista": "Pest Management Science",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "inseticida",
+   "fenotipagem"
+  ],
+  "exige": [
+   "CIGARR",
+   "MAHANARVA",
+   "FIMBRIOL"
+  ],
+  "citacao": "RAMIREZ-GIL et al., 2023",
+  "abnt": "RAMIREZ-GIL, J. G. et al. Population Dynamics and Estimation of Damage of the Spittlebug Aeneolamia varia on Sugarcane in Colombia by Using remote Sensing and Machine Learning Tools. Sugar Tech, v. 25, n. 5, p. 1115-1133, 2023. DOI: 10.1007/s12355-023-01247-2.",
+  "frase": "Na Colômbia, a injúria causada pela cigarrinha Aeneolamia varia, estimada por imagens de satélite, foi associada à redução de 17% na produtividade esperada, equivalente a 26,4 t.ha⁻¹ (RAMIREZ-GIL et al., 2023).",
+  "estudo": "Colômbia, espécie diferente das que ocorrem no Brasil (Mahanarva).",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "inseticida",
+   "biologico"
+  ],
+  "exige": [
+   "METARHIZ",
+   "METARRIZ",
+   "ANISOPL"
+  ],
+  "citacao": "BOAVENTURA; QUINTELA, 2025",
+  "abnt": "BOAVENTURA, H. A.; QUINTELA, E. D. The multifunctionality of the fungus Metarhizium spp. and its use in Brazilian agriculture. Bragantia, v. 84, e20240183, 2025. DOI: 10.1590/1678-4499.20240183.",
+  "frase": "Revisão sistemática aponta Metarhizium anisopliae como o fungo mais empregado no controle biológico no Brasil, com aplicação em mais de 2 milhões de hectares e uso iniciado nas usinas de cana-de-açúcar para o controle de cigarrinhas (BOAVENTURA; QUINTELA, 2025).",
+  "estudo": "Revisão sistemática.",
+  "revista": "Bragantia",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "nematicida"
+  ],
+  "exige": [
+   "NEMAT",
+   "PRATYLEN",
+   "MELOIDOG"
+  ],
+  "citacao": "OLIVEIRA et al., 2026",
+  "abnt": "OLIVEIRA, E. K. K. et al. Pratylenchus jaehni persistence and inoculum maintenance in sugarcane following citrus lead to potential yield losses. Crop Protection, v. 213, 107955, 2026. DOI: 10.1016/j.cropro.2026.107955.",
+  "frase": "Em condição de telado, Pratylenchus jaehni manteve-se em alta densidade nas raízes da cana-de-açúcar cultivada após limoeiro-cravo, com potencial de reduzir o crescimento e a produção em ao menos uma das duas primeiras colheitas (OLIVEIRA et al., 2026).",
+  "estudo": "Vasos em telado, São Paulo.",
+  "revista": "Crop Protection",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "nematicida"
+  ],
+  "exige": [
+   "NEMAT",
+   "PRATYLEN",
+   "MELOIDOG"
+  ],
+  "citacao": "NASCIMENTO et al., 2026",
+  "abnt": "NASCIMENTO, C. L. P. A. et al. Diversity of Pratylenchus zeae populations in sugarcane mills in the Brazilian Northeast region. Pesquisa Agropecuária Brasileira, v. 61, e04032, 2026. DOI: 10.1590/s1678-3921.pab2026.v61.04032.",
+  "frase": "Levantamento em usinas da Paraíba, de Pernambuco e do Rio Grande do Norte identificou Pratylenchus zeae em todas as 30 populações avaliadas do nematoide-das-lesões (NASCIMENTO et al., 2026).",
+  "estudo": "Identificação morfológica e molecular, Nordeste.",
+  "revista": "Pesquisa Agropecuária Brasileira",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "herbicida"
+  ],
+  "exige": [],
+  "citacao": "CHEN et al., 2025",
+  "abnt": "CHEN, Z. et al. Comprehensive analysis for herbicide phytotoxicity and tolerance of sugarcane in China. Weed Science, v. 73, n. 1, e61, 2025. DOI: 10.1017/wsc.2025.10033.",
+  "frase": "As plantas daninhas podem reduzir a produção da cana-de-açúcar em 30 a 50%, e a tolerância da cultura aos herbicidas varia entre genótipos, ciclos e locais, conforme avaliação de 222 genótipos em três anos na China (CHEN et al., 2025).",
+  "estudo": "Guangxi, China, 222 genótipos.",
+  "revista": "Weed Science",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "herbicida",
+   "biologico"
+  ],
+  "exige": [
+   "AZOSPIR",
+   "AZOK",
+   "NITROSPIR",
+   "INOCUL",
+   "PRÉ-EMERG",
+   "PRE-EMERG"
+  ],
+  "citacao": "JONCK et al., 2026",
+  "abnt": "JONCK, L. C. G. et al. Herbicide toxicity to Nitrospirillum amazonense: assessing bacterial survival and microbial functionality. Pest Management Science, v. 82, n. 2, p. 1842-1852, 2026. DOI: 10.1002/ps.70330.",
+  "frase": "Em ensaios in vitro com nove herbicidas pré-emergentes, indaziflam, metribuzim, S-metolacloro e sulfentrazona não prejudicaram Nitrospirillum amazonense, o que indica que a escolha do herbicida interfere na compatibilidade com o inoculante (JONCK et al., 2026).",
+  "estudo": "In vitro.",
+  "revista": "Pest Management Science",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "herbicida"
+  ],
+  "exige": [
+   "CLOMAZ",
+   "PENDIMET",
+   "ROTTBOEL",
+   "CAMALOTE"
+  ],
+  "citacao": "WAYMENT et al., 2025",
+  "abnt": "WAYMENT, D. G. et al. Soil dissipation and efficacy on itchgrass of soil-applied residual herbicides pendimethalin and clomazone in Louisiana sugarcane. Pest Management Science, v. 81, n. 1, p. 288-297, 2025. DOI: 10.1002/ps.8432.",
+  "frase": "Em solos cultivados com cana-de-açúcar na Louisiana, a clomazona apresentou meia-vida igual ou superior a 79 dias, enquanto a da pendimetalina variou de 7 a 59 dias conforme o solo (WAYMENT et al., 2025).",
+  "estudo": "Laboratório, cinco solos.",
+  "revista": "Pest Management Science",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "herbicida"
+  ],
+  "exige": [],
+  "citacao": "LAINÉ et al., 2026",
+  "abnt": "LAINÉ, E. et al. Assessing weed impacts in tropical cropping systems through a functional trait-based approach: a case study on sugarcane. Field Crops Research, v. 346, 110570, 2026. DOI: 10.1016/j.fcr.2026.110570.",
+  "frase": "O prejuízo causado pelas plantas daninhas não depende apenas da cobertura do solo, pois espécies trepadeiras foram as principais associadas à redução de biomassa da cana-de-açúcar em condição de maior aporte de insumos (LAINÉ et al., 2026).",
+  "estudo": "Ilha da Reunião, dois ensaios, 2021 a 2023.",
+  "revista": "Field Crops Research",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "herbicida"
+  ],
+  "exige": [
+   "DRONE",
+   "VANT",
+   "PULVERIZAÇÃO AÉREA"
+  ],
+  "citacao": "MODI et al., 2026",
+  "abnt": "MODI, R. U. et al. Dynamics of spray deposition pattern with UAV-based herbicide application for effective weed management in sugarcane crop. Pest Management Science, v. 82, n. 8, p. 7189-7203, 2026. DOI: 10.1002/ps.70539.",
+  "frase": "Na Índia, a aplicação de herbicida com drone a 3,0 m.s⁻¹ e 1,0 m acima do dossel atingiu 80,2% de eficiência de controle de plantas daninhas, sem diferença para a aplicação costal (MODI et al., 2026).",
+  "estudo": "Índia, parcelas subdivididas; halossulfurom-metílico + metribuzim.",
+  "revista": "Pest Management Science",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "herbicida"
+  ],
+  "exige": [
+   "LOCALIZAD",
+   "CATAÇÃO",
+   "CATACAO",
+   "SPOT"
+  ],
+  "citacao": "RAHIMI AZGHADI et al., 2025",
+  "abnt": "RAHIMI AZGHADI, M. et al. Precision robotic spot-spraying: Reducing herbicide use and enhancing environmental outcomes in sugarcane. Computers and Electronics in Agriculture, v. 235, 110365, 2025. DOI: 10.1016/j.compag.2025.110365.",
+  "frase": "Em 25 hectares de ensaios na Austrália, a pulverização localizada com visão computacional teve 97% da eficácia da aplicação em área total e reduziu em 35% o uso de herbicidas (RAHIMI AZGHADI et al., 2025).",
+  "estudo": "Austrália, 25 ha.",
+  "revista": "Computers and Electronics in Agriculture",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "herbicida",
+   "fertilizante",
+   "geral"
+  ],
+  "exige": [
+   "LEGUMIN",
+   "CONSÓRCIO",
+   "CONSORCIO",
+   "CROTAL",
+   "COBERTURA VERDE",
+   "ADUBO VERDE"
+  ],
+  "citacao": "CHRISTINA et al., 2026",
+  "abnt": "CHRISTINA, M. et al. A 7-year multi-criteria analysis of sugarcane intercropping compared to conventional cropping systems. Agronomy for Sustainable Development, v. 46, n. 2, 14, 2026. DOI: 10.1007/s13593-026-01085-y.",
+  "frase": "Em ensaio de sete anos na Ilha da Reunião, o consórcio da cana-de-açúcar com plantas de cobertura reduziu em 61% o uso de herbicidas, sem perda de produtividade e de sacarose, porém com maior demanda de mão de obra (CHRISTINA et al., 2026).",
+  "estudo": "Sete anos, Ilha da Reunião.",
+  "revista": "Agronomy for Sustainable Development",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "maturador"
+  ],
+  "exige": [
+   "ETEFOM",
+   "ETHEPHON",
+   "ETHREL",
+   "ETREL",
+   "FLORPIRAUX",
+   "CHOCHAM",
+   "ISOPOR"
+  ],
+  "citacao": "RODRIGUES et al., 2026",
+  "abnt": "RODRIGUES, D. H. S. et al. Application of Phytohormones in Sugarcane during the Pithing Process. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01837-w.",
+  "frase": "Em CTC 9006, uma segunda aplicação de etefom ou de florpirauxifem-benzílico foi desnecessária, e o efeito desses produtos na prevenção da isoporização ainda requer investigação (RODRIGUES et al., 2026).",
+  "estudo": "Blocos casualizados, sete tratamentos, cinco repetições, 0 a 120 dias.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "maturador",
+   "geral"
+  ],
+  "exige": [
+   "GLIFOS",
+   "GLYPHOS",
+   "ROUNDUP"
+  ],
+  "citacao": "TRIPLETT et al., 2026",
+  "abnt": "TRIPLETT, A. et al. Drought Conditions Differently Affect Starch Concentrations in the Stalks of Early and Moderate Maturing Louisiana Sugarcane Varieties. Sugar Tech, v. 28, n. 4, p. 1278-1289, 2026. DOI: 10.1007/s12355-026-01733-3.",
+  "frase": "Em 15 variedades tratadas com glifosato como maturador na Louisiana, o ano de seca elevou em média 7,8% o teor de sacarose e 28,5% a concentração de amido nos colmos, com maior sensibilidade das variedades precoces (TRIPLETT et al., 2026).",
+  "estudo": "Louisiana/EUA, 2022 e 2023; comparação entre anos.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "maturador",
+   "geral"
+  ],
+  "exige": [
+   "IMPUREZ"
+  ],
+  "citacao": "MADALENO et al., 2026",
+  "abnt": "MADALENO, L. L. et al. Vegetable impurities in harvested sugarcane impair juice quality and reduce sugar yield: implications for processing and payment systems. Scientia Agricola, v. 83, e20240078, 2026. DOI: 10.1590/1678-992x-2024-0078.",
+  "frase": "O aumento das impurezas vegetais na matéria-prima prejudica a qualidade do caldo e reduz o açúcar total recuperável, conforme avaliação conduzida entre as safras 2015/2016 e 2019/2020 (MADALENO et al., 2026).",
+  "estudo": "Impurezas de 0 a 36%, várias variedades.",
+  "revista": "Scientia Agricola",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "geral",
+   "fertilizante"
+  ],
+  "exige": [
+   "SALIN",
+   "SALINA"
+  ],
+  "citacao": "FERRAZ et al., 2026",
+  "abnt": "FERRAZ, E. X. L. et al. Salt Leaching Mitigates Salinity Impacts on Sugarcane: Effects on Yield, Quality, and Economic Viability. Sugar Tech, v. 28, n. 6, p. 1826-1839, 2026. DOI: 10.1007/s12355-026-01784-6.",
+  "frase": "Em Pernambuco, a maior salinidade da água de irrigação reduziu a produtividade de colmos em 25,23% e o açúcar total recuperável em 12,01%, efeito atenuado pela lixiviação controlada dos sais (FERRAZ et al., 2026).",
+  "estudo": "UFRPE, inteiramente casualizado, 5 x 2, quatro repetições.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "IRRIG",
+   "GOTEJ",
+   "LÂMINA",
+   "LAMINA DE",
+   "HÍDRIC",
+   "HIDRIC",
+   "PIVÔ"
+  ],
+  "citacao": "NAMDARIAN et al., 2024",
+  "abnt": "NAMDARIAN, D. et al. Determination of the optimum depth for subsurface dripping irrigation of sugarcane under crop residue management. Agricultural Water Management, v. 303, 109026, 2024. DOI: 10.1016/j.agwat.2024.109026.",
+  "frase": "No Irã, o gotejamento subsuperficial a 25 cm de profundidade proporcionou 132,6 t.ha⁻¹ e a maior produtividade da água de irrigação, enquanto a manutenção da palhada reduziu a perda de umidade do solo (NAMDARIAN et al., 2024).",
+  "estudo": "Sudoeste do Irã, parcelas subdivididas.",
+  "revista": "Agricultural Water Management",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "IRRIG",
+   "GOTEJ",
+   "LÂMINA",
+   "LAMINA DE",
+   "HÍDRIC",
+   "HIDRIC",
+   "PIVÔ"
+  ],
+  "citacao": "MALEE et al., 2026",
+  "abnt": "MALEE, C. et al. Enhancing water productivity in sugarcane cultivation by integrating basal crop coefficient with deficit irrigation. Agricultural Water Management, v. 333, 110529, 2026. DOI: 10.1016/j.agwat.2026.110529.",
+  "frase": "Estudo com lisímetros e modelagem na Tailândia indica que a irrigação com déficit moderado reduz o consumo de água da cana-de-açúcar mantendo produtividades competitivas (MALEE et al., 2026).",
+  "estudo": "Lisímetros + AquaCrop, variedade KK3.",
+  "revista": "Agricultural Water Management",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "IRRIG",
+   "GOTEJ",
+   "LÂMINA",
+   "LAMINA DE",
+   "HÍDRIC",
+   "HIDRIC",
+   "PIVÔ"
+  ],
+  "citacao": "ROSA; MARIN, 2025",
+  "abnt": "ROSA, J. M.; MARIN, F. R. On-farm sugarcane water productivity influenced by environmental and management practices in Brazil. Scientia Agricola, v. 82, e20230130, 2025. DOI: 10.1590/1678-992x-2023-0130.",
+  "frase": "Em lavouras comerciais brasileiras, as variáveis climáticas responderam por 46,2% da variação da produtividade da água da cana-de-açúcar, e as práticas de manejo, por 40,5% (ROSA; MARIN, 2025).",
+  "estudo": "Uma usina, base de dados comercial.",
+  "revista": "Scientia Agricola",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "geral",
+   "biologico"
+  ],
+  "exige": [
+   "PALHA",
+   "PALHIÇO"
+  ],
+  "citacao": "BARBOSA et al., 2026",
+  "abnt": "BARBOSA, T. S. et al. Sugarcane Straw Removal and Irrigation System Shape Arbuscular Mycorrhizal Fungi and Rhizosphere Microorganisms in the Cerrado. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01809-0.",
+  "frase": "No Cerrado, a retirada da palhada por dois anos alterou a comunidade de fungos micorrízicos e reduziu a relação entre organismos benéficos e patógenos do solo (BARBOSA et al., 2026).",
+  "estudo": "Fatorial 3 x 3, áreas comerciais.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "COMPACT",
+   "PENETRAÇÃO",
+   "SUBSOL",
+   "PREPARO DO SOLO"
+  ],
+  "citacao": "CORRECHEL et al., 2026",
+  "abnt": "CORRECHEL, V. et al. Monitoring soil penetration resistance based on the water balance in Midwest region Brazil. Bragantia, v. 85, e20250224, 2026. DOI: 10.1590/1678-4499.20250224.",
+  "frase": "No Centro-Oeste, área de cana-de-açúcar com três anos apresentou densidade do solo de 1,69 Mg.m⁻³, acima da densidade crítica de 1,65 Mg.m⁻³ para o desenvolvimento das raízes (CORRECHEL et al., 2026).",
+  "estudo": "Uma área, 0 a 0,2 m.",
+  "revista": "Bragantia",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "TOMBAM",
+   "ACAMAM"
+  ],
+  "citacao": "CHRISTINA et al., 2024",
+  "abnt": "CHRISTINA, M. et al. Climate, altitude, yield, and varieties drive lodging in sugarcane: A random forest approach to predict risk levels on a tropical island. European Journal of Agronomy, v. 161, 127381, 2024. DOI: 10.1016/j.eja.2024.127381.",
+  "frase": "Dados de 14 anos de experimentação mostram que o acamamento da cana-de-açúcar depende da variedade, da altura, do perfilhamento e do clima, com maior risco nas condições que favorecem altas produtividades (CHRISTINA et al., 2024).",
+  "estudo": "Ilha da Reunião, random forest.",
+  "revista": "European Journal of Agronomy",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "COMPETIÇÃO DE VARIEDADES",
+   "COMPETIÇÃO VARIETAL",
+   "AMBIENTE DE PRODU"
+  ],
+  "citacao": "BATISTA et al., 2026",
+  "abnt": "BATISTA, T. S. et al. Nonlinear Modeling of Sugarcane Yield Based on Edaphic Attributes and Soil Classes. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01815-2.",
+  "frase": "A classificação de ambientes de produção apenas pela produtividade média é insuficiente, visto que atributos e classes de solo explicaram 67% da variação da produtividade de colmos em modelo não linear (BATISTA et al., 2026).",
+  "estudo": "SoilGrids + TCH 2018 a 2021.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "COMPETIÇÃO DE VARIEDADES",
+   "COMPETIÇÃO VARIETAL"
+  ],
+  "citacao": "CHRISTINA et al., 2025",
+  "abnt": "CHRISTINA, M. et al. Sugarcane radiation use efficiency: varietal differences, temperature dependence, and implications for modeling biomass across environments. Agricultural and Forest Meteorology, v. 375, 110854, 2025. DOI: 10.1016/j.agrformet.2025.110854.",
+  "frase": "Dados de seis países e 40 variedades indicam que a eficiência máxima de uso da radiação é semelhante entre variedades e que a faixa ótima de temperatura está entre 30 e 33 °C (CHRISTINA et al., 2025).",
+  "estudo": "Seis países, inclui o Brasil.",
+  "revista": "Agricultural and Forest Meteorology",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "geral"
+  ],
+  "exige": [
+   "MUDANÇAS CLIM"
+  ],
+  "citacao": "YAO et al., 2025",
+  "abnt": "YAO, S. et al. Assessing the impact of climate variability on Australia’s sugarcane yield in 1980–2022. European Journal of Agronomy, v. 164, 127519, 2025. DOI: 10.1016/j.eja.2025.127519.",
+  "frase": "Na Austrália, o clima explicou de 45 a 62% da variação da produtividade da cana-de-açúcar entre 1980 e 2022, com destaque para a chuva, os dias secos consecutivos e as temperaturas mínimas (YAO et al., 2025).",
+  "estudo": "23 locais, random forest.",
+  "revista": "European Journal of Agronomy",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fenotipagem"
+  ],
+  "exige": [],
+  "citacao": "KHUIMPHUKHIEO et al., 2025",
+  "abnt": "KHUIMPHUKHIEO, I. et al. Estimating sugarcane yield and its components using unoccupied aerial systems (UAS)-based high throughput phenotyping (HTP). Computers and Electronics in Agriculture, v. 237, 110658, 2025. DOI: 10.1016/j.compag.2025.110658.",
+  "frase": "A altura de plantas obtida por drone apresentou forte relação com a medida em campo (R² = 0,89), e a cobertura do dossel permitiu estimar o número de colmos (R² = 0,69) em ensaio com sete variedades (KHUIMPHUKHIEO et al., 2025).",
+  "estudo": "Sete variedades, quatro repetições, duas socas.",
+  "revista": "Computers and Electronics in Agriculture",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
+ },
+ {
+  "temas": [
+   "fenotipagem"
+  ],
+  "exige": [],
+  "citacao": "LI et al., 2026",
+  "abnt": "LI, J. et al. High-throughput estimation of sugarcane phenotypic traits using UAV multispectral data under high-density planting conditions. Plant Phenomics, v. 8, n. 1, 100152, 2026. DOI: 10.1016/j.plaphe.2025.100152.",
+  "frase": "Em 652 variedades de cana-de-açúcar, imagens multiespectrais de drone estimaram a altura de plantas com R² de 0,77 e erro de 12,99 cm (LI et al., 2026).",
+  "estudo": "Plantio adensado, China.",
+  "revista": "Plant Phenomics",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": false
+ },
+ {
+  "temas": [
+   "fenotipagem"
+  ],
+  "exige": [],
+  "citacao": "RODRIGUES JUNIOR et al., 2026",
+  "abnt": "RODRIGUES JUNIOR, L. A. R. et al. Prediction of Sugarcane Yield Using Remote Sensing and Soil Mineralogy Data. Sugar Tech, v. 28, n. 6, p. 2042-2055, 2026. DOI: 10.1007/s12355-026-01801-8.",
+  "frase": "Em área comercial de São Paulo, modelo de aprendizado de máquina com imagens orbitais, LiDAR e atributos do solo estimou a produtividade da cana-de-açúcar com erro de 5,53 t.ha⁻¹ (RODRIGUES JUNIOR et al., 2026).",
+  "estudo": "Área comercial em SP, XGBoost, MAPE 5,79%.",
+  "revista": "Sugar Tech",
+  "lido": "resumo",
+  "conferido": "2026-12-22",
+  "brasil": true
  }
 ]

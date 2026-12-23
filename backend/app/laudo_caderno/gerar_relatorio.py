@@ -1280,14 +1280,30 @@ def escolher_texto_base(E, tipo):
 
 
 def referencias_recentes(E, tipo, n=6):
-    """Artigos recentes conferidos (referencias_recentes.json) do tema do ensaio, os mais novos antes. 'exige' limita o artigo
-    a ensaios que tratem daquele alvo ou insumo (ex.: bicudo-da-cana)."""
+    """Artigos recentes conferidos (referencias_recentes.json) para o ensaio: primeiro os do tema, com preferência aos que
+    tratam do mesmo alvo ou insumo ('exige'), aos feitos no Brasil e aos mais novos. Os do tema 'geral' (irrigação, solo,
+    variedades etc.) entram depois, e só quando o assunto está no título ou nos tratamentos."""
     lib = carregar_json('referencias_recentes.json') or []
-    txt = ' '.join([E.c.get('titulo_caderno', ''), E.c.get('mapa', ''), *E.c['protocolo'].values(),
-                    *(r['variavel'] for r in E.c['resultados']),
-                    *(f'{p["produto"]} {p.get("ia", "")}' for p in E.produtos)]).upper()
-    ok = [r for r in lib if tipo in r['temas'] and (not r['exige'] or any(w in txt for w in r['exige']))]
-    return sorted(ok, key=lambda r: (not r['exige'], -int(re.search(r'\d{4}', r['citacao'])[0])))[:n]
+    foco = ' '.join([E.c.get('titulo_caderno', ''), E.c.get('mapa', ''),
+                     *(f'{p["produto"]} {p.get("ia", "")}' for p in E.produtos)]).upper()
+    txt = ' '.join([foco, *E.c['protocolo'].values(), *(r['variavel'] for r in E.c['resultados'])]).upper()
+    ok = []
+    for r in lib:
+        if tipo in r['temas']:
+            if not r['exige'] or any(w in txt for w in r['exige']):
+                ok.append((0, r))
+        elif 'geral' in r['temas'] and tipo != 'fenotipagem' and any(w in foco for w in r['exige']):
+            ok.append((1, r))
+    ok.sort(key=lambda x: (x[0], not x[1]['exige'], not x[1].get('brasil', True),
+                           -int(re.search(r'\d{4}', x[1]['citacao'])[0])))
+    sel = [dict(r) for _, r in ok[:n]]
+    for r in sel:  # 2026a/2026b só quando os dois artigos podem aparecer no mesmo laudo
+        c = r['citacao']
+        if c[-1].isalpha() and not any(o is not r and o['citacao'][:len(c) - 1] == c[:-1] for o in sel):
+            r['frase'] = r['frase'].replace(c, c[:-1])
+            r['abnt'] = r['abnt'].replace(f', {c[-5:]}. DOI', f', {c[-5:-1]}. DOI')
+            r['citacao'] = c[:-1]
+    return sel
 
 
 def produto_ficha(E, p, lib):
