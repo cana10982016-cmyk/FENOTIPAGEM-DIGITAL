@@ -1537,13 +1537,16 @@ async function renderResults() {
   h += `<h3>Correção espacial <span class="pill warn" style="font-size:11px;vertical-align:middle">experimental</span></h3><div class="card" id="espBox"><p class="hint" style="margin-top:0">Separa do erro as manchas de solo e os gradientes do campo (linha × coluna do croqui) e recalcula as médias de ${esc(ix.l)}, no estilo do SpATS. Use junto com a análise normal.</p><div class="btns"><button class="btn" type="button" id="espBtn">Calcular a correção espacial</button></div></div>`;
   if (done.length && avs.length) h += `<h3>Correlação drone × campo</h3><div class="card" id="corrBox"></div>`;
   if (done.length && avs.length) h += `<h3>Calibração: estimar a nota de campo pelo drone</h3><div class="card" id="calBox"></div>`;
+  if (done.length && avs.some(a => COLMOS_ALVOS.some(k => avVars(a).includes(k)))) h += `<h3>Número de colmos pelo drone</h3><div class="card" id="colBox"></div>`;
   if (done.length && avs.length) h += `<h3>Previsão de TCH pelo drone</h3><div class="card" id="prevBox"></div>`;
+  if (done.length) h += `<h3>Previsão de TCH com todos os ensaios</h3><div class="card" id="pgBox"></div>`;
   if (KS.length && S.trial.tratamentos.length >= 3) h += `<h3>Herdabilidade e índice de seleção</h3><div class="card" id="selBox"></div>`;
   body.innerHTML = h;
   if (KS.length >= 2) renderMV(fid, cmp, KS, alpha);
   if (KS.length >= 2 && S.trial.tratamentos.length >= 3) renderBiplot(fid, cmp, KS, avs);
   $("espBtn").onclick = () => renderEsp(cmp ? "c" + fid.slice(2) : "v" + fid, k, alpha);
-  if (done.length && avs.length) { renderCorr(done, avs); renderCal(done, avs); renderPrev(done, avs, alpha); }
+  if (done.length && avs.length) { renderCorr(done, avs); renderCal(done, avs); renderColmos(done, avs, alpha); renderPrev(done, avs, alpha); }
+  if (done.length) renderPG(done, alpha);
   if (KS.length && S.trial.tratamentos.length >= 3) renderSel(fid, cmp, KS, avs);
 }
 /* correção espacial experimental: P-splines na linha × coluna do croqui (tipo SpATS) */
@@ -1597,9 +1600,9 @@ async function renderPrev(done, avs, alpha) {
   if (!done.some(f => String(f.id) === String(PREV.fx))) PREV.fx = done[done.length - 1].id;
   if (!avs.some(a => String(a.id) === String(PREV.fy))) PREV.fy = (avs.find(a => avVars(a).includes("TCH")) || avs[avs.length - 1]).id;
   const av = avs.find(a => String(a.id) === String(PREV.fy)), yv = avVars(av); if (!yv.includes(PREV.alvo)) PREV.alvo = yv.includes("TCH") ? "TCH" : yv[0];
-  const xv = idxAvail(); PREV.vars = (PREV.vars || ["CC", "ALT", "VOL", "ExGveg", "NDVI", "NDRE"]).filter(k => xv.includes(k)); if (!PREV.vars.length) PREV.vars = [xv[0]];
+  const xv = idxAvail(); PREV.vars = (PREV.vars || ["CC", "ALT", "VOL", "ExGveg", "NDVI", "NDRE", "TEX_CON", "TEX_HOM", "TEX_ENT"]).filter(k => xv.includes(k)); if (!PREV.vars.length) PREV.vars = [xv[0]];
   if (PREV.ap && !done.some(f => String(f.id) === String(PREV.ap))) PREV.ap = "";
-  box.innerHTML = `<p class="hint" style="margin-top:0">Ajusta um modelo que prevê o ${esc(PREV.alvo)} da parcela pelas medidas do drone e mostra o quanto ele acerta <b>em parcelas que não viu</b>: cada bloco é previsto por um modelo ajustado só com os outros blocos. Compara regressão linear e Random Forest e fica com o que errar menos (no empate, o mais simples). Depois aplica o modelo a qualquer voo do ensaio. Método de Khuimphukhieo et al. (2025) e Sumesh et al. (2021, só RGB).</p>
+  box.innerHTML = `<p class="hint" style="margin-top:0">Ajusta um modelo que prevê o ${esc(PREV.alvo)} da parcela pelas medidas do drone e mostra o quanto ele acerta <b>em parcelas que não viu</b>: cada bloco é previsto por um modelo ajustado só com os outros blocos. Compara regressão linear e Random Forest e fica com o que errar menos (no empate, o mais simples). Depois aplica o modelo a qualquer voo do ensaio. A textura da imagem (TEX) é testada em modelos à parte e só entra se diminuir o erro. Método de Khuimphukhieo et al. (2025), Sumesh et al. (2021, só RGB) e Rodrigues Junior et al. (2026, textura).</p>
     <div class="ctrls">
       <div class="field"><label for="pfx">Voo do ajuste</label><select id="pfx">${optsH(done.map(f => [f.id, f.rotulo]), PREV.fx)}</select></div>
       <div class="field"><label for="pfy">Avaliação de campo</label><select id="pfy">${optsH(avs.map(a => [a.id, a.rotulo || "Avaliação"]), PREV.fy)}</select></div>
@@ -1620,6 +1623,7 @@ async function renderPrev(done, avs, alpha) {
   const val = R.validacao === "bloco" ? `deixando um bloco de fora por vez (${R.n_blocos} blocos)` : "em 5 partes, repetida 10 vezes";
   let h = `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><span class="pill ${best.R2 >= .5 ? "sig" : ""}">${esc(best.nome)}: R² = ${fmt(best.R2, 2)} · erro médio ${fmt(best.RMSE, 1)} ${esc(u)} (${fmt(best.RMSE_pct, 1)}%)</span><span style="color:var(--muted);font-size:12.5px">${R.n} parcelas · validação ${val}</span></div>`;
   if (R.avisos.length) h += R.avisos.map(a => `<p class="hint" style="font-size:12.5px;margin:4px 0">⚠ ${esc(a)}</p>`).join("");
+  if (R.textura) h += `<p class="hint" style="font-size:12.5px;margin:4px 0">Textura da imagem: ${R.textura.usada ? "ajudou e entrou no modelo" : "testada, mas não entrou no modelo"} (erro de ${fmt(R.textura.RMSE_com, 1)} com ela e de ${fmt(R.textura.RMSE_sem, 1)} ${esc(u)} sem ela).</p>`;
   h += `<div class="tw"><table class="res"><thead><tr><th>Modelo</th><th>R² (validação)</th><th>Erro (RMSE)</th><th>Erro %</th><th>Erro absoluto médio</th><th style="text-align:left">O que mais pesou</th></tr></thead><tbody>` +
     R.modelos.map(m => `<tr style="${m.modelo === R.escolhido ? "font-weight:700;background:var(--surface-2)" : ""}"><td>${esc(m.nome)}${m.modelo === R.escolhido ? " ✓" : ""}</td><td>${fmt(m.R2, 3)}</td><td>${fmt(m.RMSE, 2)} ${esc(u)}</td><td>${fmt(m.RMSE_pct, 1)}%</td><td>${fmt(m.MAE, 2)}</td><td style="text-align:left">${Object.entries(m.importancia).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${esc(k)} ${fmt(x, 0)}%`).join(" · ")}</td></tr>`).join("") +
     `</tbody></table></div><p class="hint" style="font-size:12px">Todas as métricas usam só parcelas fora do ajuste. RMSE = erro típico da previsão de uma parcela. "O que mais pesou" = quanto o erro sobe quando a medida é embaralhada (importância por permutação).${best.coef ? ` Equação ajustada com todas as parcelas: ${esc(R.alvo)} = ${fmt(best.intercepto, 2)} ${Object.entries(best.coef).map(([k, c]) => `${c < 0 ? "−" : "+"} ${fmt(Math.abs(c), 3)}·${esc(k)}`).join(" ")}.` : ""}</p>`;
@@ -1633,6 +1637,64 @@ async function renderPrev(done, avs, alpha) {
       `</tbody></table></div><p class="hint" style="font-size:12px">Scott-Knott a ${fmt(alpha * 100, 0)}% sobre os valores previstos (F ${sigP ? "significativo" : "não significativo"}, P = ${pFmt(A.P)}). É uma estimativa: o erro típico por parcela é ±${fmt(best.RMSE, 1)} ${esc(u)}.</p>`;
   }
   $("prevOut").innerHTML = h;
+}
+/* tabela por tratamento de um valor estimado pelo drone */
+function tabEstimada(A, alpha, tit, col, casas = 1, mult = 1) {
+  if (!A || !A.grupos || !A.grupos.length) return "";
+  const sig = A.P != null && A.P < alpha;
+  return `<h4 style="margin:14px 0 6px">${tit}</h4><div class="tw"><table class="res"><thead><tr><th>Tratamento</th><th>${col}</th><th>Grupo</th><th>Diferença p/ testemunha</th></tr></thead><tbody>` +
+    A.grupos.map(g => `<tr><td>${trtNome(g.code)}${g.ctrl ? " <span class='pill'>controle</span>" : ""}</td><td>${fmt(g.media * mult, casas)}</td><td class="l">${sig ? g.letras || "" : ""}</td><td>${g.ctrl || g.ganho_pct == null ? "–" : (g.ganho_pct > 0 ? "+" : "") + fmt(g.ganho_pct, 1) + "%"}</td></tr>`).join("") +
+    `</tbody></table></div><p class="hint" style="font-size:12px">Scott-Knott a ${fmt(alpha * 100, 0)}% sobre os valores estimados (F ${sig ? "significativo" : "não significativo"}, P = ${pFmt(A.P)}).</p>`;
+}
+const avisosH = R => (R.avisos || []).map(a => `<p class="hint" style="font-size:12.5px;margin:4px 0">⚠ ${esc(a)}</p>`).join("");
+/* número de colmos (ou perfilhos) pelo drone, calibrado com a contagem do ensaio */
+const COLMOS_ALVOS = ["COLMOS", "PERF"], COL = { fy: null, alvo: null, voo: "" };
+async function renderColmos(done, avs, alpha) {
+  const box = $("colBox"); if (!box) return;
+  const ops = avs.flatMap(a => COLMOS_ALVOS.filter(k => avVars(a).includes(k)).map(k => [a.id + "|" + k, `${a.rotulo || "Avaliação"}: ${IDX[k].l.toLowerCase()}`]));
+  if (!ops.length) return;
+  if (!ops.some(o => o[0] === COL.fy + "|" + COL.alvo)) { const c = ops.filter(o => o[0].endsWith("|COLMOS")), [a, k] = (c.length ? c : ops).slice(-1)[0][0].split("|"); COL.fy = a; COL.alvo = k; }
+  if (COL.voo && !done.some(f => String(f.id) === String(COL.voo))) COL.voo = "";
+  box.innerHTML = `<p class="hint" style="margin-top:0">Usa a contagem feita no campo para ensinar o drone a estimar o número de colmos (ou perfilhos) por parcela. Basta contar parte das parcelas, no mínimo 8: as outras são estimadas. O melhor é voar na mesma semana da contagem. Referência: Khuimphukhieo et al. (2025).</p>
+    <div class="ctrls"><div class="field"><label for="colfy">Contagem de campo</label><select id="colfy">${optsH(ops, COL.fy + "|" + COL.alvo)}</select></div>
+    <div class="field"><label for="colvoo">Voo</label><select id="colvoo">${optsH([["", "o mais próximo da contagem"], ...done.map(f => [f.id, f.rotulo])], COL.voo)}</select></div></div><div id="colOut"><p class="hint">Calculando…</p></div>`;
+  $("colfy").onchange = e => { [COL.fy, COL.alvo] = e.target.value.split("|"); renderColmos(done, avs, alpha); };
+  $("colvoo").onchange = e => { COL.voo = e.target.value; renderColmos(done, avs, alpha); };
+  const out = $("colOut");
+  let R; try { R = await API.get(`/api/ensaios/${S.trial.id}/colmos?aval=${encodeURIComponent(COL.fy)}&alvo=${COL.alvo}&alpha=${alpha}${COL.voo ? "&voo=" + COL.voo : ""}`); } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  if (R.erro) { out.innerHTML = `<p class="hint">${esc(R.erro)}</p>`; return; }
+  const m = R.modelos.find(x => x.modelo === R.escolhido), u = IDX[R.alvo].u;
+  let h = `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><span class="pill ${R.confiavel ? "sig" : ""}">${R.confiavel ? "Estimativa utilizável" : "Ainda não dá para estimar"}: R² = ${fmt(m.R2, 2)} · erro médio ${fmt(m.RMSE, 1)} ${esc(u)} (${fmt(m.RMSE_pct, 1)}%)</span><span style="color:var(--muted);font-size:12.5px">voo ${esc(R.voo.rotulo)} · ${R.contadas} parcelas contadas · ${esc(m.nome)}</span></div>` + avisosH(R);
+  if (!R.confiavel) h += `<p class="hint">Em parcelas que o modelo não viu, o drone não acertou a contagem, então os valores não são mostrados. Costuma melhorar com voo na mesma semana da contagem e antes de o dossel fechar.</p>`;
+  else {
+    h += scatter({ pontos: R.pontos.map(q => ({ id: q.id, trt: q.trt, x: q.obs, y: q.prev })) }, `Contagem no campo (${u})`, "Estimado pelo drone, fora do ajuste");
+    h += R.por_ha ? tabEstimada(R.analise, alpha, "Colmos por hectare estimados, por tratamento", "Colmos/ha", 0, R.por_ha) : tabEstimada(R.analise, alpha, `${esc(IDX[R.alvo].l)} estimado, por tratamento`, esc(IDX[R.alvo].l));
+  }
+  out.innerHTML = h;
+}
+/* previsão de TCH com o modelo ajustado nos outros ensaios já colhidos */
+const PG = { voo: null, fora: new Set() };
+async function renderPG(done, alpha) {
+  const box = $("pgBox"); if (!box) return;
+  if (!done.some(f => String(f.id) === String(PG.voo))) PG.voo = done[done.length - 1].id;
+  box.innerHTML = `<p class="hint" style="margin-top:0">Estima o TCH deste ensaio <b>antes da colheita</b>, com o que os ensaios já colhidos ensinaram. O acerto é medido deixando um ensaio inteiro de fora por vez. Quanto mais ensaios com voo e TCH por parcela, melhor.</p>
+    <div class="ctrls"><div class="field"><label for="pgvoo">Voo deste ensaio</label><select id="pgvoo">${optsH(done.map(f => [f.id, f.rotulo]), PG.voo)}</select></div></div><div id="pgOut"><p class="hint">Calculando…</p></div>`;
+  $("pgvoo").onchange = e => { PG.voo = e.target.value; renderPG(done, alpha); };
+  const out = $("pgOut");
+  let R; try { R = await API.get(`/api/ensaios/${S.trial.id}/previsao-geral?voo=${PG.voo}&alpha=${alpha}${[...PG.fora].map(i => "&fora=" + i).join("")}`); } catch (e) { out.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  let h = "";
+  if (R.erro) h += `<p class="hint">${esc(R.erro)}</p>`;
+  else {
+    const m = R.modelos.find(x => x.modelo === R.escolhido);
+    h += `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px"><span class="pill ${R.util ? "sig" : ""}">${R.util ? `TCH previsto: ${fmt(R.media_prevista, 1)} t/ha` : "Ainda não dá para prever"} · erro médio por parcela ${fmt(m.RMSE, 1)} t/ha (${fmt(m.RMSE_pct, 1)}%)</span><span style="color:var(--muted);font-size:12.5px">${R.n_ensaios} ensaios, ${R.n} parcelas · ${esc(m.nome)}</span></div>` + avisosH(R);
+    h += `<p class="hint" style="font-size:12.5px">Para comparar: repetir a média dos outros ensaios daria erro de ${fmt(R.referencia.RMSE, 1)} t/ha.</p>`;
+    if (R.conferencia) h += `<p class="hint">Conferência com a colheita deste ensaio: ${fmt(R.conferencia.obs, 1)} t/ha medidos; erro médio de ${fmt(R.conferencia.RMSE, 1)} t/ha por parcela.</p>`;
+    h += tabEstimada(R.analise, alpha, "TCH previsto por tratamento", "TCH previsto (t/ha)");
+    h += `<h4 style="margin:14px 0 6px">Acerto em cada ensaio deixado de fora</h4><div class="tw"><table class="res"><thead><tr><th>Ensaio</th><th>Parcelas</th><th>TCH medido</th><th>TCH previsto</th></tr></thead><tbody>${R.ensaios.map(x => `<tr><td>${esc(x.nome)}</td><td>${x.n}</td><td>${fmt(x.obs, 1)}</td><td>${fmt(x.prev, 1)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+  h += `<details class="ficha" style="margin-top:12px" ${R.erro ? "open" : ""}><summary>Ensaios usados (${R.n_ensaios})</summary>${R.lista.length ? R.lista.map(x => `<label class="chk" style="display:flex;margin:4px 0"><input type="checkbox" value="${x.id}" ${x.usado ? "checked" : ""} ${x.usado || x.motivo === "desmarcado" ? "" : "disabled"}> <span>${esc(x.nome)} <span style="color:var(--muted)">${x.usado ? `voo ${esc(x.voo)}, ${x.n} parcelas` : esc(x.motivo)}</span></span></label>`).join("") : `<p class="hint">Não há outros ensaios.</p>`}</details>`;
+  out.innerHTML = h;
+  out.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { c.checked ? PG.fora.delete(c.value) : PG.fora.add(c.value); renderPG(done, alpha); });
 }
 /* herdabilidade (repetibilidade) e índice de seleção (Natarajan et al., 2019, Remote Sensing) */
 const SEL = { aval: "", vars: {}, pesos: {}, metodo: "smith", n: 3, alvo: "" }, selCache = {};

@@ -101,7 +101,8 @@ def calcular(t, alpha: float = 0.05, teste: str = "scottknott") -> dict:
     # previsão de TCH: modelo ajustado no último voo com o TCH colhido
     if av_tch and dv:
         try:
-            r = previsao.prever(plots, ult["vals"], av_tch["vals"], dv, "TCH", ult["vals"], trts, alpha)
+            tex = [k for k in previsao.TEXTURA if _tem(ult, k)]
+            r = previsao.prever(plots, ult["vals"], av_tch["vals"], dv + tex, "TCH", ult["vals"], trts, alpha)
             if ok(r) and r.get("modelos"):
                 out["previsao"] = {"res": r, "fontes": f"{ult['rotulo']} ({ult['col']}) × {av_tch['rotulo']}"}
         except Exception:  # noqa: BLE001
@@ -252,7 +253,7 @@ def paginas(t, calc: dict, n_tab: int = 1, n_fig: int = 1, alpha: float = 0.05) 
         r, fx = calc["previsao"]["res"], calc["previsao"]["fontes"]
         esc = next((m for m in r["modelos"] if m["modelo"] == r.get("escolhido")), r["modelos"][0])
         val = "cada bloco previsto por um modelo ajustado só com os outros blocos" if r.get("validacao") == "bloco" else "validação cruzada em grupos de parcelas"
-        txt = (f"Com as medidas do drone ({e(', '.join(var_info(k)[0] for k in r['variaveis']))}), foi ajustado um modelo para estimar o TCH de "
+        txt = (f"Com as medidas do drone ({e(', '.join(var_info(k)[0] for k in esc['vars']))}), foi ajustado um modelo para estimar o TCH de "
                f"cada parcela ({e(fx)}). O acerto foi medido em parcelas que o modelo não viu ({val}). O modelo escolhido foi "
                f"<b>{e(esc['nome'])}</b>, com R² de validação de {num(esc.get('R2'), 2)} e erro médio de {num(esc.get('RMSE'), 1)} t/ha "
                f"({num(esc.get('RMSE_pct'), 1)}% da média).")
