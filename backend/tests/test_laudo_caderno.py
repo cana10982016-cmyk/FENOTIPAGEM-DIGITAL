@@ -139,3 +139,12 @@ def test_caderno_guardado_no_ensaio():
         c.delete(f"/api/ensaios/{tid}")
         from app import config
         assert not (config.DATA_DIR / "cadernos" / f"{tid}.docx").exists()
+
+
+def test_nome_do_responsavel_com_titulo():
+    from app.laudo_caderno.caderno import RESPONSAVEL, nome_responsavel
+    for nome in (None, "", "Leandro Nascimento", "Eng. Agr. Leandro nascimento", "Eng. Agrônomo Leandro Nascimento", RESPONSAVEL):
+        assert nome_responsavel(nome) == "MSc. Eng. Agr. Leandro Nascimento"
+    assert nome_responsavel("Maria Silva") == "Eng. Agr. Maria Silva"
+    assert nome_responsavel("Dra. Maria Silva") == "Dra. Maria Silva"
+    assert nome_responsavel("Agripino Souza") == "Eng. Agr. Agripino Souza"

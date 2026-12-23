@@ -3,6 +3,15 @@ import docx, re, zipfile, html
 from docx.table import Table
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+RESPONSAVEL = 'MSc. Eng. Agr. Leandro Nascimento'  # como ele assina (22/12/2026)
+
+
+def nome_responsavel(nome=''):
+    """Responsável técnico com o título; vazio ou o próprio Leandro (com ou sem título) sai como RESPONSAVEL."""
+    limpo = re.sub(r'^(?:(?:M\.?\s?Sc|MSc|Dra?|Eng\w*|Agr[ªº.\s]|Agr[oô]n\w*|Agr)\b\.?[ªº]?\s*)+', '', (nome or '').strip(), flags=re.I)
+    if not limpo or re.fullmatch(r'leandro\b.*\bnascimento|leandro', limpo, flags=re.I):
+        return RESPONSAVEL
+    return nome.strip() if limpo != nome.strip() else f'Eng. Agr. {limpo}'
 
 
 def _txt(el):
