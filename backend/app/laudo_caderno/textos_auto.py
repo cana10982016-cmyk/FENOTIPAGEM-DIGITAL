@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '7'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '8'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -81,6 +81,8 @@ contrário também deve ser citado.
 útil, dizer qual avaliação responderia à dúvida. Evite a frase genérica "mais estudos são necessários".
 - Antes de escrever que um tratamento "aumentou", "reduziu" ou "favoreceu" algo, confira as letras dos dois tratamentos \
 comparados. Se o resultado contrariou o esperado, diga isso e aponte a causa mais provável.
+- Falta de diferença estatística é evidência limitada, e não prova de que o produto não funciona. Em cana, efeito de adubação \
+pode aparecer só depois de alguns cortes: se o ensaio tem um corte, diga isso quando ajudar a interpretar.
 - Um indicador pode melhorar pelo motivo errado: ATR maior com TCH menor pode refletir seca ou crescimento restrito, e não \
 ganho do manejo. Verifique isso antes de chamar de benefício.
 - Evite: definição de livro no lugar de interpretação, tendência sem diferença estatística tratada como efeito, e conclusão \
