@@ -362,8 +362,8 @@ def _info(k: str) -> dict:
 
 def gerar(t, caderno: bytes, teste: str, alpha: float, com_fen: bool, ks: list[str], voo_ids: list[int] | None,
           principal: str | None, emissao: date | None = None, empresa: list[str] | None = None,
-          logo: tuple[bytes, str] | None = None, mapas: bool = True, ia: bool = False) -> tuple[bytes, list[str]]:
-    """Relatório .docx e a lista de pendências (itens que ficaram XX em amarelo).
+          logo: tuple[bytes, str] | None = None, mapas: bool = True, ia: bool = False) -> tuple[bytes, list[str], list[str]]:
+    """Relatório .docx, a lista de pendências (itens que ficaram XX em amarelo) e os pontos a conferir no texto.
     ia=True: a IA escreve título, objetivo, introdução, discussão e conclusões (no lugar dos textos preparados em
     textos_ensaios/<nº>.json, se houver); se ela falhar, saem os textos de sempre."""
     g = _gerador()
@@ -404,7 +404,13 @@ def gerar(t, caderno: bytes, teste: str, alpha: float, com_fen: bool, ks: list[s
         pend = list(E.pendencias)
         if aviso_ia:
             pend.insert(0, aviso_ia)
-        return saida.read_bytes(), pend
+        try:
+            import conferir
+            conf = conferir.pontos_do_laudo(E, str(saida))
+        except Exception:  # noqa: BLE001 — a conferência é só um aviso; o laudo sai de qualquer jeito
+            log.exception("conferência do laudo")
+            conf = []
+        return saida.read_bytes(), pend, conf
 
 
 def nome_arquivo(mapa: str, com_fen: bool) -> str:
@@ -414,7 +420,9 @@ def nome_arquivo(mapa: str, com_fen: bool) -> str:
 
 def pendencias_header(p: list[str]) -> str:
     from urllib.parse import quote
-    return quote(json.dumps(p, ensure_ascii=False)[:6000])
+    while p and len(quote(json.dumps(p, ensure_ascii=False))) > 12000:  # cabeçalho HTTP tem limite; corta itens inteiros
+        p = p[:-1]
+    return quote(json.dumps(p, ensure_ascii=False))
 
 
 # ------------------------------------------------------------------ novo ensaio pelo Caderno

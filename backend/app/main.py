@@ -2051,14 +2051,15 @@ def laudo_caderno_docx(tid: int, caderno: UploadFile | None = File(None), teste:
         raise HTTPException(422, "Data de emissão inválida.")
     try:
         info = laudo_word.ler(dados)
-        docx_, pend = laudo_word.gerar(t, dados, teste, alpha, fenotipagem, vars, voos or None, mapa or None, de, empresa or None, lg,
+        docx_, pend, conf = laudo_word.gerar(t, dados, teste, alpha, fenotipagem, vars, voos or None, mapa or None, de, empresa or None, lg,
                                        mapas=not sem_mapa, ia=ia)
     except ValueError as ex:
         raise HTTPException(422, str(ex))
     nome = laudo_word.nome_arquivo(info.get("mapa") or t.nome, fenotipagem)
     return Response(docx_, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f"attachment; filename=\"laudo.docx\"; filename*=UTF-8''{quote(nome)}",
-                             "X-Pendencias": laudo_word.pendencias_header(pend), "X-Nome": quote(nome)})
+                             "X-Pendencias": laudo_word.pendencias_header(pend),
+                             "X-Conferir": laudo_word.pendencias_header(conf), "X-Nome": quote(nome)})
 
 
 @app.get("/api/ensaios/{tid}/parcelas.geojson")
