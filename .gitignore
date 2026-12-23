@@ -6,3 +6,6 @@ dados/
 *.tif
 *.tiff
 .venv/
+
+# trechos de laudos de clientes: ficam só na pasta do projeto (repositório público)
+backend/app/laudo_caderno/exemplos_escrita.json

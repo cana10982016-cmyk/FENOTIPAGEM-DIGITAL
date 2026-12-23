@@ -925,6 +925,63 @@ def casas(col):
     return 0 if all(v and ',' not in v['txt'] for v in col['vals'].values() if v) else 1
 
 
+def nome_no_texto(n):
+    """Nome da variável de praga como aparece no meio da frase ('Tocos Atacados (%) de Gorgulho' → 'tocos atacados de Gorgulho')."""
+    a, sep, alvo = (n or '').partition(' de ')
+    a = re.sub(r'\s*\(%\)', '', a).lower()
+    a = re.sub(r'^f[oó]rmulas biol[oó]gicas', 'formas biológicas', a)
+    return a + sep + alvo
+
+
+def variar(E, chave, *opcoes):
+    """Escolhe uma redação equivalente conforme o nº do ensaio: o mesmo ensaio sai sempre igual, ensaios vizinhos não."""
+    n = int((re.match(r'\s*(\d+)', E.c.get('mapa', '') or '') or [0, '0'])[1])
+    return opcoes[(n + sum(map(ord, chave))) % len(opcoes)]
+
+
+def interpretar(E, b, cols, trats, sig_cols):
+    """Parágrafo de interpretação de perfilhos, altura e diâmetro, só com o que as médias do ensaio sustentam."""
+    tipo, out = b['tipo'], []
+    med = [sum(c['vals'][t]['v'] for t in trats if c['vals'].get(t)) / max(1, sum(1 for t in trats if c['vals'].get(t)))
+           for c in cols]
+    previa = next((c for c in cols if c['sub'] == 'Prévia'), None)
+    primeiro = next((x for x in E.blocos if any(c['sub'] == 'Prévia' for c in x['cols'])), None)
+    if previa and previa not in sig_cols and b is primeiro:  # uma vez por laudo
+        out.append(variar(E, tipo + 'previa',
+                          'A semelhança entre os tratamentos na avaliação prévia indica homogeneidade das parcelas antes do '
+                          'início das aplicações, assegurando que eventuais diferenças posteriores decorram dos manejos.',
+                          'Anteriormente ao início das aplicações, as plantas estavam submetidas às mesmas condições de '
+                          'desenvolvimento, visto que não houve diferença estatística entre as parcelas na avaliação prévia.'))
+    if len(med) < 2:
+        return out
+    if tipo == 'perfilhos':
+        pico = med.index(max(med))
+        if sig_cols and cols[-1] not in sig_cols:
+            out.append(variar(E, 'perf1',
+                              'As diferenças foram pontuais e não persistiram até a última avaliação, o que sugere que a variável '
+                              'foi pouco influenciada pelos manejos ao longo do ciclo.',
+                              'As diferenças entre os tratamentos não se mantiveram até o final das avaliações, sugerindo uniformização da quantidade de '
+                              'perfilhos entre as parcelas com o avanço do ciclo.'))
+        if pico < len(med) - 1 and med[-1] < 0.9 * med[pico]:
+            out.append(variar(E, 'perf2',
+                              f'A redução do número de perfilhos após {cols[pico]["sub"]} é atribuída ao processo de '
+                              'autodesbaste da cultura (mortalidade natural de perfilhos), que ocorre à medida que o dossel se '
+                              'fecha e se intensifica a competição por água, luz e nutrientes.',
+                              f'Após o pico de perfilhamento ({cols[pico]["sub"]}), a população tende a convergir para um ponto '
+                              'de equilíbrio, em razão da competição intraespecífica por água, luz e nutrientes e da '
+                              'mortalidade natural de perfilhos.')
+                       if cols[pico]['sub'] != 'Prévia' else
+                       'A redução do número de perfilhos ao longo das avaliações é atribuída ao processo de autodesbaste da '
+                       'cultura (mortalidade natural de perfilhos), intensificado pela competição por água, luz e nutrientes.')
+    elif tipo == 'altura' and all(y > x for x, y in zip(med, med[1:])):
+        out.append(variar(E, 'alt',
+                          f'Verifica-se um aumento progressivo das médias com o passar do tempo (de {fmt(med[0])} para '
+                          f'{fmt(med[-1])} cm), o que evidencia um crescimento vegetativo contínuo da cultura nas parcelas.',
+                          f'A cana-de-açúcar manteve seu crescimento vegetativo ao longo do tempo, com a altura média '
+                          f'evoluindo de {fmt(med[0])} para {fmt(med[-1])} cm entre a primeira e a última avaliação.'))
+    return out
+
+
 def texto_bloco(E, b, ntab):
     """Gera 1-3 parágrafos de discussão para um bloco de resultados."""
     trats = list(E.T.keys())
@@ -938,6 +995,8 @@ def texto_bloco(E, b, ntab):
     ref = f'(Tabela {ntab})'
     testem = f'testemunha ({E.ref_trat(T1)[1:-1] if False else "T1 – " + E.nome_trat(T1)})'
     pars = []
+    o_t1, ao_t1, do_t1, no_t1 = (('a testemunha', 'à testemunha', 'da testemunha', 'na testemunha') if E.test_absoluta else
+                                 ('o padrão', 'ao padrão', 'do padrão', 'no padrão'))
 
     def fv(x, c):
         return fmt(x, casas(c))
@@ -957,17 +1016,27 @@ def texto_bloco(E, b, ntab):
                 partes.append(f'Para {nome}, houve diferença significativa entre os tratamentos, com destaque para '
                               f'{lista_pt(["T" + str(t) for t in sup])}, que compuseram o grupo de maior rendimento. '
                               f'O maior valor absoluto foi obtido por {E.ref_trat(b_)}, com {fv(vb, c)} ton.ha⁻¹, '
-                              f'{fmt(inc, CASAS_IR)}% acima da testemunha (T{T1}).')
+                              f'{fmt(inc, CASAS_IR)}% acima {do_t1} (T{T1}).')
             else:
                 acima = [t for t in trats if t != T1 and c['vals'][t]['v'] > v1]
-                partes.append(f'Para {nome}, os tratamentos foram estatisticamente semelhantes entre si, com média geral '
-                              f'de {m} ton.ha⁻¹. Numericamente, {ext(len(acima))} '
-                              f'{"tratamento superou" if len(acima) == 1 else "tratamentos superaram"} a testemunha (T{T1}), '
-                              f'com destaque para {E.ref_trat(b_)}, que proporcionou incremento de {fmt(inc, CASAS_IR)}% '
-                              f'({fv(vb, c)} ton.ha⁻¹).' if b_ != T1 else
+                quanto = f'{fmt(inc, CASAS_IR)}% ({fv(vb, c)} ton.ha⁻¹)'
+                abre = variar(E, nome,
+                              f'O rendimento de {"açúcar" if nome == "TAH" else "colmos"} ({nome}) não foi influenciado de '
+                              f'forma estatística pelos tratamentos, com média geral de {m} ton.ha⁻¹.',
                               f'Para {nome}, os tratamentos foram estatisticamente semelhantes entre si, com média geral '
-                              f'de {m} ton.ha⁻¹, sendo o maior valor absoluto observado na testemunha (T{T1}).')
-        pars.append(' '.join(partes) + f' Os incrementos relativos (IR) em relação à testemunha estão apresentados na Tabela {ntab}.')
+                              f'de {m} ton.ha⁻¹.')
+                partes.append(abre + ' ' + variar(
+                    E, nome + 'n',
+                    f'Ainda assim, em termos numéricos, {ext(len(acima))} '
+                    f'{"tratamento superou" if len(acima) == 1 else "tratamentos superaram"} {o_t1} (T{T1}), '
+                    f'com destaque para {E.ref_trat(b_)}, que proporcionou incremento de {quanto}.',
+                    f'Contudo, vale destacar a tendência numérica favorável a {E.ref_trat(b_)}, com incremento de {quanto} '
+                    f'em relação {ao_t1} (T{T1}).') if b_ != T1 and inc >= 1 else
+                              abre + f' Os valores foram praticamente iguais entre si, com ganho máximo de {quanto} em relação {ao_t1} (T{T1}).'
+                              if b_ != T1 else
+                              f'Para {nome}, os tratamentos foram estatisticamente semelhantes entre si, com média geral '
+                              f'de {m} ton.ha⁻¹, sendo o maior valor absoluto observado {no_t1} (T{T1}).')
+        pars.append(' '.join(partes) + f' Os incrementos relativos (IR) em relação {ao_t1} estão apresentados na Tabela {ntab}.')
         return pars
 
     if tipo == 'atr':
@@ -978,6 +1047,13 @@ def texto_bloco(E, b, ntab):
             nm = c['grupo']
             un = ' Kg.ton⁻¹' if nm == 'ATR' else ('%' if nm == 'POL' else '')
             desc.append(f'{"ºBrix" if nm == "ºBRIX" else nm} de {fv(mn, c)}{un} a {fv(mx, c)}{un}')
+        pars.append(variar(E, 'atr',
+                           'Dos parâmetros disponíveis para a avaliação da qualidade da matéria-prima, o açúcar total '
+                           'recuperável (ATR) é considerado um dos mais importantes, pois é a partir dele que as unidades '
+                           'industriais estimam a qualidade dos colmos e determinam o preço pago aos produtores.',
+                           'Os atributos de qualidade da matéria-prima são determinantes para a indústria canavieira, visto que '
+                           'definem os rendimentos em açúcar e álcool, com destaque para o açúcar total recuperável (ATR), que '
+                           'está diretamente relacionado à remuneração dos colmos colhidos.'))
         if not sigs:
             pars.append(f'Os colmos de cana-de-açúcar apresentaram atributos tecnológicos estatisticamente semelhantes, '
                         f'não havendo diferença entre os tratamentos para os parâmetros de qualidade da matéria-prima {ref}. '
@@ -993,11 +1069,17 @@ def texto_bloco(E, b, ntab):
                         + '; '.join(frases) + f'. Os valores obtidos variaram de: {lista_pt(desc)}.')
         c0 = cols[0]
         b_ = melhor(c0, trats, False)
-        if b_ != T1:
+        if b_ != T1 and c0['vals'][b_]['v'] == c0['vals'][T1]['v']:
+            pars.append(f'O maior valor de ATR ({c0["vals"][T1]["txt"]} Kg.ton⁻¹) foi alcançado tanto por {E.ref_trat(b_)} quanto '
+                        f'{"pela testemunha" if E.test_absoluta else "pelo padrão"} (T{T1}).')
+        elif b_ != T1:
             pars.append(f'O maior valor absoluto de ATR foi alcançado por {E.ref_trat(b_)}, com '
-                        f'{c0["vals"][b_]["txt"]} Kg.ton⁻¹, frente a {c0["vals"][T1]["txt"]} Kg.ton⁻¹ da testemunha (T{T1}).')
+                        f'{c0["vals"][b_]["txt"]} Kg.ton⁻¹, frente a {c0["vals"][T1]["txt"]} Kg.ton⁻¹ {do_t1} (T{T1}).')
         else:
-            pars.append(f'O maior valor absoluto de ATR foi observado na testemunha (T{T1}), com {c0["vals"][T1]["txt"]} Kg.ton⁻¹.')
+            pars.append(f'O maior valor absoluto de ATR foi observado {no_t1} (T{T1}), com {c0["vals"][T1]["txt"]} Kg.ton⁻¹.')
+        if c0['grupo'] == 'ATR' and faixa([c0], trats)[0] > 145:
+            pars[-1] += (' Todos os tratamentos alcançaram teores acima do padrão mínimo exigido pelas indústrias '
+                         '(135-145 Kg.ton⁻¹), o que indica bom aproveitamento industrial da matéria-prima.')
         return pars
 
     if tipo == 'sintomas':
@@ -1030,13 +1112,19 @@ def texto_bloco(E, b, ntab):
     mn, mx = faixa(cols_t, trats)
     nome = v['nome'] if tipo != 'incidencia' else f'incidência de {b.get("alvo", "")}'.strip()
     if tipo in ('outra', 'praga'):
-        nome = b.get('nome') or cols[0]['grupo'].lower()
+        nome = nome_no_texto(b.get('nome') or cols[0]['grupo'])
     uu = f' {u}' if u and u != '%' else ('%' if u == '%' else '')
     if not sig_cols:
         if len(cols_t) > 1:
-            pars.append(f'Nas condições em que o experimento foi conduzido, não houve diferença significativa entre os '
-                        f'tratamentos para {nome} em nenhuma das avaliações realizadas ({cols_t[0]["sub"]} a '
-                        f'{cols_t[-1]["sub"]}), com médias variando de {fv(mn, cols_t[0])}{uu} a {fv(mx, cols_t[0])}{uu} {ref}.')
+            ep = f'{cols_t[0]["sub"]} a {cols_t[-1]["sub"]}'
+            vals = f'médias variando de {fv(mn, cols_t[0])}{uu} a {fv(mx, cols_t[0])}{uu}'
+            pars.append(variar(E, tipo,
+                               f'Nas condições em que o experimento foi conduzido, não houve diferença significativa entre os '
+                               f'tratamentos para {nome} em nenhuma das avaliações realizadas ({ep}), com {vals} {ref}.',
+                               f'Durante todo o período de avaliações ({ep}), os tratamentos foram estatisticamente semelhantes '
+                               f'entre si para {nome}, com {vals} {ref}.',
+                               f'De acordo com a Tabela {ntab}, não foram detectadas diferenças significativas entre os '
+                               f'tratamentos para {nome} ({ep}), com {vals}.'))
         else:
             pars.append(f'Não houve diferença significativa entre os tratamentos para {nome}, com médias variando de '
                         f'{fv(mn, cols_t[0])}{uu} a {fv(mx, cols_t[0])}{uu} {ref}.')
@@ -1055,6 +1143,8 @@ def texto_bloco(E, b, ntab):
                     + (lambda z: z[:1].upper() + z[1:])('; '.join(fr)) + '.'
                     + (f' Nas demais avaliações, os tratamentos foram estatisticamente semelhantes entre si.'
                        if len(sig_cols) < len(cols_t) else ''))
+    if tipo in ('perfilhos', 'altura', 'diametro'):
+        pars += [' '.join(x)] if (x := interpretar(E, b, cols_t, trats, sig_cols)) else []
     # última avaliação
     ult = cols_t[-1]
     b_ = melhor(ult, trats, menor)
@@ -1065,21 +1155,21 @@ def texto_bloco(E, b, ntab):
         if b_ != T1:
             if menor:
                 pars.append(f'Ao final das avaliações ({ult["sub"]}), {E.ref_trat(b_)} apresentou o menor valor absoluto '
-                            f'({fv(vb, ult)}{uu}), {fmt(abs(dif))}% inferior ao observado na testemunha (T{T1} = {fv(v1, ult)}{uu}).')
+                            f'({fv(vb, ult)}{uu}), {fmt(abs(dif), CASAS_IR)}% inferior ao observado {no_t1} (T{T1} = {fv(v1, ult)}{uu}).')
             else:
                 outros = [t for t in trats if t != T1 and ult['vals'].get(t) and ult['vals'][t]['v'] > v1]
                 if outros and round(dif, 1) > 0:
                     pars.append(f'Ao final das avaliações ({ult["sub"]}), {ext(len(outros))} '
-                                f'{"tratamento superou" if len(outros) == 1 else "tratamentos superaram"} numericamente a '
-                                f'testemunha (T{T1}), sendo o maior valor absoluto obtido por {E.ref_trat(b_)}, com '
-                                f'{fv(vb, ult)}{uu}, incremento de {fmt(dif)}% em relação a T{T1}.')
+                                f'{"tratamento superou" if len(outros) == 1 else "tratamentos superaram"} numericamente '
+                                f'{o_t1} (T{T1}), sendo o maior valor absoluto obtido por {E.ref_trat(b_)}, com '
+                                f'{fv(vb, ult)}{uu}, incremento de {fmt(dif, CASAS_IR)}% em relação a T{T1}.')
                 else:
                     pars.append(f'Ao final das avaliações ({ult["sub"]}), os valores foram praticamente iguais entre os '
-                                f'tratamentos, sem superioridade numérica relevante em relação à testemunha (T{T1} = '
+                                f'tratamentos, sem superioridade numérica relevante em relação {ao_t1} (T{T1} = '
                                 f'{fv(v1, ult)}{uu}).')
         else:
             pars.append(f'Ao final das avaliações ({ult["sub"]}), o {"menor" if menor else "maior"} valor absoluto foi '
-                        f'observado na testemunha (T{T1}), com {fv(v1, ult)}{uu}.')
+                        f'observado {no_t1} (T{T1}), com {fv(v1, ult)}{uu}.')
     ecols_ok = [c for c in ecols if any((c['vals'].get(t) or 0) > 0 for t in trats)]
     if ecols_ok:
         ue = ecols_ok[-1]
@@ -1087,7 +1177,10 @@ def texto_bloco(E, b, ntab):
         if efs:
             bt = max(efs, key=efs.get)
             mx = max(efs.values())
-            if min(efs.values()) == mx:
+            if mx > 0 and len(efs) > 1 and sorted(efs.values())[-2] <= 0:
+                pars.append(f'Considerando a eficiência de controle calculada por Abbott (1925), apenas {E.ref_trat(bt)} '
+                            f'apresentou eficiência aos {ue["sub"]} ({fmt(mx)}%) {ref}.')
+            elif min(efs.values()) == mx:
                 pars.append(f'Considerando a eficiência de controle calculada por Abbott (1925), todos os tratamentos '
                             f'atingiram {fmt(mx)}% aos {ue["sub"]} {ref}.')
             else:
@@ -1106,7 +1199,7 @@ def texto_bloco(E, b, ntab):
         if sig:
             sup = grupo_superior(c, trats, True)
             pars.append(f'Para a AACPD, {lista_pt(["T" + str(t) for t in sup])} apresentaram os menores valores, '
-                        f'diferindo significativamente da testemunha (T{T1} = {c["vals"][T1]["txt"]}), com reduções de '
+                        f'diferindo significativamente {do_t1} (T{T1} = {c["vals"][T1]["txt"]}), com reduções de '
                         f'{fmt(min(efs[t] for t in sup if t in efs))}% a {fmt(max(efs[t] for t in sup if t in efs))}% {ref}.'
                         if any(t in efs for t in sup) else
                         f'Para a AACPD, houve diferença significativa entre os tratamentos {ref}.')
@@ -1127,10 +1220,14 @@ def tipo_ensaio(E):
     txt = (E.c.get('titulo_caderno', '') + ' ' + E.c.get('mapa', '') + ' ' +
            ' '.join(E.c['protocolo'].values())).upper()
     tipos = [b['tipo'] for b in E.blocos]
+    if re.search(r'HERBIC|DANINHA|FITOTOX|MATOCOMP', txt + ' '.join(r['variavel'] for r in E.c['resultados']).upper()):
+        return 'herbicida'
     if 'praga' in tipos or 'INSETIC' in txt:
         return 'inseticida'
     if 'FUNGIC' in txt or 'severidade' in tipos or 'incidencia' in tipos:
         return 'fungicida'
+    if re.search(r'MATURA', txt):
+        return 'maturador'
     if 'BIOEST' in txt:
         return 'bioestimulante'
     if 'BIOL' in txt or 'MICROB' in txt:
@@ -1146,6 +1243,8 @@ FINALIDADE = {
     'biologico': 'a melhoria do desenvolvimento, performance produtiva e qualidade',
     'fertilizante': 'a melhoria do desenvolvimento, performance produtiva e qualidade tecnológica',
     'inseticida': 'o controle de pragas e a manutenção do desempenho produtivo',
+    'herbicida': 'o controle de plantas daninhas, a seletividade e a manutenção do desempenho produtivo',
+    'maturador': 'a maturação dos colmos e a melhoria da qualidade tecnológica e do desempenho produtivo',
 }
 
 
@@ -1153,7 +1252,7 @@ PALAVRAS_TIPO = {
     'fungicida': ['FUNGIC', 'DOENÇ'], 'inseticida': ['INSETIC', 'BROCA', 'BICUDO', 'CIGARRINHA', 'SPHENOPH', 'PRAGA'],
     'nematicida': ['NEMAT'], 'bioestimulante': ['BIOESTIM'], 'biologico': ['MICROBIOL', 'BIOLÓG', 'INOCULANTE'],
     'fertilizante': ['ADUBA', 'FERTILIZ', 'NUTRI'], 'organico': ['ORGÂNIC', 'ORGANIC', 'COMPOSTO'],
-    'maturador': ['MATURA'], 'azospirillum': ['AZOSPIRILLUM', 'NITROGENAD'],
+    'maturador': ['MATURA'], 'herbicida': ['HERBIC', 'DANINHA', 'TIRIRICA', 'MUCUNA', 'MAMONA'], 'azospirillum': ['AZOSPIRILLUM', 'NITROGENAD'],
 }
 
 
@@ -1260,6 +1359,12 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
             alvos = lista_pt([b['nome'] for b in E.blocos if b['tipo'] == 'praga'][:2])
             titulo = (f'EFICIÊNCIA E PRATICABILIDADE AGRONÔMICA DE {(tit_prod or "DIFERENTES INSETICIDAS").upper()} NO CONTROLE '
                       f'DE PRAGAS ({alvos}) NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)')
+        elif tipo == 'herbicida':
+            titulo = (f'EFICIÊNCIA AGRONÔMICA DE {(tit_prod or "DIFERENTES HERBICIDAS").upper()} NO CONTROLE DE PLANTAS '
+                      f'DANINHAS NA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)')
+        elif tipo == 'maturador':
+            titulo = (f'EFICIÊNCIA E PRATICABILIDADE AGRONÔMICA DE {(tit_prod or "DIFERENTES PRODUTOS").upper()} NA MATURAÇÃO '
+                      f'E MELHORIA DA PERFORMANCE PRODUTIVA DA CULTURA DA CANA-DE-AÇÚCAR (Saccharum officinarum L.)')
         elif tipo == 'fertilizante':
             titulo = (f'EFICIÊNCIA AGRONÔMICA DE {(tit_prod or nome_teste).upper()} NO MANEJO NUTRICIONAL E SEUS EFEITOS '
                       f'SOBRE O DESENVOLVIMENTO, PRODUTIVIDADE E QUALIDADE TECNOLÓGICA DA CULTURA DA CANA-DE-AÇÚCAR '
@@ -1940,7 +2045,7 @@ def conclusoes_auto(E):
             if b['tipo'] == 'incidencia':
                 nm = 'AACPD' if c['sub'] == 'AACPD' else f'incidência de {b.get("alvo", "")}'
             if b['tipo'] in ('praga', 'outra'):
-                nm = b.get('nome') or c['grupo'].lower()
+                nm = nome_no_texto(b.get('nome') or c['grupo'])
             if nm not in vs:
                 vs.append(nm)
         cs.append(f'{next(letras)}) Houve diferença estatística entre os tratamentos para {lista_pt(vs)}; para as demais '
@@ -1955,7 +2060,8 @@ def conclusoes_auto(E):
                 v1 = c['vals'][T1]['v']; vm = c['vals'][m]['v']
                 if m != T1:
                     cs.append(f'{next(letras)}) O maior rendimento de colmos (TCH) foi obtido por {E.ref_trat(m, True)}, com '
-                              f'incremento de {fmt((vm / v1 - 1) * 100)}% em relação à testemunha (T{T1});')
+                              f'incremento{"" if letras_distintas(c, trats) else " numérico"} de {fmt((vm / v1 - 1) * 100, CASAS_IR)}% em '
+                              f'relação {"à testemunha" if E.test_absoluta else "ao padrão"} (T{T1});')
     if best_count:
         top = max(best_count, key=best_count.get)
         if top != T1:

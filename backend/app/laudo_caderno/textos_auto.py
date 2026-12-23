@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '1'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '2'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -60,6 +60,25 @@ diminui) devem ser apontados com cautela, com [XX – conferir ...].
 citada no texto como (AUTOR, ano) entra em referencias_extra, no formato ABNT dos exemplos. Na dúvida, não cite.
 - Refira-se aos tratamentos como T1, T2... com o nome do produto e a dose quando ajudar a leitura. T1 é a \
 testemunha (ou o padrão, se o nome disser).
+
+Modo de escrever do Leandro (responsável técnico), visto nos laudos assinados:
+- Abra cada variável indo direto ao resultado ("De acordo com a Tabela {TAB}, ...", "Verifica-se que ...", \
+"O rendimento de colmos por área variou de X a Y ton.ha⁻¹ e não foi influenciado de forma estatística ...") e feche com o \
+significado agronômico ("Esse comportamento pode ser atribuído a ...", "Esse fato sugere ...").
+- Avaliação prévia sem diferença: diga que as parcelas eram homogêneas e que as diferenças posteriores decorrem dos manejos.
+- Sem diferença estatística: diga isso primeiro e só depois aponte a tendência numérica ("Ainda assim, ...", "Contudo, vale \
+destacar que ...", "tendeu a", "numericamente"), com o tratamento, o valor e o incremento. Nunca apresente ganho só numérico \
+como superioridade comprovada, nem nas conclusões, mesmo que algum exemplo antigo o faça.
+- Efeito que aparece numa época e some depois: chame de pontual ou não persistente e explique (compensação da cultura, \
+autodesbaste, perda de ação residual).
+- Pragas, doenças e daninhas: comente a pressão do alvo, o período de maior eficácia (%), a duração do residual e ligue a \
+queda da população à redução dos danos.
+- Qualidade: compare o ATR com o mínimo exigido pelas indústrias (135-145 Kg.ton⁻¹) quando fizer sentido.
+- No último parágrafo da última variável, sintetize o ensaio ("Diante dos resultados discutidos, ...") e registre a ressalva \
+cabível (posicionamento, dose, espécie-alvo, condições do ambiente).
+- Conclusões: a) efeito geral; b) resultado principal com números; c) posicionamento ou manejo que mais se destacou.
+- Varie a abertura dos parágrafos; não repita "Na Tabela X estão dispostos os dados" em todas as variáveis. Corrija a \
+gramática: imite o raciocínio e o tom dos exemplos, não os erros de concordância ou digitação.
 
 Formato de cada campo:
 - titulo: em MAIÚSCULAS, no padrão dos títulos dos exemplos, terminando com o nome científico da cultura \
@@ -206,6 +225,24 @@ def contexto(E, tipo, teste, nivel):
     return '\n'.join(L)
 
 
+PARENTES = {'maturador': ['bioestimulante'], 'biologico': ['fertilizante', 'bioestimulante'],
+            'fertilizante': ['biologico', 'bioestimulante'], 'bioestimulante': ['fertilizante', 'biologico'],
+            'inseticida': ['fungicida'], 'fungicida': ['inseticida'], 'herbicida': ['inseticida']}
+
+
+def exemplos_assinados(tipo, n=3):
+    """Discussões e conclusões de laudos assinados (exemplos_escrita.json): mesmo tipo primeiro, depois tipos parecidos, e os
+    mais recentes antes. Sem o arquivo, devolve lista vazia e ficam só os textos_ensaios."""
+    try:
+        with open(os.path.join(AQUI, 'exemplos_escrita.json'), encoding='utf8') as f:
+            exs = json.load(f)
+    except (OSError, ValueError):
+        return []
+    ordem = [tipo] + PARENTES.get(tipo, [])
+    pos = lambda e: ordem.index(e['tipo']) if e['tipo'] in ordem else len(ordem)  # noqa: E731
+    return sorted(exs, key=lambda e: (pos(e), -e['ano']))[:n]
+
+
 def exemplos(E, tipo, n=2):
     """Textos já escritos de outros ensaios, os de mesmo tipo primeiro (o próprio ensaio fica de fora)."""
     pasta = os.path.join(AQUI, 'textos_ensaios')
@@ -234,10 +271,15 @@ def exemplos(E, tipo, n=2):
 def mensagem(E, tipo, teste, nivel):
     """Texto do pedido: exemplos de estilo, introdução de referência e os dados do ensaio."""
     partes = []
-    exs = exemplos(E, tipo)
+    ass = exemplos_assinados(tipo)
+    if ass:
+        partes.append('<laudos_assinados>\nDiscussões e conclusões de laudos assinados pelo Leandro, com os produtos '
+                      'trocados por nomes genéricos. São a referência de escrita; os números, produtos e resultados deles '
+                      'NÃO valem para este ensaio:\n' + json.dumps(ass, ensure_ascii=False, indent=1) + '\n</laudos_assinados>')
+    exs = exemplos(E, tipo, 1 if ass else 2)
     if exs:
-        partes.append('<exemplos_de_estilo>\nTextos aprovados de outros ensaios (só estilo e profundidade; os números '
-                      'deles NÃO valem para este ensaio):\n' + json.dumps(exs, ensure_ascii=False, indent=1) +
+        partes.append('<exemplos_de_estilo>\nTexto de outro ensaio no formato pedido, com {TAB} e {FIG} (os números '
+                      'dele NÃO valem para este ensaio):\n' + json.dumps(exs, ensure_ascii=False, indent=1) +
                       '\n</exemplos_de_estilo>')
     ref = g.escolher_texto_base(E, tipo)
     if ref:
