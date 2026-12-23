@@ -4,7 +4,9 @@ Modelos comparados:
 - regressão linear com a melhor variável sozinha (em geral a cobertura, CC);
 - regressão linear múltipla com todas as variáveis escolhidas;
 - Random Forest (500 árvores), como em Khuimphukhieo et al. (2025, Computers and Electronics in Agriculture) e
-  Som-ard et al. (2024); com câmera só RGB, cobertura + altura + índices, como em Sumesh et al. (2021).
+  Som-ard et al. (2024); com câmera só RGB, cobertura + altura + índices, como em Sumesh et al. (2021);
+- os dois últimos com a textura da imagem somada (GLCM), que em Rodrigues Junior et al. (2026, Sugar Tech) pesou mais que a
+  altura. Com poucas parcelas ela também pode atrapalhar, por isso entra como modelo à parte e só é usada se errar menos.
 
 Validação: as métricas (R², RMSE, MAE) são sempre calculadas com parcelas que o modelo NÃO viu no ajuste.
 Com 3 blocos ou mais, deixa um bloco inteiro de fora por vez (o modelo nunca vê a parcela vizinha do mesmo bloco);
@@ -20,6 +22,8 @@ import numpy as np
 from .stats import _clean
 
 N_ARVORES = 500
+TEXTURA = ("TEX_CON", "TEX_HOM", "TEX_ENT")
+REF_TEXTURA = "Rodrigues Junior et al. (2026), Sugar Tech 28: 2042-2055"
 
 
 def _num(x):
@@ -116,17 +120,25 @@ def prever(plots, X_vals: dict, y_vals: dict, variaveis: list[str], alvo: str = 
     if n < 20:
         out["avisos"].append(f"Só {n} parcelas: as métricas variam bastante de um ensaio para outro. Use como indicação.")
 
+    # a textura fica em modelos à parte (se só ela foi escolhida, vale como medida comum)
+    base = [j for j, v in enumerate(vs) if v not in TEXTURA] or list(range(len(vs)))
+    todas = list(range(len(vs)))
+
     # melhor variável sozinha (maior |r| com o alvo)
-    rs = [abs(float(np.corrcoef(X[:, j], y)[0, 1])) if np.std(X[:, j]) > 0 else 0 for j in range(len(vs))]
-    jb = int(np.argmax(rs))
-    candidatos = [("linear1", f"Linear com {vs[jb]}", [jb]), ("rf", "Random Forest", list(range(len(vs))))]
-    if len(vs) > 1:
-        candidatos.insert(1, ("linear", "Linear múltipla", list(range(len(vs)))))
-    if len(vs) > 1 and n - 2 < len(vs) + 3:
-        candidatos = [c for c in candidatos if c[0] != "linear"]
+    rs = {j: abs(float(np.corrcoef(X[:, j], y)[0, 1])) if np.std(X[:, j]) > 0 else 0 for j in base}
+    jb = max(base, key=lambda j: rs[j])
+    candidatos = [("linear1", f"Linear com {vs[jb]}", [jb])]
+    if len(base) > 1 and n - 2 >= len(base) + 3:
+        candidatos.append(("linear", "Linear múltipla", base))
+    candidatos.append(("rf", "Random Forest", base))
+    if len(todas) > len(base):
+        if n - 2 >= len(todas) + 3:
+            candidatos.append(("linear_tex", "Linear múltipla com textura", todas))
+        candidatos.append(("rf_tex", "Random Forest com textura", todas))
+        out["referencias"].append(REF_TEXTURA)
     res = {}
     for chave, nome, cols in candidatos:
-        tipo = "rf" if chave == "rf" else "lin"
+        tipo = "rf" if chave.startswith("rf") else "lin"
         pred, imp = _validar(tipo, X[:, cols], y, divs)
         ok = np.isfinite(pred)
         if ok.sum() < 5:
@@ -145,14 +157,18 @@ def prever(plots, X_vals: dict, y_vals: dict, variaveis: list[str], alvo: str = 
         out["erro"] = "Não foi possível validar os modelos com estas parcelas."
         return out
     # escolhido: menor RMSE de validação; empate (diferença < 2%) fica o mais simples
-    ordem = {"linear1": 0, "linear": 1, "rf": 2}
+    ordem = {"linear1": 0, "linear": 1, "rf": 2, "linear_tex": 3, "rf_tex": 4}
     best = min(out["modelos"], key=lambda m: m["RMSE"])
     simples = [m for m in out["modelos"] if m["RMSE"] <= best["RMSE"] * 1.02]
     best = min(simples, key=lambda m: ordem[m["modelo"]])
     out["escolhido"] = best["modelo"]
     item, pred, full, cols = res[best["modelo"]]
-    rf = next((m for m in out["modelos"] if m["modelo"] == "rf"), None)
-    if rf and best["modelo"] != "rf":
+    com = [m["RMSE"] for m in out["modelos"] if m["modelo"].endswith("_tex")]
+    if com:
+        sem = min(m["RMSE"] for m in out["modelos"] if not m["modelo"].endswith("_tex"))
+        out["textura"] = {"usada": best["modelo"].endswith("_tex"), "RMSE_sem": sem, "RMSE_com": min(com)}
+    rf = any(m["modelo"].startswith("rf") for m in out["modelos"])
+    if rf and not best["modelo"].startswith("rf"):
         out["avisos"].append("O Random Forest não superou a regressão linear na validação; com poucas parcelas, isso é comum. "
                              "Ficou o modelo mais simples.")
     if item.get("R2") is not None and item["R2"] < 0.3:

@@ -1433,6 +1433,80 @@ def trial_prediction(tid: int, voo: int, aval: str, alvo: str = "TCH", vars: lis
     return previsao.prever(plots_of(t.croqui or {}, t.tratamentos or []), X, Y, vars, alvo, A, t.tratamentos or [], alpha)
 
 
+def _voos_calculados(t: Trial) -> list[Flight]:
+    return [f for f in t.voos if isinstance(f.resultados, dict) and f.resultados]
+
+
+@app.get("/api/ensaios/{tid}/colmos")
+def stalk_count(tid: int, aval: str, alvo: str = "COLMOS", voo: int | None = None, alpha: float = Query(0.05, gt=0, lt=1),
+                _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Colmos (ou perfilhos) por parcela estimados pelo drone, calibrados com a contagem de campo do próprio ensaio."""
+    from . import colmos
+    if alvo not in colmos.ALVOS:
+        raise HTTPException(400, "Escolha colmos ou perfilhos.")
+    t = get_trial(s, tid)
+    _, Y = _source_values(s, t, f"c{aval}")
+    voos = _voos_calculados(t)
+    if not voos:
+        raise HTTPException(400, "Este ensaio ainda não tem voo processado.")
+    data = next((a.get("data") for a in t.campo or [] if str(a.get("id")) == aval), "")
+    if voo is None:
+        f, dias = colmos.voo_mais_proximo(voos, data)
+    else:
+        f = next((x for x in voos if x.id == voo), None)
+        if not f:
+            raise HTTPException(404, "Voo não encontrado neste ensaio.")
+        dias = colmos.voo_mais_proximo([f], data)[1]
+    _, X = _source_values(s, t, f"v{f.id}")
+    out = colmos.estimar(plots_of(t.croqui or {}, t.tratamentos or []), X, Y, alvo, t.tratamentos or [], t.ficha, dias, alpha)
+    return {**out, "voo": {"id": f.id, "rotulo": f.rotulo}}
+
+
+@app.get("/api/ensaios/{tid}/previsao-geral")
+def general_prediction(tid: int, voo: int, alvo: str = "TCH", fora: list[int] | None = Query(None),
+                       alpha: float = Query(0.05, gt=0, lt=1), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Previsão de TCH deste ensaio com um modelo ajustado nos outros ensaios já colhidos (validação: um ensaio de fora por vez)."""
+    from . import campo, previsao_geral as pg
+    t = get_trial(s, tid)
+    _, novo = _source_values(s, t, f"v{voo}")
+    dias = pg.idade(t.ficha, get_flight(s, voo).data_voo)
+
+    def colheita(x: Trial):
+        """Última avaliação de campo com o alvo: (avaliação, valores)."""
+        for a in reversed(x.campo or []):
+            v = campo.valores(a, x.ficha)
+            if any(alvo in r for r in v.values()):
+                return a, v
+        return None, {}
+
+    treino, lista = [], []
+    for x in s.scalars(select(Trial).order_by(Trial.id)):
+        if x.id == t.id:
+            continue
+        item = {"id": x.id, "nome": x.nome, "usado": False, "motivo": ""}
+        lista.append(item)
+        voos = _voos_calculados(x)
+        a, Y = colheita(x)
+        if not voos or not a:
+            item["motivo"] = " e ".join(m for m, falta in (("sem voo processado", not voos), (f"sem {alvo} no campo", not a)) if falta)
+            continue
+        f, dif = pg.escolher_voo(voos, x.ficha, dias, a.get("data") or "")
+        if not f:
+            item["motivo"] = "só tem voo depois da colheita"
+            continue
+        rows = pg.linhas(plots_of(x.croqui or {}, x.tratamentos or []), _source_values(s, x, f"v{f.id}")[1], Y, alvo)
+        item.update(voo=f.rotulo, n=len(rows))
+        if len(rows) < pg.MIN_PARCELAS:
+            item["motivo"] = f"só {len(rows)} parcelas com voo e {alvo}"
+        elif x.id in (fora or []):
+            item["motivo"] = "desmarcado"
+        else:
+            item["usado"] = True
+            treino.append({"id": x.id, "nome": x.nome, "linhas": rows, "dif": dif})
+    out = pg.prever(treino, novo, plots_of(t.croqui or {}, t.tratamentos or []), t.tratamentos or [], alvo, colheita(t)[1], alpha)
+    return {**out, "lista": lista}
+
+
 @app.get("/api/ensaios/{tid}/selecao")
 def trial_selection(tid: int, voo: int | None = None, aval: str | None = None, vars: list[str] | None = Query(None),
                     pesos: str = "", metodo: str = "smith", n_sel: int = Query(3, ge=1), alvo: str | None = None,
