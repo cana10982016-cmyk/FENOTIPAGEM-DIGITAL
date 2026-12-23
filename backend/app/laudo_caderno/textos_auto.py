@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '3'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '4'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -293,7 +293,7 @@ def mensagem(E, tipo, teste, nivel):
     if ref:
         partes.append(f'<introducao_de_referencia relatorio="{ref["relatorio"]}">\n' + '\n\n'.join(ref['introducao']) +
                       '\n</introducao_de_referencia>')
-    rec = g.referencias_recentes(E, tipo)
+    rec = g.referencias_recentes(E, tipo, 10)
     if rec:
         partes.append('<literatura_recente>\n' + json.dumps(
             [{k: r[k] for k in ('citacao', 'frase', 'estudo')} for r in rec], ensure_ascii=False, indent=1) +
@@ -353,7 +353,7 @@ def converter(E, d):
             out[k] = xs
     # artigos da biblioteca citados no texto: a referência completa sai sempre da biblioteca, não da memória da IA
     corpo = ' '.join(out.get('introducao', []) + [p for ps in disc.values() for p in ps] + out.get('conclusoes', []))
-    citados = [r for r in g.referencias_recentes(E, g.tipo_ensaio(E)) if r['citacao'] in corpo]
+    citados = [r for r in g.referencias_recentes(E, g.tipo_ensaio(E), 10) if r['citacao'] in corpo]
     if citados:
         dois = {r['abnt'].split('DOI: ')[-1].rstrip('.') for r in citados}
         out['referencias_extra'] = ([x for x in out.get('referencias_extra', []) if not any(doi in x for doi in dois)]
