@@ -11,6 +11,7 @@ scikit-learn==1.6.1
 rasterio==1.4.3
 pillow==11.1.0
 openpyxl==3.1.5
+xlrd==2.0.2
 python-dotenv==1.0.1
 requests==2.32.3
 weasyprint==63.1

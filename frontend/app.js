@@ -1432,6 +1432,7 @@ $("avSisFile").onchange = async () => {
       <div class="tw"><table class="res"><thead><tr><th>Avaliação</th><th>Data</th><th>Variáveis</th><th class="n">Parcelas</th><th></th></tr></thead><tbody>${lin}</tbody></table></div>`;
     if (avSis.fora.length) h += `<div class="aviso">Parcelas da planilha que não estão no croqui (ficaram de fora): ${esc(avSis.fora.slice(0, 12).join(", "))}${avSis.fora.length > 12 ? "…" : ""}.</div>`;
     if (avSis.ignoradas.length) h += `<div class="aviso">Variáveis que o app ainda não tem e não foram importadas: ${esc(avSis.ignoradas.join("; "))}.</div>`;
+    if ((avSis.avisos || []).length) h += `<div class="aviso"><b>Confira na ficha de campo antes de importar (${avSis.avisos.length})</b><ul style="margin:6px 0 0;padding-left:18px">${avSis.avisos.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p style="margin:6px 0 0">O app não muda nenhum valor. Se for erro de digitação, corrija no sistema e exporte de novo.</p></div>`;
     h += `<div class="btns"><button class="btn primary" id="avSisOk">Importar</button><button class="btn" id="avSisNo">Cancelar</button></div>`;
     box.innerHTML = h;
     $("avSisNo").onclick = () => { box.hidden = true; avSis = null; };

@@ -82,3 +82,43 @@ def test_tch_estimado_pela_biometria():
     assert campo.espacamento({"espacamento": "0,9 x 1,5"}) == 1.2
     L = campo_sistema._var("Tabela 9. Número de colmos (m) - Geral - Geral")
     assert L[0] == "COLMOS" and campo_sistema._var("Tabela 3. Diâmetro de colmo (cm) - Geral")[0] == "DIAM"
+
+
+def test_avisos_de_valores_suspeitos(monkeypatch):
+    """Excel antigo (.xls binário): planta digitada sem o último número, parcela sem valor e parcela que destoa."""
+    import xlrd
+    datas = ["150DA1A07/06/2026", "180DA1A07/07/2026"]
+    alt = [["Tabela 1. Altura de plantas (cm) - Geral - Geral"], ["Produto", "Nº de Tratamentos", "Repetições", *datas]]
+    tch = [["Tabela 2. Toneladas de Cana por ha (t) - Geral - Geral"], ["Produto", "Nº de Tratamentos", "Repetições", datas[1]]]
+    for t in range(1, 5):
+        for r in range(1, 6):
+            base = 220.0 + t + (r * 7 + t * 3) % 5
+            for i in range(4):
+                alt.append(["P", float(t), float(r), base + i, 23.0 if (t, r, i) == (3, 2, 0) else base + 5 + i])
+            v = 80.0 + t + (r * 7 + t * 3) % 5
+            tch.append(["P", float(t), float(r), 0.0 if (t, r) == (1, 1) else 127.5 if (t, r) == (4, 4) else v])
+    linhas = [ln + [""] * (5 - len(ln)) for ln in alt + [[""]] + tch]
+
+    class Folha:
+        nrows = len(linhas)
+
+        def row_values(self, i):
+            return linhas[i]
+
+    class Livro:
+        def sheets(self):
+            return [Folha()]
+
+    monkeypatch.setattr(xlrd, "open_workbook", lambda **k: Livro())
+    L = campo_sistema.ler(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
+    av = "\n".join(L["avisos"])
+    assert "T3R2 tem uma planta com 23,0" in av
+    assert "sem valor em T1R1" in av and "TCH" not in L["datas"]["180 DA1A"]["valores"][(1, 1)]
+    assert "T4R4 = 127,5 destoa" in av
+    assert len(L["avisos"]) == 4  # os três acima e a média da parcela T3R2
+
+
+def test_planilha_quebrada():
+    import pytest
+    with pytest.raises(campo_sistema.PlanilhaErro):
+        campo_sistema.ler(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1lixo")
