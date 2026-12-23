@@ -1279,6 +1279,17 @@ def escolher_texto_base(E, tipo):
     return melhor if best >= 2 else None
 
 
+def referencias_recentes(E, tipo, n=6):
+    """Artigos recentes conferidos (referencias_recentes.json) do tema do ensaio, os mais novos antes. 'exige' limita o artigo
+    a ensaios que tratem daquele alvo ou insumo (ex.: bicudo-da-cana)."""
+    lib = carregar_json('referencias_recentes.json') or []
+    txt = ' '.join([E.c.get('titulo_caderno', ''), E.c.get('mapa', ''), *E.c['protocolo'].values(),
+                    *(r['variavel'] for r in E.c['resultados']),
+                    *(f'{p["produto"]} {p.get("ia", "")}' for p in E.produtos)]).upper()
+    ok = [r for r in lib if tipo in r['temas'] and (not r['exige'] or any(w in txt for w in r['exige']))]
+    return sorted(ok, key=lambda r: (not r['exige'], -int(re.search(r'\d{4}', r['citacao'])[0])))[:n]
+
+
 def produto_ficha(E, p, lib):
     key = re.sub(r'[^A-Z0-9]', '', p['produto'].upper())
     cand = [k for k in lib if k == key or k.startswith(key) or key.startswith(k)]
@@ -1524,6 +1535,11 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
             E.pend(f'Introdução: reaproveitada do Relatório {ref_txt["relatorio"]} (ensaio mais parecido). Revisar/adaptar.')
         else:
             E.pend(f'Introdução: usado o texto-base de ensaios do tipo "{tipo}". Revisar/adaptar aos produtos deste ensaio.')
+    recentes = []
+    if not tx.get('introducao'):  # introdução automática: acrescenta o que há de mais novo na literatura do tema
+        recentes = [r for r in referencias_recentes(E, tipo, 2) if r['citacao'] not in ' '.join(intro)]
+        if recentes:
+            intro = intro[:-1] + ['Estudos recentes contribuem para esse entendimento. ' + ' '.join(r['frase'] for r in recentes)] + intro[-1:]
     for p in intro:
         D.par(p)
 
@@ -1714,6 +1730,10 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
             D.par(p)
     if fen:
         ntab, nfig = fenotipagem.secao_resultados(D, E, fen, ntab, local_cap, ano, nfig=nfig)
+        rec_fen = referencias_recentes(E, 'fenotipagem', 2)
+        if rec_fen:
+            D.par(' '.join(r['frase'] for r in rec_fen))
+            recentes = recentes + rec_fen
     ntab, nfig = secoes_extra(D, tx.get('secoes_extra', []), ntab, nfig, local_cap, ano)
     if tx.get('fechamento'):
         for p in tx['fechamento']:
@@ -1740,6 +1760,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
                        'Entomology, v. 18, n. 2, p. 265-267, 1925.']
     if fen:
         refs = refs + [r for r in fenotipagem.referencias(fen) if r not in refs]
+    refs = refs + [r['abnt'] for r in recentes if r['abnt'] not in refs]
     for r in sorted(refs, key=lambda x: x.upper()):
         D.par(r, recuo=False, alin=WD_ALIGN_PARAGRAPH.LEFT, entrelinhas=1.0, depois=10)
 

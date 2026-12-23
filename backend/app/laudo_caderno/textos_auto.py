@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '2'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '3'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -58,6 +58,13 @@ diminui) devem ser apontados com cautela, com [XX – conferir ...].
 [XX – descrição curta] para o responsável revisar. Prefira omitir a especular.
 - Cite literatura só quando tiver certeza de que a obra existe e diz aquilo (autores consagrados da área). Cada obra \
 citada no texto como (AUTOR, ano) entra em referencias_extra, no formato ABNT dos exemplos. Na dúvida, não cite.
+- Se houver <literatura_recente>, use de 2 a 5 desses artigos, na introdução e na discussão, com a chamada exatamente como \
+em "citacao". Afirme só o que está em "frase" e "estudo", com suas palavras, e compare com o resultado deste ensaio \
+(concorda, difere e por quê). Não use o artigo como prova de que o produto testado funciona, nem cite o que não se aplica. \
+Prefira esses artigos aos textos antigos quando tratarem do mesmo assunto.
+- Siga o padrão dos artigos científicos atuais: tamanho do efeito (unidade e %) junto da significância, CV quando ajudar a \
+interpretar, separação entre o que foi medido e o que é hipótese ("possivelmente", "pode estar relacionado a"), e a \
+ressalva de que o resultado vale para as condições avaliadas (local, safra, variedade).
 - Refira-se aos tratamentos como T1, T2... com o nome do produto e a dose quando ajudar a leitura. T1 é a \
 testemunha (ou o padrão, se o nome disser).
 
@@ -90,7 +97,8 @@ justificativa do ensaio). Pode adaptar o texto de introdução de referência, s
 O texto vem antes da tabela: no 1º parágrafo cite a tabela como "Tabela {TAB}" e, no fim do último, a figura \
 como "(Figura {FIG})" — escreva {TAB} e {FIG} literalmente, que o gerador troca pelos números.
 - conclusoes: 3 a 5 itens "a) ...;", "b) ...;", o último terminando em ponto. Diretas, com os números principais.
-- referencias_extra: as obras citadas na introdução e na discussão (pode ficar vazia)."""
+- referencias_extra: as obras citadas na introdução e na discussão, menos as de <literatura_recente>, que o gerador \
+inclui sozinho (pode ficar vazia)."""
 
 
 def _f(x, casas=1):
@@ -285,6 +293,11 @@ def mensagem(E, tipo, teste, nivel):
     if ref:
         partes.append(f'<introducao_de_referencia relatorio="{ref["relatorio"]}">\n' + '\n\n'.join(ref['introducao']) +
                       '\n</introducao_de_referencia>')
+    rec = g.referencias_recentes(E, tipo)
+    if rec:
+        partes.append('<literatura_recente>\n' + json.dumps(
+            [{k: r[k] for k in ('citacao', 'frase', 'estudo')} for r in rec], ensure_ascii=False, indent=1) +
+            '\n</literatura_recente>')
     partes.append('<dados_do_ensaio>\n' + contexto(E, tipo, teste, nivel) + '\n</dados_do_ensaio>')
     chaves = [k for k, _ in chaves_blocos(E)]
     partes.append('Escreva título, objetivo, introdução, discussão (um item para cada chave, nesta ordem: '
@@ -338,4 +351,11 @@ def converter(E, d):
         xs = [x.strip() for x in d.get(k, []) if x.strip()]
         if xs:
             out[k] = xs
+    # artigos da biblioteca citados no texto: a referência completa sai sempre da biblioteca, não da memória da IA
+    corpo = ' '.join(out.get('introducao', []) + [p for ps in disc.values() for p in ps] + out.get('conclusoes', []))
+    citados = [r for r in g.referencias_recentes(E, g.tipo_ensaio(E)) if r['citacao'] in corpo]
+    if citados:
+        dois = {r['abnt'].split('DOI: ')[-1].rstrip('.') for r in citados}
+        out['referencias_extra'] = ([x for x in out.get('referencias_extra', []) if not any(doi in x for doi in dois)]
+                                    + [r['abnt'] for r in citados])
     return out
