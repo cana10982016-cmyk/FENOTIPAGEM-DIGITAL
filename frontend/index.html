@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=38">
+<link rel="stylesheet" href="app.css?v=39">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -458,7 +458,7 @@
     <button type="button" class="dlg-x" id="ncX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
     <h2 id="ncTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Novo ensaio pelo Caderno</h2>
     <p class="hint" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios); ele fica guardado no ensaio e não precisa ser enviado de novo. O app lê os tratamentos (com os números T como código, que é o que o laudo usa), o croqui, a ficha e o clima. Confira e ajuste antes de criar.</p>
-    <div class="field"><label for="ncCad">Caderno de campo (.docx)</label><input type="file" id="ncCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+    <div class="field"><label for="ncCad">Caderno de campo (.docx)</label><div class="drop" id="ncDrop" tabindex="0" role="button" aria-describedby="ncErr"></div><input type="file" id="ncCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
     <div id="ncResumo"></div>
     <div id="ncEd" hidden>
       <div class="row2"><div class="field"><label for="ncNome">Nome do ensaio</label><input type="text" id="ncNome"></div><div class="field"><label for="ncCli">Cliente</label><input type="text" id="ncCli"></div></div>
@@ -475,7 +475,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

@@ -120,6 +120,19 @@ $("ncDlg").addEventListener("click", e => {
   const r = $("ncDlg").getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) ncFecha();
 });
+// caixa de arrastar: o arquivo solto em qualquer ponto da janela vai para o campo ncCad
+$("ncDrop").onclick = () => $("ncCad").click();
+$("ncDrop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ncCad").click(); } };
+$("ncDlg").addEventListener("dragover", e => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); $("ncDrop").classList.add("over"); });
+$("ncDlg").addEventListener("dragleave", e => { if (!$("ncDlg").contains(e.relatedTarget)) $("ncDrop").classList.remove("over"); });
+$("ncDlg").addEventListener("drop", e => {
+  if (!e.dataTransfer.types.includes("Files")) return;
+  e.preventDefault(); $("ncDrop").classList.remove("over");
+  const fs = e.dataTransfer.files;
+  if (fs.length !== 1) { $("ncErr").textContent = "Solte um Caderno por vez."; return; }
+  if (!/\.docx$/i.test(fs[0].name)) { $("ncErr").textContent = `“${fs[0].name}” não é um Caderno em Word (.docx).`; return; }
+  $("ncCad").files = fs; $("ncCad").onchange();
+});
 $("ncCad").onchange = async () => {
   const f = $("ncCad").files[0]; NC.info = null; ncRender(); if (!f) return;
   const seq = ++NC.seq;
@@ -136,9 +149,11 @@ $("ncCad").onchange = async () => {
   ncRender();
 };
 function ncRender() {
-  const I = NC.info;
+  const I = NC.info, arq = $("ncCad").files[0];
+  $("ncDrop").classList.toggle("tem", !!arq);
+  $("ncDrop").innerHTML = arq ? `<b>${esc(arq.name)}</b><br><small>Arraste outro ou clique para trocar</small>` : "<b>Arraste o Caderno aqui</b> ou clique para escolher<br><small>.docx</small>";
   $("ncEd").hidden = !I; $("ncOk").disabled = !I;
-  if (!I) { if (!$("ncCad").files.length) $("ncResumo").innerHTML = ""; return; }
+  if (!I) { if (!arq) $("ncResumo").innerHTML = ""; return; }
   const E = I.ensaio, F = E.ficha || {};
   const linhas = [["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
     ["Instalação", F.data_instalacao ? F.data_instalacao.split("-").reverse().join("/") + ` (${I.aplicacoes} aplicação${I.aplicacoes === 1 ? "" : "ões"})` : "–"],

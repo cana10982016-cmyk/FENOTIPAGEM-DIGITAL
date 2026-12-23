@@ -372,7 +372,7 @@ table.corr-top tbody tr.sel{background:var(--surface-2);font-weight:600}
 dialog#ncDlg{color:var(--fg);max-width:720px;width:calc(100% - 32px);box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog#ncDlg::backdrop{background:rgba(0,0,0,.45)}
 #ncForm{position:relative}
-#ncForm input[type=file]{font:inherit;font-size:13px;width:100%}
+#ncDrop{padding:26px 18px;overflow-wrap:anywhere}#ncDrop b{color:var(--fg)}#ncDrop:hover{border-color:var(--green)}#ncDrop:focus-visible{outline:2px solid var(--blue);outline-offset:1px}#ncDrop.tem{border-style:solid;padding:14px 18px}
 #ncResumo table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
 #ncResumo th{text-align:left;color:var(--muted);font-weight:500;padding:3px 10px 3px 0;vertical-align:top;white-space:nowrap}
 #ncResumo td{padding:3px 0;overflow-wrap:anywhere}
