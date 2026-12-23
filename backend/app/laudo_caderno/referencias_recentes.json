@@ -196,7 +196,7 @@
   "citacao": "FRANCHINI; SOARES; FERNANDES, 2026",
   "abnt": "FRANCHINI, G.; SOARES, J. R. S.; FERNANDES, O. A. Straw management in sugarcane affects sugarcane billbug (Coleoptera: Curculionidae) dispersal. Journal of Economic Entomology, v. 119, n. 3, p. 1869-1879, 2026. DOI: 10.1093/jee/toag062.",
   "frase": "O manejo da palhada também interfere na praga, visto que a retirada da palha reduziu a distância de dispersão dos adultos de S. levis no campo (FRANCHINI; SOARES; FERNANDES, 2026).",
-  "estudo": "Marcação e recaptura em Jaboticabal/SP, duas safras; recaptura baixa (3,3%).",
+  "estudo": "Lido na íntegra. Marcação e recaptura em Jaboticabal/SP, duas safras; recaptura baixa (3,3%).",
   "conferido": "2026-12-22",
   "brasil": true,
   "revista": "1869-1879"
@@ -318,10 +318,10 @@
   ],
   "exige": [],
   "citacao": "VASCONCELOS et al., 2026",
-  "abnt": "VASCONCELOS, J. C. S. et al. Estimating sugar yield in sugarcane using green normalized difference vegetation index derived from imagery obtained by remotely piloted aircrafts. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01737-z.",
+  "abnt": "VASCONCELOS, J. C. S. et al. Estimating sugar yield in sugarcane using green normalized difference vegetation index derived from imagery obtained by remotely piloted aircrafts. Sugar Tech, v. 28, n. 2, p. 667-674, 2026. DOI: 10.1007/s12355-026-01737-z.",
   "frase": "A estimativa de açúcar por hectare a partir do índice GNDVI é influenciada pelo local, pela cultivar, pelo ciclo e pela precipitação acumulada, o que exige cautela ao extrapolar resultados de um único ensaio (VASCONCELOS et al., 2026).",
-  "estudo": "Dois locais, duas safras.",
-  "conferido": "2026-12-22",
+  "estudo": "Lido na íntegra. Piracicaba e Tambaú/SP, cana-planta e primeira soca, 4 variedades, 448 parcelas, imagem de drone por volta de 240 dias após o plantio. Quanto maior o GNDVI, maior o açúcar por hectare. O artigo avalia o ajuste do modelo, não o erro de previsão em áreas novas.",
+  "conferido": "2026-12-23",
   "brasil": true,
   "revista": "Sugar Tech"
  },
@@ -632,11 +632,11 @@
   ],
   "citacao": "BENTES et al., 2026",
   "abnt": "BENTES, V. V. et al. Rhizobacteria Act on Photosynthetic and Protective Metabolism of Sugarcane Varieties Subjected to Water Deficit. Sugar Tech, v. 28, n. 6, p. 1863-1875, 2026. DOI: 10.1007/s12355-026-01780-w.",
-  "frase": "Em RB966928 e CTC7515BT sob déficit hídrico, a inoculação com Bacillus aumentou a atividade das enzimas antioxidantes peroxidase e superóxido dismutase, atenuando os efeitos do estresse (BENTES et al., 2026).",
-  "estudo": "Fase de brotação/transplantio, 40% da capacidade de retenção.",
+  "frase": "Em mudas sob déficit hídrico, a inoculação com Bacillus elevou a fotossíntese aos 60 dias em RB966928 e CTC7515BT, enquanto a atividade da peroxidase aumentou apenas em CTC7515BT, o que indica resposta dependente da variedade (BENTES et al., 2026).",
+  "estudo": "Lido na íntegra. Mudas até 60 dias, 40% x 70% da capacidade de retenção, Tukey 5%, sem dados de produtividade. O resumo cita aumento de peroxidase e superóxido dismutase nas duas variedades, mas as tabelas não confirmam; a massa fresca da parte aérea dos inoculados não diferiu da do déficit sem inoculação.",
   "revista": "Sugar Tech",
   "lido": "resumo",
-  "conferido": "2026-12-22",
+  "conferido": "2026-12-23",
   "brasil": true
  },
  {
@@ -652,11 +652,11 @@
   ],
   "citacao": "MIRANDA et al., 2026",
   "abnt": "MIRANDA, P. H. C. et al. Biopolymer and Biostimulant Coatings for Sugarcane Single-Budded Sett: Biotech to Modulate Early Growth and Metabolic Resilience. Sugar Tech, v. 28, n. 4, p. 1252-1263, 2026. DOI: 10.1007/s12355-026-01730-6.",
-  "frase": "O revestimento de minitoletes de cana-de-açúcar com biopolímero híbrido e triptofol favoreceu o crescimento inicial da parte aérea em bioensaios e elevou o teor de sólidos solúveis no campo (MIRANDA et al., 2026).",
-  "estudo": "Bioensaios em laboratório e campo.",
+  "frase": "Em minitoletes de RB867515, o revestimento com biopolímero híbrido favoreceu o desenvolvimento das raízes em laboratório e, combinado ao triptofol, elevou o teor de sólidos solúveis no campo, sem alterar a altura inicial e o número de brotos (MIRANDA et al., 2026).",
+  "estudo": "Lido na íntegra. Laboratório até 20 dias e campo em Rio Paranaíba/MG, 8 tratamentos, 4 blocos, SNK 5%, 6 minitoletes por parcela, sem dados de produtividade. O resumo fala em maior crescimento da parte aérea, mas a altura não diferiu estatisticamente.",
   "revista": "Sugar Tech",
   "lido": "resumo",
-  "conferido": "2026-12-22",
+  "conferido": "2026-12-23",
   "brasil": true
  },
  {
@@ -727,10 +727,10 @@
   "citacao": "PINTO et al., 2026",
   "abnt": "PINTO, C. P. G. et al. Superparasitism Increases Parasitoid Production and High Fitness Costs are Associated with Resistance of Diatraea saccharalis to the Parasitism of Cotesia flavipes. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01830-3.",
   "frase": "A resistência de D. saccharalis ao parasitismo por Cotesia flavipes apresentou custo adaptativo elevado, o que dificulta o estabelecimento de populações resistentes ao controle biológico (PINTO et al., 2026).",
-  "estudo": "Laboratório.",
+  "estudo": "Lido na íntegra. Laboratório/biofábrica. Duas picadas de vespas diferentes no mesmo hospedeiro elevaram os adultos por lagarta de 48,6 para 82,7; picadas sem descendentes também atrasaram ou impediram a pupação da broca. Resultado de laboratório, não de controle no campo.",
   "revista": "Sugar Tech",
   "lido": "resumo",
-  "conferido": "2026-12-22",
+  "conferido": "2026-12-23",
   "brasil": true
  },
  {
@@ -990,11 +990,11 @@
   ],
   "citacao": "RODRIGUES et al., 2026",
   "abnt": "RODRIGUES, D. H. S. et al. Application of Phytohormones in Sugarcane during the Pithing Process. Sugar Tech, 2026. DOI: 10.1007/s12355-026-01837-w.",
-  "frase": "Em CTC 9006, uma segunda aplicação de etefom ou de florpirauxifem-benzílico foi desnecessária, e o efeito desses produtos na prevenção da isoporização ainda requer investigação (RODRIGUES et al., 2026).",
-  "estudo": "Blocos casualizados, sete tratamentos, cinco repetições, 0 a 120 dias.",
+  "frase": "Em CTC 9006, etefom e florpirauxifem-benzílico tiveram comportamento semelhante no acúmulo de sacarose, e os autores consideraram desnecessária a segunda aplicação; o efeito na prevenção da isoporização ainda requer investigação (RODRIGUES et al., 2026).",
+  "estudo": "Lido na íntegra. Terceira soca, noroeste de São Paulo, 7 tratamentos, 5 repetições, 0 a 120 dias, aplicação por drone. Sem teste de comparação de médias e sem produtividade de colmos; as diferenças de ATR entre tratamentos são descritivas.",
   "revista": "Sugar Tech",
   "lido": "resumo",
-  "conferido": "2026-12-22",
+  "conferido": "2026-12-23",
   "brasil": true
  },
  {

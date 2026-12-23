@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '6'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '7'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -61,7 +61,8 @@ citada no texto como (AUTOR, ano) entra em referencias_extra, no formato ABNT do
 - Se houver <literatura_recente>, use de 2 a 5 desses artigos, na introdução e na discussão, com a chamada exatamente como \
 em "citacao". Afirme só o que está em "frase" e "estudo", com suas palavras, e compare com o resultado deste ensaio \
 (concorda, difere e por quê). Não use o artigo como prova de que o produto testado funciona, nem cite o que não se aplica. \
-Prefira esses artigos aos textos antigos quando tratarem do mesmo assunto.
+Prefira esses artigos aos textos antigos quando tratarem do mesmo assunto. Só quando "estudo" diz "Lido na íntegra" as \
+tabelas do artigo foram conferidas; nos demais, só o resumo foi lido: cite com mais cautela.
 - Siga o padrão dos artigos científicos atuais: tamanho do efeito (unidade e %) junto da significância, CV quando ajudar a \
 interpretar, separação entre o que foi medido e o que é hipótese ("possivelmente", "pode estar relacionado a"), e a \
 ressalva de que o resultado vale para as condições avaliadas (local, safra, variedade).
@@ -78,6 +79,10 @@ considere outras causas visíveis nos dados: chuva ou seca perto da aplicação,
 contrário também deve ser citado.
 - A ressalva deve ser específica deste ensaio (ex.: um único corte, sem análise foliar, pressão baixa da praga) e, quando \
 útil, dizer qual avaliação responderia à dúvida. Evite a frase genérica "mais estudos são necessários".
+- Antes de escrever que um tratamento "aumentou", "reduziu" ou "favoreceu" algo, confira as letras dos dois tratamentos \
+comparados. Se o resultado contrariou o esperado, diga isso e aponte a causa mais provável.
+- Um indicador pode melhorar pelo motivo errado: ATR maior com TCH menor pode refletir seca ou crescimento restrito, e não \
+ganho do manejo. Verifique isso antes de chamar de benefício.
 - Evite: definição de livro no lugar de interpretação, tendência sem diferença estatística tratada como efeito, e conclusão \
 mais forte que os dados. As conclusões respondem ao objetivo.
 - Refira-se aos tratamentos como T1, T2... com o nome do produto e a dose quando ajudar a leitura. T1 é a \
@@ -95,7 +100,9 @@ como superioridade comprovada, nem nas conclusões, mesmo que algum exemplo anti
 autodesbaste, perda de ação residual).
 - Pragas, doenças e daninhas: comente a pressão do alvo, o período de maior eficácia (%), a duração do residual e ligue a \
 queda da população à redução dos danos.
-- Qualidade: compare o ATR com o mínimo exigido pelas indústrias (135-145 Kg.ton⁻¹) quando fizer sentido.
+- Qualidade: compare o ATR com o mínimo exigido pelas indústrias (135-145 Kg.ton⁻¹) quando fizer sentido. Quando houver esses dados, \
+use também as referências do CONSECANA (POL acima de 14%, ºBrix acima de 18%, pureza acima de 85%, açúcares redutores \
+abaixo de 0,8%).
 - No último parágrafo da última variável, sintetize o ensaio ("Diante dos resultados discutidos, ...") e registre a ressalva \
 cabível (posicionamento, dose, espécie-alvo, condições do ambiente).
 - Conclusões: a) efeito geral; b) resultado principal com números; c) posicionamento ou manejo que mais se destacou.
