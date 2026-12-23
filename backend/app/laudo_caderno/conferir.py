@@ -6,6 +6,7 @@ import docx
 
 FINAIS = {'tch': 'TCH', 'atr': 'ATR', 'tah': 'TAH'}
 CV_ALTO = 15.0  # acima disso, em produtividade e qualidade, diferenças pequenas dificilmente aparecem
+QUEDA = 0.05  # altura ou diâmetro que cai mais que isso entre avaliações merece conferência
 SEM_DIF = re.compile(r'semelhan|não\s+(?:houve\s+)?difer|não\s+foram\s+(?:observad|encontrad|constatad)\w+\s+diferen|sem\s+diferen|'
                      r'estatisticamente\s+(?:igua|equivalen)|não\s+significativ', re.I)
 RESSALVA = re.compile(r'numéric|numericamente|tendên|tende[ur]|sem\s+diferen|semelhan|confirmad|sugere|não\s', re.I)
@@ -146,6 +147,21 @@ def pontos(cad, tratamentos, testemunha, disc, conc):
                          r'contribuí(?:ram|u)', f, re.I) and not RESSALVA.search(f):
                 out.append(f'O texto afirma um efeito, mas nenhuma variável teve diferença estatística na última avaliação. Trecho: "{_curta(f)}"')
                 break
+
+    # altura ou diâmetro que diminui de uma avaliação para a outra: a planta não encolhe
+    for r in cad['resultados']:
+        if not re.search(r'altura|di[âa]metro', r['variavel'], re.I):
+            continue
+        quedas = []
+        for l in r['linhas']:
+            v = [(i, x['v']) for i, x in enumerate(l['vals']) if x and x.get('v')]
+            for (i, x), (j, y) in zip(v, v[1:]):
+                if y < x * (1 - QUEDA):
+                    quedas.append(f'T{l["t"]} ({_fmt(x)} para {_fmt(y)}, {r["periodos"][i].get("rotulo", "")} para '
+                                  f'{r["periodos"][j].get("rotulo", "")})')
+        if quedas:
+            out.append(f'{r["variavel"]} diminuiu em ' + '; '.join(quedas) + ': confira a planilha de campo (digitação, tombamento '
+                       'ou plantas diferentes amostradas).')
 
     altos = [f'{n} ({_fmt(cv)}%)' for _, n, _, cv in chave if cv and cv > CV_ALTO]
     if altos:

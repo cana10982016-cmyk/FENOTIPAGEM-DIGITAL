@@ -173,3 +173,12 @@ def test_pontos_a_conferir():
     difere = {1: (88.4, "b"), 2: (92.0, "b"), 3: (87.5, "b"), 4: (110.2, "a"), 5: (90.0, "b")}
     x = _caso(difere, {**T, 5: [{"produto": "Bio", "dose": "11"}]}, ["Houve sinergia dos produtos."])
     assert "sinergia" not in x and "TCH teve diferença estatística" in x and "T4 (110,2)" in x
+
+
+def test_altura_que_diminui():
+    from app.laudo_caderno.conferir import pontos
+    r = {"variavel": "Altura de plantas", "periodos": [{"rotulo": "150 DA1A"}, {"rotulo": "180 DA1A"}], "cv": [],
+         "linhas": [{"t": 1, "vals": [{"v": 220.3, "letra": "a"}, {"v": 218.0, "letra": "a"}]},
+                    {"t": 3, "vals": [{"v": 222.6, "letra": "a"}, {"v": 207.1, "letra": "a"}]}]}
+    x = " | ".join(pontos({"resultados": [r]}, {1: [{"produto": "Testemunha"}], 3: [{"produto": "Bio", "dose": "11"}]}, 1, [], []))
+    assert "T3 (222,6 para 207,1, 150 DA1A para 180 DA1A)" in x and "T1 (" not in x
