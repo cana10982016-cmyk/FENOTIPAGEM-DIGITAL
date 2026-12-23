@@ -591,6 +591,11 @@ class Ensaio:
         # adubo granulado no sulco: todos os produtos (exceto testemunha) com formulação GR, ou informado nos textos
         forms = [p.get('form', '') for p in self.produtos]
         self.granulado = self.tx.get('aplicacao_sulco', bool(forms) and all(f == 'GR' for f in forms))
+        # adubo granulado junto de produto líquido: o granulado não passa pelo pulverizador
+        self.mistos = None
+        if any(f == 'GR' for f in forms) and any(f not in ('GR', '', '-') for f in forms):
+            self.mistos = ([p['produto'] for p in self.produtos if p.get('form') == 'GR'],
+                           [p['produto'] for p in self.produtos if p.get('form') not in ('GR', '', '-', None)])
         self._blocos()
 
     # ------------------------------------------------------------------
@@ -1636,7 +1641,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
           f'para a região e amplamente utilizada pelos produtores.')
     D.par(f'A área utilizada era destinada ao cultivo de “{ciclo}”'
           + (', onde esta se encontrava em seu primeiro ciclo de produção' if ciclo == 'cana planta' else
-             ', cujas plantas se encontravam em seu XX corte') +
+             ', cujas plantas se encontravam em seu XX corte, com a colheita anterior realizada em XX') +
           f'. O plantio foi realizado no dia {plantio}, no espaçamento de {ESPACAMENTO} m entre linhas e com uma densidade média de '
           f'XX plantas por hectare.')
     D.par('Os tratos culturais realizados foram os mesmos sugeridos a uma lavoura comercial. As manutenções '
@@ -1702,13 +1707,17 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     a0 = E.ap[0] if E.ap else {}
     vol = next((a['volume'] for a in E.ap if a.get('volume')), cad.get('volume_calda'))
     esp = next((a['espac'] for a in E.ap if a.get('espac') and a['espac'] != '-'), None)
+    pontas = next((a['npontas'] for a in E.ap if a.get('npontas')), 'XX')
+    barra = f'{fmt(float(esp) / 100)} m' if esp and esp.replace(",", "").isdigit() else 'XX'
+    if pontas.strip() == '1':
+        barra = 'N/A (aplicação com um único bico)'  # com uma ponta só não há barra
     eq = [['DADOS GERAIS', 'DESCRIÇÃO'],
           ['Equipamento:', 'Pulverizador pressurizado a CO₂' if any('CO2' in a.get('propelente', '') for a in E.ap) else 'XX'],
           ['Pressão de trabalho:', next((a['pressao'] for a in E.ap if a.get('pressao')), 'XX')],
           ['Volume de calda por hectare:', f'{re.sub("[^0-9,.]", "", vol)} L.ha⁻¹' if vol else 'XX'],
-          ['Número de pontas:', next((a['npontas'] for a in E.ap if a.get('npontas')), 'XX')],
+          ['Número de pontas:', pontas],
           ['Tipo de ponta:', 'XX'],
-          ['Comprimento da barra:', f'{fmt(float(esp) / 100)} m' if esp and esp.replace(",", "").isdigit() else 'XX']]
+          ['Comprimento da barra:', barra]]
     if not E.granulado:
         D.tabela(eq, larguras=[6, 8], cab=1, tam=9)
         D.par('L.ha⁻¹: litros de volume de calda por hectare.', estilo='nota')
@@ -1871,6 +1880,20 @@ def self_dose(E):
     return E.dose_cab
 
 
+def texto_mistos(E):
+    """Ensaio com granulado e líquido: diz o que foi distribuído e o que foi pulverizado (Leandro, 23/12/2026)."""
+    if not E.mistos:
+        return ''
+    gr, liq = E.mistos
+    pg, pl = len(gr) > 1, len(liq) > 1
+    na_linha = any('linha' in (a.get('tipo') or '').lower() for a in E.ap)
+    if not na_linha:
+        E.pend('Há adubo granulado e produto líquido no ensaio: informar como o granulado foi distribuído (na linha ou a lanço).')
+    return (f' {"Os fertilizantes granulados" if pg else "O fertilizante granulado"} ({lista_pt(gr)}) '
+            f'{"foram distribuídos" if pg else "foi distribuído"} {"na linha da cultura" if na_linha else "[XX – na linha ou a lanço]"}, e '
+            f'{lista_pt(liq)} {"foram aplicados" if pl else "foi aplicado"} com o equipamento descrito na Tabela 2.')
+
+
 def texto_aplicacoes(E):
     if not E.ap:
         return 'XX'
@@ -1881,7 +1904,7 @@ def texto_aplicacoes(E):
     if len(E.ap) == 1:
         a = E.ap[0]
         return (f'Foi realizada uma única aplicação, na data de {a["data"]} (A)'
-                + (f', via {a["tipo"].lower()}' if a['tipo'] else '') + '.')
+                + (f', via {a["tipo"].lower()}' if a['tipo'] else '') + '.' + texto_mistos(E))
     fr = []
     for i, a in enumerate(E.ap):
         s = f'{a["data"]} ({a["letra"]}'
@@ -1890,7 +1913,8 @@ def texto_aplicacoes(E):
         s += ')'
         fr.append(s)
     return (f'Foram realizadas {ext(len(E.ap))} aplicações, nas datas de {lista_pt(fr)}, respectivamente. '
-            + ' '.join(f'A aplicação {a["letra"]} foi realizada via {a["tipo"].lower()}.' for a in E.ap if a['tipo']))
+            + ' '.join(f'A aplicação {a["letra"]} foi realizada via {a["tipo"].lower()}.' for a in E.ap if a['tipo'])
+            + texto_mistos(E))
 
 
 def texto_aplicacoes_resumo(E):
