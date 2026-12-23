@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '8'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '9'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -108,6 +108,14 @@ abaixo de 0,8%).
 - No último parágrafo da última variável, sintetize o ensaio ("Diante dos resultados discutidos, ...") e registre a ressalva \
 cabível (posicionamento, dose, espécie-alvo, condições do ambiente).
 - Conclusões: a) efeito geral; b) resultado principal com números; c) posicionamento ou manejo que mais se destacou.
+- Antes de concluir, confira se os tratamentos permitem a afirmação, mesmo que algum exemplo antigo não o faça:
+  - "sinergia" só quando houver tratamento com cada produto isolado e a mistura superar os isolados com letras diferentes; \
+sem isso, diga no máximo que os produtos foram compatíveis com o manejo;
+  - dose maior só é "vantajosa" ou recomendada com diferença estatística entre as doses; sem isso, é tendência numérica a \
+ser confirmada em novos ensaios;
+  - se a testemunha absoluta for semelhante aos demais, diga isso na conclusão e não atribua produtividade ou qualidade aos produtos;
+  - se o padrão de mercado ou outro concorrente for estatisticamente superior em alguma variável, a conclusão registra isso;
+  - teor de nutriente que também sobe na testemunha não é efeito só do produto.
 - Varie a abertura dos parágrafos; não repita "Na Tabela X estão dispostos os dados" em todas as variáveis. Corrija a \
 gramática: imite o raciocínio e o tom dos exemplos, não os erros de concordância ou digitação.
 
