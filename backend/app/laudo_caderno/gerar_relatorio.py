@@ -2359,6 +2359,12 @@ def main():
         print('\nPendências (itens marcados com XX em amarelo):')
         for p in E.pendencias:
             print(' -', p)
+    import conferir
+    conf = conferir.pontos_do_laudo(E, saida)
+    if conf:
+        print('\nPontos a conferir no texto (os dados podem não sustentar):')
+        for p in conf:
+            print(' -', p)
 
 
 if __name__ == '__main__':

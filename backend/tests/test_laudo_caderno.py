@@ -50,6 +50,7 @@ def test_laudo_com_e_sem_fenotipagem():
         assert r.status_code == 200, r.text
         assert "Fenotipagem digital" not in _texto(r.content)
         assert isinstance(json.loads(unquote(r.headers["x-pendencias"])), list)
+        assert isinstance(json.loads(unquote(r.headers["x-conferir"])), list)
 
         # com fenotipagem: ensaio com os mesmos tratamentos do Caderno, croqui e dois voos
         trts = [{"code": str(x["t"]), "sigla": f"T{x['t']}", "nome": x["nome"], "ctrl": x["t"] == info["t_test"]} for x in info["trats"]]
@@ -148,3 +149,27 @@ def test_nome_do_responsavel_com_titulo():
     assert nome_responsavel("Maria Silva") == "Eng. Agr. Maria Silva"
     assert nome_responsavel("Dra. Maria Silva") == "Dra. Maria Silva"
     assert nome_responsavel("Agripino Souza") == "Eng. Agr. Agripino Souza"
+
+
+def _caso(letras, trats, conc, disc=()):
+    """Ensaio mínimo: letras/valores de TCH por tratamento."""
+    from app.laudo_caderno.conferir import pontos
+    r = {"variavel": "TCH", "periodos": [{}], "cv": [{"v": 8.0}],
+         "linhas": [{"t": t, "vals": [{"v": v, "letra": le}]} for t, (v, le) in letras.items()]}
+    return " | ".join(pontos({"resultados": [r]}, trats, 1, list(disc), list(conc)))
+
+
+def test_pontos_a_conferir():
+    T = {1: [{"produto": "Testemunha", "dose": "-"}], 2: [{"produto": "NPK", "dose": "600"}],
+         3: [{"produto": "NPK", "dose": "600"}, {"produto": "Bio", "dose": "11"}],
+         4: [{"produto": "NPK", "dose": "600"}, {"produto": "Bio", "dose": "15"}]}
+    iguais = {1: (88.4, "a"), 2: (92.0, "a"), 3: (87.5, "a"), 4: (90.2, "a")}
+    ruim = _caso(iguais, T, ["Houve sinergia dos produtos com o formulado.", "Conclui-se ser vantajoso o aumento da dosagem de Bio."])
+    assert "sinergia" in ruim and "isolado de Bio" in ruim and "T3 e T4" in ruim and "88,4 contra 87,5 a 92,0" in ruim
+    bom = _caso(iguais, T, ["Os tratamentos foram estatisticamente semelhantes à testemunha para o TCH.",
+                            "A maior dose apresentou tendência numérica de ganho."])
+    assert bom == ""
+    # com o produto isolado no ensaio, sinergia não é apontada; diferença estatística precisa constar na conclusão
+    difere = {1: (88.4, "b"), 2: (92.0, "b"), 3: (87.5, "b"), 4: (110.2, "a"), 5: (90.0, "b")}
+    x = _caso(difere, {**T, 5: [{"produto": "Bio", "dose": "11"}]}, ["Houve sinergia dos produtos."])
+    assert "sinergia" not in x and "TCH teve diferença estatística" in x and "T4 (110,2)" in x

@@ -2214,12 +2214,13 @@ $("lwForm").onsubmit = async ev => {
   try {
     await flushSave();
     const r = await API.req("POST", `/api/ensaios/${S.trial.id}/laudo-caderno.docx`, fd, true);
-    let nome = "Relatorio (RASCUNHO).docx", pend = [];
-    try { nome = decodeURIComponent(r.headers.get("X-Nome") || "") || nome; pend = JSON.parse(decodeURIComponent(r.headers.get("X-Pendencias") || "[]")); } catch (_) { }
+    let nome = "Relatorio (RASCUNHO).docx", pend = [], conf = [];
+    try { nome = decodeURIComponent(r.headers.get("X-Nome") || "") || nome; pend = JSON.parse(decodeURIComponent(r.headers.get("X-Pendencias") || "[]")); conf = JSON.parse(decodeURIComponent(r.headers.get("X-Conferir") || "[]")); } catch (_) { }
     const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = nome;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     $("lwPend").innerHTML = pend.length ? `<div class="aviso"><b>Laudo baixado.</b> Ficou XX em amarelo no Word para completar:<ul>${pend.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`
       : '<div class="aviso" style="background:var(--surface-2);color:var(--fg)">Laudo baixado, sem pendências.</div>';
+    if (conf.length) $("lwPend").innerHTML += `<div class="aviso" id="lwConf"><b>Pontos a conferir no texto.</b> O laudo não foi alterado; veja se os dados sustentam estas partes:<ul>${conf.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`;
     toast("Laudo em Word baixado");
   } catch (e) { $("lwErr").textContent = e.message; }
   b.disabled = false; b.textContent = "Gerar Word";

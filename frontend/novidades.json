@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-23-laudo-pontos-conferir",
+      "data": "2026-12-23",
+      "tipo": "novidade",
+      "titulo": "Laudo em Word avisa o que conferir no texto",
+      "texto": "Depois de gerar o laudo do Caderno, a tela mostra os pontos do texto que os dados podem não sustentar: sinergia sem os produtos isolados, dose apresentada como melhor sem diferença estatística, testemunha semelhante que não aparece na conclusão, variável em que um tratamento foi superior e CV alto. O app só avisa; a decisão continua sendo do responsável técnico.",
+      "onde": "Resultados › Laudo do Caderno (Word)"
+    },
+    {
       "id": "2026-12-19-colmos-tch-estimado",
       "data": "2026-12-19",
       "tipo": "novidade",
