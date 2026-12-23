@@ -1323,16 +1323,19 @@
  },
  {
   "temas": [
-   "bioestimulante"
+   "bioestimulante",
+   "fertilizante"
   ],
   "exige": [
+   "FOLIAR",
    "AMINO",
-   "BIOEST"
+   "BIOEST",
+   "NUTRI"
   ],
   "citacao": "JACOMASSI et al., 2024",
   "abnt": "JACOMASSI, L. M. et al. Foliar application of amino acids and nutrients as a tool to mitigate water stress and stabilize sugarcane yield and bioenergy generation. Plants, v. 13, n. 3, 461, 2024. DOI: 10.3390/plants13030461.",
-  "frase": "Sob déficit hídrico, a aplicação foliar de aminoácidos e nutrientes elevou a produtividade de colmos em 3,25 a 12,95 Mg ha⁻¹ em três locais (JACOMASSI et al., 2024).",
-  "estudo": "Lido na íntegra. Três locais, p≤0,10; açúcar por área +4,8 a 28,5%; os autores ligam o ganho à menor peroxidação de lipídios (estresse oxidativo) sob seca.",
+  "frase": "Em soqueiras sob déficit hídrico, em três locais de Mato Grosso do Sul e São Paulo, a aplicação foliar de aminoácidos e nutrientes elevou a produtividade de colmos em 3,25 a 12,95 t.ha⁻¹ em relação à testemunha (JACOMASSI et al., 2024).",
+  "estudo": "Lido na íntegra. Três locais (Ponta Porã/MS, Pradópolis/SP e Motuca/SP), terceira a quinta soca, RB855536 e SP80-3280, p≤0,10; açúcar por área +4,8 a 28,5%; os autores ligam o ganho à menor peroxidação de lipídios (estresse oxidativo) sob seca.",
   "brasil": true,
   "revista": "Plants",
   "conferido": "2026-12-23"

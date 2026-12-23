@@ -12,7 +12,7 @@ automaticamente. O que o Caderno não traz fica marcado como XX em amarelo.
 --textos permite substituir os textos corridos (título, introdução, objetivo,
 discussão de cada seção, conclusões, empresa requerente). Ver README.md.
 """
-import argparse, copy, datetime as dt, io, json, os, re, sys
+import argparse, copy, datetime as dt, io, json, os, re, sys, unicodedata
 from collections import OrderedDict
 
 import docx
@@ -1333,6 +1333,9 @@ def referencias_recentes(E, tipo, n=6):
     foco = ' '.join([E.c.get('titulo_caderno', ''), E.c.get('mapa', ''),
                      *(f'{p["produto"]} {p.get("ia", "")}' for p in E.produtos)]).upper()
     txt = ' '.join([foco, *E.c['protocolo'].values(), *(r['variavel'] for r in E.c['resultados'])]).upper()
+    # fórmula NPK com potássio (16-16-16, mas não 07-36-00) conta como adubação potássica
+    if any(int(k) for k in re.findall(r'(?<![\d-])\d{1,2}-\d{1,2}-(\d{1,2})(?![\d-])', foco)):
+        txt += ' POTASSIO'
     ok = []
     for r in lib:
         if tipo in r['temas']:
@@ -1340,7 +1343,8 @@ def referencias_recentes(E, tipo, n=6):
                 ok.append((0, r))
         elif 'geral' in r['temas'] and tipo != 'fenotipagem' and any(w in foco for w in r['exige']):
             ok.append((1, r))
-    ok.sort(key=lambda x: (x[0], not x[1]['exige'], not x[1].get('brasil', True),
+    # os lidos por inteiro vêm antes: resumo às vezes afirma mais do que as tabelas do artigo mostram
+    ok.sort(key=lambda x: (x[0], 'íntegra' not in x[1]['estudo'], not x[1]['exige'], not x[1].get('brasil', True),
                            -int(re.search(r'\d{4}', x[1]['citacao'])[0])))
     sel = [dict(r) for _, r in ok[:n]]
     for r in sel:  # 2026a/2026b só quando os dois artigos podem aparecer no mesmo laudo
@@ -1603,7 +1607,12 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
             E.pend(f'Introdução: usado o texto-base de ensaios do tipo "{tipo}". Revisar/adaptar aos produtos deste ensaio.')
     recentes = []
     if not tx.get('introducao'):  # introdução automática: acrescenta o que há de mais novo na literatura do tema
-        recentes = [r for r in referencias_recentes(E, tipo, 2) if r['citacao'] not in ' '.join(intro)]
+        refs_base = (ref_txt or {}).get('referencias') or base_txt.get(tipo, {}).get('referencias') or []
+        # mesma chamada na introdução só serve se for o mesmo artigo (há autores com dois artigos no mesmo ano)
+        recentes = [r for r in referencias_recentes(E, tipo, 4)
+                    if r['citacao'] not in ' '.join(intro) or r['abnt'] in refs_base][:2]
+        # resumo só entra quando não há artigo lido por inteiro para o ensaio
+        recentes = [r for r in recentes if 'íntegra' in r['estudo']] or recentes
         if recentes:
             intro = intro[:-1] + ['Estudos recentes contribuem para esse entendimento. ' + ' '.join(r['frase'] for r in recentes)] + intro[-1:]
     for p in intro:
@@ -1827,7 +1836,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     if fen:
         refs = refs + [r for r in fenotipagem.referencias(fen) if r not in refs]
     refs = refs + [r['abnt'] for r in recentes if r['abnt'] not in refs]
-    for r in sorted(refs, key=lambda x: x.upper()):
+    for r in sorted(refs, key=lambda x: unicodedata.normalize('NFD', x.upper())):
         D.par(r, recuo=False, alin=WD_ALIGN_PARAGRAPH.LEFT, entrelinhas=1.0, depois=10)
 
     # ================= ANEXOS =================
