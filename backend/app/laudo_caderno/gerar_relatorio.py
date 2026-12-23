@@ -1582,7 +1582,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         itens.append((1, f'4.{len(secs_presentes) + 1} {fenotipagem.TITULO_SECAO}'))
     for k, sx in enumerate(tx.get('secoes_extra', [])):  # subseções extras de resultados (ex.: análises complementares)
         itens.append((1, f'4.{len(secs_presentes) + (2 if fen else 1) + k} {sx["titulo"]}'))
-    itens += [(0, '5. CONCLUSÕES'), (0, '6. REFERÊNCIAS BIBLIOGRÁFICAS'), (1, 'ANEXO I'), (1, 'ANEXO II')]
+    itens += [(0, '5. CONCLUSÕES'), (0, '6. REFERÊNCIAS BIBLIOGRÁFICAS'), (1, TITULO_ANEXO_1), (1, TITULO_ANEXO_2)]
     D.sumario(itens)
     D.iniciar_corpo()
 
@@ -1666,8 +1666,9 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
            f'. O plantio foi realizado no dia {plantio}, no espaçamento de {ESPACAMENTO} m entre linhas e com uma densidade '
            f'média de XX plantas por hectare.'))
     D.par('Os tratos culturais realizados foram os mesmos sugeridos a uma lavoura comercial. As manutenções '
-          'fitossanitárias foram realizadas quando pertinente (Anexo I), evitando-se o uso de qualquer substância que '
-          'pudesse afetar ou interferir nos resultados obtidos.')
+          'fitossanitárias foram realizadas quando pertinente, evitando-se o uso de qualquer substância que '
+          f'pudesse afetar ou interferir nos resultados obtidos.{texto_manutencoes(cad["manutencoes"])} '
+          'O registro fotográfico do ensaio está apresentado no **Anexo I**.')
 
     D.titulo('Área do ensaio e delineamento experimental', 1)
     D.par(f'O ensaio foi composto por {ntrat:02d} ({ext(ntrat)}) tratamentos e '
@@ -1871,17 +1872,11 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
 
     # ================= ANEXOS =================
     D.quebra_pagina()
-    D.par('**ANEXO I – Manutenções Fitossanitárias**', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=10)
-    man = cad['manutencoes']
-    if man:
-        ml = [['Data', 'Tipo', 'Produto', 'Dose']] + [[m['data'], m['tipo'], m['produto'], m['dose']] for m in man]
-    else:
-        ml = [['Data', 'Tipo', 'Produto', 'Dose'], ['XX', 'XX', 'XX', 'XX']]
-        E.pend('Caderno sem manutenções fitossanitárias registradas (Anexo I ficou com XX).')
-    D.tabela(ml, larguras=[3, 4, 6, 3], cab=1, tam=9, alin_primeira='center')
+    titulo_anexo(D, TITULO_ANEXO_1)
+    grade_fotos(D)
+    E.pend('Anexo I: inserir as fotos do ensaio e completar as legendas.')
     D.quebra_pagina()
-    D.par('**ANEXO II – Condições Climáticas na Área Experimental**', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER,
-          depois=10)
+    titulo_anexo(D, TITULO_ANEXO_2)
     anexo_clima(D, clima)
 
     # ================= ASSINATURA =================
@@ -2365,6 +2360,46 @@ def grafico_clima(clima):
     fig.savefig(buf, format='png')
     plt.close(fig)
     return buf.getvalue()
+
+
+TITULO_ANEXO_1 = 'ANEXO I – Registro Fotográfico do Ensaio'
+TITULO_ANEXO_2 = 'ANEXO II – Condições Climáticas na Área Experimental'
+
+
+def titulo_anexo(D, titulo):
+    p = D.par(f'**{titulo}**', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=10)
+    nivel = OxmlElement('w:outlineLvl')  # sem isso o Word tira o anexo do sumário ao atualizar o campo
+    nivel.set(qn('w:val'), '1')
+    p._p.get_or_add_pPr().append(nivel)
+    return p
+
+
+def texto_manutencoes(man):
+    """Manutenções registradas no Caderno: ficam no texto, porque o Anexo I é de fotos (Leandro, 23/12/2026)."""
+    itens = []
+    for m in man or []:
+        nome = ' '.join(x for x in (m['produto'], f'({m["dose"]})' if m['dose'] else '') if x) or m['tipo']
+        if nome:
+            itens.append(nome + (f' em {m["data"]}' if m['data'] else ''))
+    return f' Foram realizadas: {lista_pt(itens)}.' if itens else ''
+
+
+def grade_fotos(D, linhas=3):
+    """Espaço para as fotos do ensaio, duas por linha, com a legenda embaixo de cada uma."""
+    t = D.tabela([['', ''] for _ in range(2 * linhas)], larguras=[1, 1], cab=0, tam=9, sombra_cab=False, borda_todas=True)
+    for i, row in enumerate(t.rows):
+        foto = i % 2 == 0
+        row.height = Cm(5.9 if foto else 0.7)
+        for j, c in enumerate(row.cells):
+            p = c.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            partes = [('Inserir foto', True)] if foto else [(f'Foto {i // 2 * 2 + j + 1}. ', False), ('descrição e data', True)]
+            for txt, marcar in partes:
+                run = p.add_run(txt)
+                run.font.size = Pt(9)
+                if marcar:
+                    run.font.highlight_color = WD_COLOR_INDEX.YELLOW
+    return t
 
 
 def anexo_clima(D, clima):
