@@ -142,8 +142,8 @@
   "citacao": "SILVA et al., 2025",
   "abnt": "SILVA, D. P. et al. Effects of thiamethoxam insecticide on sugarcane plant growth under chemical ripening at early and late harvest. Frontiers in Plant Science, v. 16, 1558071, 2025. DOI: 10.3389/fpls.2025.1558071.",
   "frase": "Em seis ensaios de campo no estado de São Paulo, o maturador trinexapaque-etílico elevou o açúcar total recuperável em até 11% em relação à testemunha, enquanto a resposta em produtividade de colmos variou entre os locais (SILVA et al., 2025).",
-  "estudo": "Seis ensaios, três locais, início e final de safra, LSD 5%; em dois locais não houve diferença em produtividade.",
-  "conferido": "2026-12-22",
+  "estudo": "Seis ensaios, três locais, início e final de safra, LSD 5%; em dois locais não houve diferença em produtividade. Lido na íntegra: o maturador sozinho não alterou número nem rendimento de colmos, só a qualidade; os autores atribuem o ganho de sacarose à inibição da giberelina, que reduz o alongamento dos colmos.",
+  "conferido": "2026-12-23",
   "brasil": true,
   "revista": "16"
  },
@@ -1263,5 +1263,78 @@
   "lido": "resumo",
   "conferido": "2026-12-22",
   "brasil": true
+ },
+ {
+  "temas": [
+   "biologico",
+   "fertilizante"
+  ],
+  "exige": [
+   "AZOSPIR",
+   "AZOK",
+   "NITROSPIR",
+   "INOCUL"
+  ],
+  "citacao": "SOUZA et al., 2025",
+  "abnt": "SOUZA, J. A. L. et al. Azospirillum brasilense in the planting furrow of sugarcane to minimize the use of N fertilizer. Plants, v. 14, n. 11, 1599, 2025. DOI: 10.3390/plants14111599.",
+  "frase": "Em duas áreas no estado de São Paulo, a inoculação de Azospirillum brasilense no sulco de plantio, com metade da dose de nitrogênio, elevou a massa fresca de plantas em apenas uma delas, sem alterar a produtividade de colmos e a qualidade tecnológica (SOUZA et al., 2025).",
+  "estudo": "Lido na íntegra. Variedades RB975242 e CTC4, São Paulo, dose de destaque 0,6 L/ha; resposta dependente da área.",
+  "brasil": true,
+  "revista": "Plants",
+  "conferido": "2026-12-23"
+ },
+ {
+  "temas": [
+   "fertilizante"
+  ],
+  "exige": [
+   "ORGANO",
+   "ESTERCO",
+   "TORTA",
+   "CAMA DE"
+  ],
+  "citacao": "CRUSCIOL et al., 2020",
+  "abnt": "CRUSCIOL, C. A. C. et al. Organomineral fertilizer as source of P and K for sugarcane. Scientific Reports, v. 10, 5398, 2020. DOI: 10.1038/s41598-020-62315-1.",
+  "frase": "Em solo arenoso no estado de São Paulo, o fertilizante organomineral como fonte de fósforo e potássio produziu em média 9% mais colmos que o mineral na cana-planta e 3% mais na primeira soca (CRUSCIOL et al., 2020).",
+  "estudo": "Lido na íntegra. Boracéia/SP; os autores atribuem o ganho à liberação gradual do fósforo e à menor adsorção no solo; o efeito diminuiu na soca.",
+  "brasil": true,
+  "revista": "Scientific Reports",
+  "conferido": "2026-12-23"
+ },
+ {
+  "temas": [
+   "maturador"
+  ],
+  "exige": [
+   "MATURA",
+   "MODDUS",
+   "TRINEXAP",
+   "GLIFOS",
+   "GLYPHOS",
+   "ROUNDUP"
+  ],
+  "citacao": "SPAUNHORST; TODD; HALE, 2019",
+  "abnt": "SPAUNHORST, D. J.; TODD, J. R.; HALE, A. L. Sugarcane cultivar response to glyphosate and trinexapac-ethyl ripeners in Louisiana. PLoS ONE, v. 14, n. 6, e0218656, 2019. DOI: 10.1371/journal.pone.0218656.",
+  "frase": "Na Louisiana, os maturadores glifosato e trinexapaque-etílico elevaram o açúcar recuperável em 4 a 12% em parte das variedades, porém sem aumento do rendimento de açúcar por área (SPAUNHORST; TODD; HALE, 2019).",
+  "estudo": "Lido na íntegra. Colmos 3 a 7% mais baixos e mais leves compensaram o ganho de qualidade; resposta dependente da variedade.",
+  "brasil": false,
+  "revista": "PLoS ONE",
+  "conferido": "2026-12-23"
+ },
+ {
+  "temas": [
+   "bioestimulante"
+  ],
+  "exige": [
+   "AMINO",
+   "BIOEST"
+  ],
+  "citacao": "JACOMASSI et al., 2024",
+  "abnt": "JACOMASSI, L. M. et al. Foliar application of amino acids and nutrients as a tool to mitigate water stress and stabilize sugarcane yield and bioenergy generation. Plants, v. 13, n. 3, 461, 2024. DOI: 10.3390/plants13030461.",
+  "frase": "Sob déficit hídrico, a aplicação foliar de aminoácidos e nutrientes elevou a produtividade de colmos em 3,25 a 12,95 Mg ha⁻¹ em três locais (JACOMASSI et al., 2024).",
+  "estudo": "Lido na íntegra. Três locais, p≤0,10; açúcar por área +4,8 a 28,5%; os autores ligam o ganho à menor peroxidação de lipídios (estresse oxidativo) sob seca.",
+  "brasil": true,
+  "revista": "Plants",
+  "conferido": "2026-12-23"
  }
 ]

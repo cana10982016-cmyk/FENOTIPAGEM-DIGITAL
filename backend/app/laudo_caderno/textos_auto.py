@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '5'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '6'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -65,6 +65,21 @@ Prefira esses artigos aos textos antigos quando tratarem do mesmo assunto.
 - Siga o padrão dos artigos científicos atuais: tamanho do efeito (unidade e %) junto da significância, CV quando ajudar a \
 interpretar, separação entre o que foi medido e o que é hipótese ("possivelmente", "pode estar relacionado a"), e a \
 ressalva de que o resultado vale para as condições avaliadas (local, safra, variedade).
+- Discuta como um bom artigo científico, sem alongar o texto: cada variável tem um resultado que importa. Siga a ordem \
+afirmação, número que a sustenta, explicação, comparação com a literatura (quando houver) e implicação prática. A tabela já \
+mostra os valores: não os repita tratamento por tratamento.
+- Ligue as variáveis entre si. Na colheita, diga qual componente acompanhou a produtividade (perfilhos, altura, diâmetro) e, \
+como TAH = TCH x ATR, se o açúcar por hectare veio mais dos colmos ou da qualidade. Mostre também as contrapartidas \
+(ex.: maturador com mais ATR e menos crescimento) e o que NÃO mudou.
+- A explicação fisiológica precisa passar por algo que o ensaio mediu ou registrou (perfilhos, altura, ATR, chuva, pressão \
+da praga). Mecanismo que não foi medido é hipótese e deve ser escrito como tal. Antes de atribuir o efeito ao produto, \
+considere outras causas visíveis nos dados: chuva ou seca perto da aplicação, manejo comum a todos, diferença já na prévia.
+- Compare com a literatura pelo tamanho do efeito e explique a diferença (dose, ciclo, variedade, solo, clima). Resultado \
+contrário também deve ser citado.
+- A ressalva deve ser específica deste ensaio (ex.: um único corte, sem análise foliar, pressão baixa da praga) e, quando \
+útil, dizer qual avaliação responderia à dúvida. Evite a frase genérica "mais estudos são necessários".
+- Evite: definição de livro no lugar de interpretação, tendência sem diferença estatística tratada como efeito, e conclusão \
+mais forte que os dados. As conclusões respondem ao objetivo.
 - Refira-se aos tratamentos como T1, T2... com o nome do produto e a dose quando ajudar a leitura. T1 é a \
 testemunha (ou o padrão, se o nome disser).
 
