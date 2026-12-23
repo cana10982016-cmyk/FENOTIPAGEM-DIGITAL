@@ -2208,7 +2208,7 @@ def grafico_barras(rotulos, valores, textos, titulo, ylabel=''):
         ax.spines[sp].set_visible(False)
     ax.spines['bottom'].set_color('#BFBFBF')
     if ylabel:
-        ax.set_ylabel(ylabel, fontsize=8.5, color='#595959')
+        ax.set_ylabel(ylabel.replace('⁻¹', '$^{-1}$'), fontsize=8.5, color='#595959')  # a fonte não tem o expoente
     ax.set_title(titulo, fontsize=11, color='#595959')
     fig.tight_layout()
     buf = io.BytesIO()
