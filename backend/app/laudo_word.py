@@ -22,6 +22,7 @@ from pathlib import Path
 from . import config, stats
 from .geometry import plot_quad, plots_of
 from .indices import INDICES
+from .laudo_caderno.caderno import nome_responsavel
 
 log = logging.getLogger("fenotipagem")
 
@@ -489,7 +490,7 @@ def ensaio_do_caderno(dados: bytes) -> dict:
     aplic = "; ".join(f"{a.get('Aplicação Nº', '')} em {a.get('Data', '').split(' ')[0]}" for a in ap if a.get("Data"))
     equip = " · ".join(v for v in (pr.get("Equipamento", ""), f"{c['volume_calda']} L/ha" if c.get("volume_calda") else "",
                                     pr.get("Forma de Aplicação", "")) if v)
-    ficha = {"titulo": c.get("titulo_caderno") or pr.get("TITULO", ""), "responsavel": pr.get("Resp. Técnico") or c.get("responsavel", ""),
+    ficha = {"titulo": c.get("titulo_caderno") or pr.get("TITULO", ""), "responsavel": nome_responsavel(pr.get("Resp. Técnico") or c.get("responsavel", "")),
              "fazenda": c.get("local", ""), "municipio": c.get("municipio", ""), "latitude": _coord_txt(c.get("lat", "")), "longitude": _coord_txt(c.get("long", "")),
              "altitude": re.sub(r"\s*m$", "", c.get("alt", "")), "area_parcela": re.sub(r"\s*m2$", "", c.get("area_parcela", "")),
              "data_instalacao": _iso(ap[0].get("Data", "")) if ap else _iso(c.get("data_inicio", "")), "sigla_dias": "DA1A",

@@ -19,6 +19,7 @@ from . import campo as campo_mod
 from . import config, glossario, stats
 from .geometry import plot_quad, plots_of
 from .indices import INDICES
+from .laudo_caderno.caderno import nome_responsavel
 
 CORES = ["#1d8a3a", "#2563eb", "#d97706", "#9333ea", "#dc2626", "#0891b2", "#65a30d", "#db2777", "#475569", "#a16207",
          "#4f46e5", "#059669"]
@@ -793,7 +794,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
     logo = f'<img class="logo" src="data:image/png;base64,{lb}" alt="INOVAAGRO">' if lb else ""
     lpar = logo_parceiro(f"{t.nome} {ficha.get('cliente') or t.cliente or ''}")
     info = [("Ensaio", t.nome), ("Empresa requerente", ficha.get("cliente") or t.cliente), ("Local", ficha.get("local") or t.local),
-            ("Cultura", t.cultura), ("Variedade", ficha.get("variedade") or t.variedade), ("Responsável técnico", ficha.get("responsavel"))]
+            ("Cultura", t.cultura), ("Variedade", ficha.get("variedade") or t.variedade), ("Responsável técnico", nome_responsavel(ficha.get("responsavel")))]
     page(f'<div class="capa-in">{logo}<div><div class="sup">Relatório técnico de fenotipagem digital</div><h1 contenteditable>{e(titulo)}</h1>'
          f'<div class="inst" contenteditable>{e(ficha.get("instituicao") or "INOVAAGRO Consultoria e Experimentação Agrícola")}</div></div>'
          f'<div class="capa-card">{lpar}<dl>{"".join(f"<dt>{e(a)}</dt><dd contenteditable>{e(b)}</dd>" for a, b in info if b)}</dl></div>'
@@ -804,7 +805,7 @@ def gerar(t, vars_sel: list[str] | None = None, teste: str = "scottknott", alpha
     ficha_rows = []
     base = {"cliente": t.cliente, "local": t.local, "cultura": t.cultura, "variedade": t.variedade}
     for key, rot in FICHA_ROTULOS:
-        v = ficha.get(key) or base.get(key)
+        v = nome_responsavel(ficha.get(key)) if key == "responsavel" else ficha.get(key) or base.get(key)
         if key in ("data_instalacao", "data_colheita"):
             v = dbr(v)
         if v:

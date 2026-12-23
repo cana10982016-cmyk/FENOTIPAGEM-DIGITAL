@@ -23,7 +23,7 @@ from docx.shared import Pt, Cm, Emu, RGBColor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
-from caderno import ler_caderno, num_br  # noqa: E402
+from caderno import ler_caderno, nome_responsavel, num_br  # noqa: E402
 
 MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro',
          'outubro', 'novembro', 'dezembro']
@@ -1506,7 +1506,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
                                        'CEP: 38130-000 – Campo Florido/MG',
                                        'Contatos: (34) 99961-9424 – e-mail: inovaagro@yahoo.com']),
             ('EMPRESA REQUERENTE', [f'**{emp[0]}**'] + emp[1:]),
-            ('RESPONSÁVEL TÉCNICO', [f'Eng. Agr. {cad.get("responsavel") or "Leandro Nascimento"}']),
+            ('RESPONSÁVEL TÉCNICO', [f'{nome_responsavel(cad.get("responsavel"))}']),
             ('LOCAL E PERÍODO', [f'{mun}/MG – Ensaio nº {n_ens} – Safra {safra}']),
         ]
         for rot_, linhas_ in blocos_id:
@@ -1594,7 +1594,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         f'comparadas pelo teste de {teste} (p≤{nivel if nivel == "XX" else fmt(int(nivel) / 100, 2)}). Com base nos resultados obtidos, conclui-se que: '
         + ' '.join(re.sub(r'^[a-z]\)\s*', '', c) for c in conclusoes))
     D.caixa(D.par(resumo, recuo=False, tam=10.5, entrelinhas=1.15, depois=10))
-    D.par(f'**Responsável Técnico:** {cad.get("responsavel") or "Leandro Nascimento"}', recuo=False, tam=11, depois=6)
+    D.par(f'**Responsável Técnico:** {nome_responsavel(cad.get("responsavel"))}', recuo=False, tam=11, depois=6)
 
     # ================= 1. INTRODUÇÃO =================
     D.titulo('INTRODUÇÃO', 0)
@@ -1859,7 +1859,7 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     D.par('**ASSINATURA DE CONCLUSÃO DE ESTUDO**', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=30)
     D.par(titulo, estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=80)
     D.par('___________________________________________', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=0)
-    D.par(f'Eng. Agr. {cad.get("responsavel") or "Leandro Nascimento"}', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=0)
+    D.par(f'{nome_responsavel(cad.get("responsavel"))}', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=0)
     D.par('Responsável Técnico', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER, depois=30)
     D.par(f'{mun}, {data_extenso(hoje)}.', estilo='livre', alin=WD_ALIGN_PARAGRAPH.CENTER)
 
