@@ -944,6 +944,22 @@ def variar(E, chave, *opcoes):
     return opcoes[(n + sum(map(ord, chave))) % len(opcoes)]
 
 
+def texto_densidade(E):
+    """Perfilhos por hectare: média de todos os tratamentos na 1ª contagem × metros lineares de um hectare (Leandro, 23/12/2026).
+
+    Em cana soca não se informa data de plantio nem distância entre plantas.
+    """
+    col = next((c for b in E.blocos if b['tipo'] == 'perfilhos' for c in b['cols']), None)
+    vs = [round(v['v'], 1) for v in col['vals'].values() if v] if col else []
+    if not vs:
+        return ''
+    media = round(sum(vs) / len(vs) + 1e-9, 1)
+    metros = 10000 / num_br(ESPACAMENTO)
+    epoca = 'Na avaliação prévia' if col['sub'] == 'Prévia' else f'Aos {col["sub"]}'
+    return (f' ({fmt_int_br(int(metros))},{int(metros * 10 + 1e-6) % 10} metros lineares por hectare). {epoca}, a densidade média foi de aproximadamente '
+            f'{fmt_int_br(round(media * metros, -2))} perfilhos por hectare, estimada a partir da média de {fmt(media, 1)} perfilhos por metro')
+
+
 def interpretar(E, b, cols, trats, sig_cols):
     """Parágrafo de interpretação de perfilhos, altura e diâmetro, só com o que as médias do ensaio sustentam."""
     tipo, out = b['tipo'], []
@@ -1431,7 +1447,6 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     if ciclo == 'cana soca' and d_ini and pdata(plantio) and pdata(plantio) >= d_ini:
         # em soqueira o plantio é de safra anterior: o sistema repete aqui a data da instalação do ensaio
         plantio = 'XX/XX/XX'
-        E.pend('Data de plantio: o Caderno traz a data da instalação do ensaio, mas a cana é soca. Informar o plantio real.')
     T1 = E.t_test
     nome_teste = lista_pt(E.produtos_teste) or 'XX'
     tit_prod = tx.get('produto_destaque') or (E.produtos_teste[0] if len(E.produtos_teste) == 1 else None)
@@ -1589,8 +1604,10 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
         f'quando {"aplicados" if len(E.produtos_teste) > 1 else "aplicado"} no manejo da {SC}, visando {FINALIDADE[tipo]} das plantas cultivadas. O experimento foi '
         f'realizado em condições de campo no município de {mun}/MG, durante o período de '
         f'{d_ini.strftime("%d/%m/%Y") if d_ini else "XX"} a {d_fim.strftime("%d/%m/%Y") if d_fim else "XX"}. O ensaio foi '
-        f'conduzido na cultura da cana-de-açúcar, variedade {cultivar}, em área de {ciclo}. O plantio foi realizado no dia '
-        f'{plantio}, no espaçamento de {ESPACAMENTO} m entre linhas. O ensaio foi composto por {ext(ntrat)} tratamentos e '
+        f'conduzido na cultura da cana-de-açúcar, variedade {cultivar}, em área de {ciclo}'
+        + (f', no espaçamento de {ESPACAMENTO} m entre linhas. ' if ciclo == 'cana soca' else
+           f'. O plantio foi realizado no dia {plantio}, no espaçamento de {ESPACAMENTO} m entre linhas. ') +
+        f'O ensaio foi composto por {ext(ntrat)} tratamentos e '
         f'{ext(nrep) if nrep else "XX"} repetições, totalizando {ntrat * nrep if nrep else "XX"} parcelas. Cada unidade '
         f'experimental foi constituída por uma área de {fmt(area) if area else "XX"} m² ({fmt(l_m) if l_m else "XX"} m de '
         f'largura x {fmt(c_m) if c_m else "XX"} m de comprimento), empregando-se o delineamento em blocos casualizados. '
@@ -1642,8 +1659,9 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     D.par(f'A área utilizada era destinada ao cultivo de “{ciclo}”'
           + (', onde esta se encontrava em seu primeiro ciclo de produção' if ciclo == 'cana planta' else
              ', cujas plantas se encontravam em seu XX corte, com a colheita anterior realizada em XX') +
-          f'. O plantio foi realizado no dia {plantio}, no espaçamento de {ESPACAMENTO} m entre linhas e com uma densidade média de '
-          f'XX plantas por hectare.')
+          (f'. O espaçamento da área é de {ESPACAMENTO} m entre linhas{texto_densidade(E)}.' if ciclo == 'cana soca' else
+           f'. O plantio foi realizado no dia {plantio}, no espaçamento de {ESPACAMENTO} m entre linhas e com uma densidade '
+           f'média de XX plantas por hectare.'))
     D.par('Os tratos culturais realizados foram os mesmos sugeridos a uma lavoura comercial. As manutenções '
           'fitossanitárias foram realizadas quando pertinente (Anexo I), evitando-se o uso de qualquer substância que '
           'pudesse afetar ou interferir nos resultados obtidos.')
