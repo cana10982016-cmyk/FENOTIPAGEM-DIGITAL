@@ -61,8 +61,8 @@
   "citacao": "FERNANDES et al., 2023",
   "abnt": "FERNANDES, G. C. et al. Technological quality of sugarcane inoculated with plant-growth-promoting bacteria and residual effect of phosphorus rates. Plants, v. 12, n. 14, 2699, 2023. DOI: 10.3390/plants12142699.",
   "frase": "A coinoculação de A. brasilense e P. fluorescens associada ao efeito residual de 135 kg.ha⁻¹ de P₂O₅ aumentou em 42% a produtividade de colmos de cana soca, indicando potencial de redução da adubação fosfatada (FERNANDES et al., 2023).",
-  "estudo": "Ilha Solteira/SP, segunda soca, RB92579, fatorial 5 x 8, três repetições.",
-  "conferido": "2026-12-22",
+  "estudo": "Lido na íntegra. Ilha Solteira/SP, segunda soca, RB92579, solo arenoso, fatorial 8 x 5, três repetições. O ganho de 42% é de uma única combinação, na dose residual de 135 kg/ha aplicada no plantio; o efeito mudou com a bactéria e a dose, e com B. subtilis a produtividade caiu com o aumento do fósforo.",
+  "conferido": "2026-12-23",
   "brasil": true,
   "revista": "14"
  },
@@ -160,8 +160,8 @@
   "citacao": "FERREIRA; FERREIRA, 2023",
   "abnt": "FERREIRA, P. H. U.; FERREIRA, M. C. Sphenophorus levis behavior studies: evaluating insect attractiveness or repellency to one insecticide treatment and assessing nocturnal insect activity and location pattern. Insects, v. 14, n. 2, 205, 2023. DOI: 10.3390/insects14020205.",
   "frase": "O hábito críptico do bicudo-da-cana limita a exposição aos inseticidas: cerca de 95% dos adultos permanecem abrigados durante o dia e a atividade se concentra entre 18h e 2h (FERREIRA; FERREIRA, 2023).",
-  "estudo": "Soqueiras em recipientes ao ar livre, 20 adultos marcados, observação por 24 h em três datas. Não é ensaio de controle em campo.",
-  "conferido": "2026-12-22",
+  "estudo": "Lido na íntegra. Soqueiras em recipientes ao ar livre, 20 adultos marcados por recipiente, observação por 24 h em três datas. À noite ainda ficaram em média 79% abrigados no solo. Não é ensaio de controle em campo.",
+  "conferido": "2026-12-23",
   "brasil": true,
   "revista": "2"
  },
@@ -876,10 +876,10 @@
   "citacao": "JONCK et al., 2026",
   "abnt": "JONCK, L. C. G. et al. Herbicide toxicity to Nitrospirillum amazonense: assessing bacterial survival and microbial functionality. Pest Management Science, v. 82, n. 2, p. 1842-1852, 2026. DOI: 10.1002/ps.70330.",
   "frase": "Em ensaios in vitro com nove herbicidas pré-emergentes, indaziflam, metribuzim, S-metolacloro e sulfentrazona não prejudicaram Nitrospirillum amazonense, o que indica que a escolha do herbicida interfere na compatibilidade com o inoculante (JONCK et al., 2026).",
-  "estudo": "In vitro.",
+  "estudo": "Lido na íntegra. Meio de cultura e solo esterilizado por 48 h, sem planta. No solo, só o isoxaflutol reduziu a sobrevivência da bactéria; clomazona e imazapique inibiram o crescimento apenas no meio de cultura.",
   "revista": "Pest Management Science",
   "lido": "resumo",
-  "conferido": "2026-12-22",
+  "conferido": "2026-12-23",
   "brasil": true
  },
  {
@@ -1148,7 +1148,7 @@
   "citacao": "CORRECHEL et al., 2026",
   "abnt": "CORRECHEL, V. et al. Monitoring soil penetration resistance based on the water balance in Midwest region Brazil. Bragantia, v. 85, e20250224, 2026. DOI: 10.1590/1678-4499.20250224.",
   "frase": "No Centro-Oeste, área de cana-de-açúcar com três anos apresentou densidade do solo de 1,69 Mg.m⁻³, acima da densidade crítica de 1,65 Mg.m⁻³ para o desenvolvimento das raízes (CORRECHEL et al., 2026).",
-  "estudo": "Uma área, 0 a 0,2 m.",
+  "estudo": "Uma área, 0 a 0,2 m. Valores conferidos no artigo completo.",
   "revista": "Bragantia",
   "lido": "resumo",
   "conferido": "2026-12-22",
@@ -1244,10 +1244,10 @@
   "citacao": "LI et al., 2026",
   "abnt": "LI, J. et al. High-throughput estimation of sugarcane phenotypic traits using UAV multispectral data under high-density planting conditions. Plant Phenomics, v. 8, n. 1, 100152, 2026. DOI: 10.1016/j.plaphe.2025.100152.",
   "frase": "Em 652 variedades de cana-de-açúcar, imagens multiespectrais de drone estimaram a altura de plantas com R² de 0,77 e erro de 12,99 cm (LI et al., 2026).",
-  "estudo": "Plantio adensado, China.",
+  "estudo": "Lido na íntegra. China, fase de alongamento, um único ciclo. R² de 0,77 com todas as variedades juntas; separadas em dois grupos, passou de 0,90.",
   "revista": "Plant Phenomics",
   "lido": "resumo",
-  "conferido": "2026-12-22",
+  "conferido": "2026-12-23",
   "brasil": false
  },
  {
