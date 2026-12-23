@@ -1,4 +1,4 @@
-"""Avaliações de campo vindas da planilha do sistema de ensaios (o .xls exportado, que é uma página HTML).
+"""Avaliações de campo vindas da planilha do sistema de ensaios (o .xls exportado: página HTML ou Excel antigo).
 
 Cada tabela traz uma variável (perfilhos, altura, TCH...) com uma coluna por data. Para cada parcela
 (tratamento × repetição) a planilha dá a média da parcela e as amostras; usamos a média. Cada data vira uma
@@ -22,6 +22,10 @@ MAPA = [
     ("brix", "BRIX"), ("pol", "POL"), ("fibra", "FIBRA"), ("pureza", "PUREZA"), ("acucares redutores", "AR"),
     ("severidade", "SEV"), ("incidencia", "INC"), ("nota", "NOTA"),
 ]
+
+# nestas variáveis zero é célula sem medida; em severidade, incidência e nota, zero é um valor real
+SEM_ZERO = {"PERF", "ALT_CAMPO", "DIAM", "COMPR", "COLMOS", "TCH", "ATR", "TAH", "BRIX", "POL", "FIBRA", "PUREZA", "AR"}
+NOMES = {"PERF": "Perfilhos", "ALT_CAMPO": "Altura", "DIAM": "Diâmetro", "COMPR": "Comprimento", "COLMOS": "Colmos"}
 
 
 class PlanilhaErro(ValueError):
@@ -68,9 +72,142 @@ def _data(rot: str) -> tuple[str, str]:
     return f"{m.group(1)} {m.group(2).upper()}", datetime.strptime(m.group(3), "%d/%m/%Y").strftime("%Y-%m-%d")
 
 
+def _pronto(variaveis: list, datas: dict, ignoradas: list, avisos: list) -> dict:
+    datas = dict(sorted(datas.items(), key=lambda kv: (kv[1]["data"], kv[0])))
+    return {"variaveis": variaveis, "datas": datas, "ignoradas": ignoradas, "avisos": avisos + _avisos_parcelas(datas)}
+
+
+def _f(v: float) -> str:
+    return f"{v:.{2 if abs(v) < 10 else 1}f}".replace(".", ",")
+
+
+def _avisos_parcelas(datas: dict) -> list[str]:
+    """Parcela sem valor ou que destoa das outras (resíduo do modelo de blocos, t estudentizado com Bonferroni a 5%)."""
+    import numpy as np
+    from scipy import stats as sst
+    out = []
+    for rot, d in datas.items():
+        parc = sorted(d["valores"])
+        for k in d["vars"]:
+            if k not in SEM_ZERO:
+                continue
+            nome = NOMES.get(k, k)
+            tem = [p for p in parc if d["valores"][p].get(k) is not None]
+            trats, reps = {t for t, _ in parc}, {r for _, r in parc}
+            falta = [f"T{t}R{r}" for t in sorted(trats) for r in sorted(reps) if d["valores"].get((t, r), {}).get(k) is None]
+            if tem and 0 < len(falta) <= len(trats) * len(reps) / 2:
+                out.append(f"{nome}, {rot}: sem valor em {', '.join(falta)}. A média desses tratamentos usa menos repetições.")
+            tt, rr = sorted({t for t, _ in tem}), sorted({r for _, r in tem})
+            n, p = len(tem), len(tt) + len(rr) - 1
+            if n - p - 1 < 4:
+                continue
+            y = np.array([d["valores"][q][k] for q in tem], float)
+            X = np.array([[1.0] + [float(t == a) for a in tt[1:]] + [float(r == b) for b in rr[1:]] for t, r in tem])
+            H = X @ np.linalg.pinv(X)
+            e, h = y - H @ y, np.clip(np.diag(H), 0, 1 - 1e-9)
+            s2 = (float(e @ e) - e ** 2 / (1 - h)) / (n - p - 1)
+            tst = np.abs(e) / np.sqrt(np.maximum(s2, 1e-12) * (1 - h))
+            i = int(np.argmax(tst))
+            if tst[i] > sst.t.ppf(1 - 0.05 / (2 * n), n - p - 1) and abs(e[i]) > 0.1 * abs(y.mean()):
+                t, r = tem[i]
+                resto = [d["valores"][q][k] for q in tem if q[0] == t and q != tem[i]]
+                if resto:
+                    out.append(f"{nome}, {rot}: T{t}R{r} = {_f(y[i])} destoa das outras parcelas. As demais do T{t} vão de "
+                               f"{_f(min(resto))} a {_f(max(resto))}; sem ela, a média do T{t} passa de "
+                               f"{_f((sum(resto) + y[i]) / (len(resto) + 1))} para {_f(sum(resto) / len(resto))}.")
+    return out
+
+
+def _avisos_amostras(k: str, linhas: list, rots: list[str]) -> list[str]:
+    """Planta com medida fora de lugar: menos da metade ou quase o dobro da mediana da data, ou que encolheu entre as datas."""
+    from statistics import median
+    out = []
+    for j, rot in enumerate(rots):
+        vs = [a[j] for _, _, a in linhas if a[j]]
+        if len(vs) < 10:
+            continue
+        med = median(vs)
+        for t, r, a in linhas:
+            v = a[j]
+            if not v:
+                continue
+            antes = next((x for x in reversed(a[:j]) if x), None)
+            if v < 0.5 * med or v > 1.8 * med:
+                out.append(f"{NOMES[k]}, {_data(rot)[0]}: T{t}R{r} tem uma planta com {_f(v)}, longe do comum nessa data ({_f(med)})"
+                           + (f"; na avaliação anterior ela tinha {_f(antes)}." if antes else "."))
+            elif antes and v < 0.7 * antes:
+                out.append(f"{NOMES[k]}, {_data(rot)[0]}: T{t}R{r} tem uma planta que passou de {_f(antes)} para {_f(v)}.")
+    return out
+
+
+def _ler_xls(dados: bytes) -> dict:
+    """Exportação em Excel antigo (.xls binário): uma linha por amostra. Zero é célula sem medida nas variáveis de SEM_ZERO."""
+    import io
+
+    import xlrd
+    try:
+        # o sistema grava o índice interno do arquivo com defeito; o conteúdo abre normalmente ignorando isso
+        livro = xlrd.open_workbook(file_contents=dados, ignore_workbook_corruption=True, logfile=io.StringIO())
+        folhas = [[f.row_values(i) for i in range(f.nrows)] for f in livro.sheets()]
+    except Exception as ex:  # noqa: BLE001 — arquivo de fora: qualquer falha vira aviso para a pessoa
+        raise PlanilhaErro("Não consegui abrir este .xls. Exporte de novo do sistema de ensaios.") from ex
+    datas: dict[str, dict] = {}
+    variaveis, ignoradas, avisos = [], [], []
+    for linhas in folhas:
+        i = 0
+        while i < len(linhas):
+            titulo = str(linhas[i][0]) if linhas[i] else ""
+            i += 1
+            if not re.match(r"\s*Tabela\s+\d+\.", titulo) or i >= len(linhas):
+                continue
+            cab = [str(c) for c in linhas[i]]
+            pos = {_sem_acento(c).strip(): j for j, c in enumerate(cab)}
+            jt, jr = pos.get("no de tratamentos", pos.get("n de tratamentos")), pos.get("repeticoes")
+            cols = [j for j, c in enumerate(cab) if re.search(r"\d{2}/\d{2}/\d{4}", c)]
+            if jt is None or jr is None or not cols:
+                continue  # cálculo acumulado e outras tabelas
+            k, nome = _var(titulo)
+            rots = [re.sub(r"\s+", "", cab[j]) for j in cols]
+            corpo = []
+            i += 1
+            while i < len(linhas) and isinstance(linhas[i][jt], float) and isinstance(linhas[i][jr], float):
+                a = [v if isinstance(v, float) else _num(str(v)) for v in (linhas[i][j] for j in cols)]
+                corpo.append((int(linhas[i][jt]), int(linhas[i][jr]), [None if v == 0 and k in SEM_ZERO else v for v in a]))
+                i += 1
+            if not k:
+                ignoradas.append(nome)
+                continue
+            for j, rot in enumerate(rots):
+                r_, d_ = _data(rot)
+                por: dict = {}
+                for t, r, a in corpo:
+                    por.setdefault((t, r), [])
+                    if a[j] is not None:
+                        por[t, r].append(a[j])
+                if not any(por.values()):
+                    continue
+                dd = datas.setdefault(r_, {"data": d_, "valores": {}, "vars": []})
+                for q, vs in por.items():
+                    alvo = dd["valores"].setdefault(q, {})
+                    if vs:
+                        alvo[k] = sum(vs) / len(vs)
+                if k not in dd["vars"]:
+                    dd["vars"].append(k)
+                if k not in variaveis:
+                    variaveis.append(k)
+            if k in ("ALT_CAMPO", "DIAM", "COMPR"):
+                avisos += _avisos_amostras(k, corpo, rots)
+    if not datas:
+        raise PlanilhaErro("Não encontrei valores por parcela nesta planilha. Envie o .xls exportado direto do sistema de ensaios "
+                           "(ou cole os valores pela opção Colar do Excel).")
+    return _pronto(variaveis, datas, ignoradas, avisos)
+
+
 def ler(dados: bytes) -> dict:
     """{variaveis: [...], datas: {rótulo: {data, valores: {(trat, rep): {var: média}}}}, ignoradas: [...]}"""
-    if dados[:4] == b"PK\x03\x04" or dados[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+    if dados[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+        return _ler_xls(dados)
+    if dados[:4] == b"PK\x03\x04":
         raise PlanilhaErro("Esta planilha é um Excel comum. Envie o arquivo .xls exportado direto do sistema de ensaios "
                            "(ou cole os valores pela opção Colar do Excel).")
     x = dados.decode("utf-8-sig", errors="replace")
@@ -119,7 +256,7 @@ def ler(dados: bytes) -> dict:
             variaveis.append(k)
     if not datas:
         raise PlanilhaErro("A planilha não tem valores preenchidos por parcela." if any(True for _ in tabelas) else "Planilha vazia.")
-    return {"variaveis": variaveis, "datas": dict(sorted(datas.items(), key=lambda kv: (kv[1]["data"], kv[0]))), "ignoradas": ignoradas}
+    return _pronto(variaveis, datas, ignoradas, [])
 
 
 def para_avaliacoes(lido: dict, plots: list) -> dict:
@@ -140,4 +277,4 @@ def para_avaliacoes(lido: dict, plots: list) -> dict:
         if val:
             avs.append({"rotulo": rot, "data": d["data"], "vars": d["vars"], "valores": val, "origem": "sistema"})
     return {"avaliacoes": avs, "fora": sorted(fora, key=lambda s: [int(x) for x in re.findall(r"\d+", s)]),
-            "ignoradas": lido["ignoradas"]}
+            "ignoradas": lido["ignoradas"], "avisos": lido.get("avisos", [])}
