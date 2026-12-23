@@ -597,9 +597,9 @@
    "Grupo químico": "-",
    "Classe de uso": "Fertilizante especial – bioestimulante da FBN",
    "Tipo de Formulação": "Natureza líquida",
-   "Concentração": "Não informado",
-   "Registro MAPA": "Produto livre de registro",
-   "Fonte": "Fonte: www.euroforte.com.br."
+   "Concentração": "P₂O₅ XX; K₂O XX; Mg 0,082; B 0,6; Co 0,1; Cu 0,4; Fe 0,22; Mn 0,3; Mo 2,3; Zn 1,6 (% p/p); densidade 1,20 g.cm⁻³",
+   "Registro MAPA": "SP 003664-1.000043",
+   "Fonte": "Fonte: www.euroforte.com.br e rótulo do produto."
   }
  },
  "EUROTRIX": {
@@ -609,9 +609,9 @@
    "Grupo químico": "-",
    "Classe de uso": "Fertilizante mineral especial",
    "Tipo de Formulação": "Natureza líquida",
-   "Concentração": "Não informado",
-   "Registro MAPA": "Produto livre de registro",
-   "Fonte": "Fonte: www.euroforte.com.br."
+   "Concentração": "P₂O₅ 20; K₂O 23; B 2 (% p/p); densidade 1,59 g.cm⁻³",
+   "Registro MAPA": "MG 001100-2.000047",
+   "Fonte": "Fonte: www.euroforte.com.br e rótulo do produto."
   }
  }
 }
