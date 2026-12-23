@@ -17,7 +17,7 @@ import gerar_relatorio as g
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELO = os.environ.get('LAUDO_IA_MODELO', '').strip() or 'claude-opus-5-5'
-VERSAO_PROMPT = '4'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
+VERSAO_PROMPT = '5'  # mude quando o prompt mudar (invalida o cache dos textos já gerados)
 
 SCHEMA = {
     'type': 'object',
@@ -238,14 +238,16 @@ PARENTES = {'maturador': ['bioestimulante'], 'biologico': ['fertilizante', 'bioe
             'inseticida': ['fungicida'], 'fungicida': ['inseticida'], 'herbicida': ['inseticida']}
 
 
-def exemplos_assinados(tipo, n=3):
-    """Discussões e conclusões de laudos assinados (exemplos_escrita.json): mesmo tipo primeiro, depois tipos parecidos, e os
-    mais recentes antes. Sem o arquivo, devolve lista vazia e ficam só os textos_ensaios."""
-    try:
-        with open(os.path.join(AQUI, 'exemplos_escrita.json'), encoding='utf8') as f:
-            exs = json.load(f)
-    except (OSError, ValueError):
-        return []
+def exemplos_assinados(tipo, n=3, exs=None):
+    """Discussões e conclusões de laudos assinados: mesmo tipo primeiro, depois tipos parecidos, e os mais recentes antes.
+    exs é a lista guardada no banco do app; sem ela, vale o arquivo exemplos_escrita.json (que não vai para o repositório).
+    Sem nenhum dos dois, devolve lista vazia e ficam só os textos_ensaios."""
+    if not exs:
+        try:
+            with open(os.path.join(AQUI, 'exemplos_escrita.json'), encoding='utf8') as f:
+                exs = json.load(f)
+        except (OSError, ValueError):
+            return []
     ordem = [tipo] + PARENTES.get(tipo, [])
     pos = lambda e: ordem.index(e['tipo']) if e['tipo'] in ordem else len(ordem)  # noqa: E731
     return sorted(exs, key=lambda e: (pos(e), -e['ano']))[:n]
@@ -272,14 +274,16 @@ def exemplos(E, tipo, n=2):
     cands.sort(key=lambda x: x[:3])
     out = []
     for _, _, f, d in cands[:n]:
-        out.append({'ensaio': f[:-5], **{k: d[k] for k in ('titulo', 'objetivo', 'discussao_blocos', 'conclusoes') if k in d}})
+        ex = {k: d[k] for k in ('titulo', 'objetivo', 'discussao_blocos', 'conclusoes') if k in d}
+        # os avisos ao revisor ([XX – ...]) são daquele ensaio e não fazem parte do texto
+        out.append({'ensaio': f[:-5], **json.loads(re.sub(r' ?\[XX[^\]"]*\]', '', json.dumps(ex, ensure_ascii=False)))})
     return out
 
 
-def mensagem(E, tipo, teste, nivel):
+def mensagem(E, tipo, teste, nivel, assinados=None):
     """Texto do pedido: exemplos de estilo, introdução de referência e os dados do ensaio."""
     partes = []
-    ass = exemplos_assinados(tipo)
+    ass = exemplos_assinados(tipo, exs=assinados)
     if ass:
         partes.append('<laudos_assinados>\nDiscussões e conclusões de laudos assinados pelo Leandro, com os produtos '
                       'trocados por nomes genéricos. São a referência de escrita; os números, produtos e resultados deles '
@@ -310,7 +314,7 @@ def _cliente():
     return anthropic.Anthropic()
 
 
-def escrever(E, teste, nivel, tipo=None, client=None, modelo=None):
+def escrever(E, teste, nivel, tipo=None, client=None, modelo=None, assinados=None):
     """Chama o Claude e devolve os textos no formato de textos_ensaios/<nº>.json (com 'textos_ia': True)."""
     tipo = tipo or g.tipo_ensaio(E)
     client = client or _cliente()
@@ -322,7 +326,7 @@ def escrever(E, teste, nivel, tipo=None, client=None, modelo=None):
         thinking={'type': 'adaptive'},
         output_config={'effort': 'high', 'format': {'type': 'json_schema', 'schema': SCHEMA}},
         system=SISTEMA,
-        messages=[{'role': 'user', 'content': mensagem(E, tipo, teste, nivel)}],
+        messages=[{'role': 'user', 'content': mensagem(E, tipo, teste, nivel, assinados)}],
     ) as stream:
         resp = stream.get_final_message()
     if resp.stop_reason == 'refusal':

@@ -163,3 +163,33 @@ def test_laudo_com_textos_da_ia(monkeypatch):
         assert r.status_code == 200
         assert "não conseguiu" in json.loads(unquote(r.headers["x-pendencias"]))[0]
         laudo_word.salvar_chave_ia("")
+
+
+def test_exemplos_do_banco_entram_no_pedido(monkeypatch):
+    import anthropic
+    from app.db import SessionLocal, WritingSample
+    import textos_auto as ta
+    _, E = _ensaio()
+    cli = ClienteFalso(_resposta([k for k, _ in ta.chaves_blocos(E)]))
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **kw: cli)
+    with TestClient(app):  # cria as tabelas
+        with SessionLocal() as s:
+            s.query(WritingSample).delete()
+            s.commit()
+        cad = Path(CAD).read_bytes()
+        laudo_word.textos_ia(cad, "Tukey", "5")
+        assert "TRECHO DE TESTE" not in cli.pedidos[-1]["messages"][0]["content"]
+        with SessionLocal() as s:
+            s.add(WritingSample(tipo="fungicida", ano=2026, dados={"objetivo": "TRECHO DE TESTE", "discussao": [], "conclusoes": []}))
+            s.commit()
+        laudo_word.textos_ia(cad, "Tukey", "5")  # exemplo novo: o texto guardado antes não é reaproveitado
+        assert len(cli.pedidos) == 2 and "TRECHO DE TESTE" in cli.pedidos[-1]["messages"][0]["content"]
+        laudo_word.textos_ia(cad, "Tukey", "5")
+        assert len(cli.pedidos) == 2
+
+
+def test_exemplos_de_estilo_sem_avisos_ao_revisor():
+    import textos_auto as ta
+    _, E = _ensaio()
+    exs = ta.exemplos(E, "fertilizante")
+    assert exs and "[XX" not in json.dumps(exs, ensure_ascii=False)

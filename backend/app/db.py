@@ -110,6 +110,16 @@ class PreviewImage(Base):
     dados: Mapped[bytes] = mapped_column(LargeBinary)
 
 
+class WritingSample(Base):
+    """Discussão e conclusões de um laudo assinado, com os produtos trocados por nomes genéricos: referência de escrita para
+    a IA do laudo. Fica só no banco, nunca no código (o repositório é público)."""
+    __tablename__ = "exemplos_escrita"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tipo: Mapped[str] = mapped_column(String(40))
+    ano: Mapped[int] = mapped_column(Integer)
+    dados: Mapped[dict] = mapped_column(JSON)
+
+
 _sqlite = config.DATABASE_URL.startswith("sqlite")
 _connect_args = {"check_same_thread": False} if _sqlite else {}
 if config.DB_SCHEMA and not _sqlite:
