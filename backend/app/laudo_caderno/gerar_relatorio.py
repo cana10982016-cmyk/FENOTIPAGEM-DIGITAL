@@ -41,6 +41,9 @@ SC = 'cana-de-açúcar (Saccharum officinarum L.)'
 # identidade visual InovaAgro (cores do logo). VIS['on'] = False volta ao visual simples (preto e cinza).
 VIS = {'on': True, 'verde': '4E7A0B', 'verde2': '8CC63F', 'claro': 'EEF5E1', 'zebra': 'F5F9EE', 'cinza': '404040'}
 ESPACAMENTO = '1,5'  # m entre linhas: sempre 1,5 m nos ensaios da InovaAgro (Leandro, 19/12/2026)
+# amostragem padrão por parcela (Leandro, 23/12/2026); alguns ensaios usam 5 m, por isso o laudo avisa para conferir
+METROS_AMOSTRA = 16  # metros de linha: contagem de perfilhos e colheita para TCH
+PLANTAS_AMOSTRA = 10  # plantas (altura) e colmos (diâmetro)
 TAM_LEGENDA = 10  # títulos de tabelas e figuras, todos no mesmo tamanho
 COR_BARRA = '#5E8C12'
 
@@ -1968,15 +1971,18 @@ def metodologia(E):
                 return s.strip()
         return 'XX'
     if 'perfilhos' in tipos:
-        pars.append(f'Para o **número de perfilhos**, foram amostrados XX metros de linha por repetição e contabilizado o '
+        pars.append(f'Para o **número de perfilhos**, foram amostrados {METROS_AMOSTRA} metros de linha por repetição e contabilizado o '
                     f'número de perfilhos presentes. As avaliações foram feitas {epocas("perfilhos")}, sendo os resultados '
                     f'expressos em número de perfilhos por metro.')
+    if tipos & {'perfilhos', 'tch', 'tah'}:
+        E.pend(f'Amostragem: o laudo usa o padrão de {METROS_AMOSTRA} metros de linha por parcela para perfilhos e TCH. '
+               'Se este ensaio foi avaliado em 5 metros, trocar na metodologia.')
     if 'altura' in tipos:
-        pars.append(f'Para a **altura de plantas**, as avaliações ocorreram {epocas("altura")}, onde foram amostradas XX '
-                    f'plantas em cada parcela e efetuadas medições (cm) da base até a inserção/colar da última folha '
+        pars.append(f'Para a **altura de plantas**, as avaliações ocorreram {epocas("altura")}, onde foram amostradas '
+                    f'{PLANTAS_AMOSTRA} plantas em cada parcela e efetuadas medições (cm) da base até a inserção/colar da última folha '
                     f'totalmente expandida.')
     if 'diametro' in tipos:
-        pars.append(f'Para o **diâmetro de colmo**, levou-se em consideração o diâmetro médio (cm) de XX colmos por '
+        pars.append(f'Para o **diâmetro de colmo**, levou-se em consideração o diâmetro médio (cm) de {PLANTAS_AMOSTRA} colmos por '
                     f'parcela, medidos na região mediana, sendo as avaliações realizadas {epocas("diametro")}.')
     if 'severidade' in tipos:
         pars.append(f'O aspecto sanitário da cultura foi analisado com base na **severidade de doenças**, utilizando-se da '
@@ -1999,7 +2005,7 @@ def metodologia(E):
         pars.append(f'Na colheita ({epocas("peso")}), foi estimado o **peso unitário** de colmos (Kg).')
     if 'tch' in tipos or 'tah' in tipos:
         pars.append(f'A **produtividade** foi estimada em tonelada de colmo por hectare (TCH - ton.ha⁻¹), '
-                    f'{epocas("tch")}, através da colheita de XX colmos por parcela e posterior pesagem. Também foi '
+                    f'{epocas("tch")}, através da colheita de {METROS_AMOSTRA} metros lineares por parcela e posterior pesagem. Também foi '
                     f'estimada a produtividade de açúcar, expressa em tonelada de açúcar por hectare (TAH - ton.ha⁻¹).')
     if 'atr' in tipos:
         b = next(b for b in E.blocos if b['tipo'] == 'atr')
