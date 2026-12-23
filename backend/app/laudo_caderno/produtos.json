@@ -589,5 +589,29 @@
    "Registro MAPA": "XX",
    "Fonte": "Fonte: XX."
   }
+ },
+ "BVBOOSTER": {
+  "nome": "BV BOOSTER",
+  "campos": {
+   "Ingrediente ativo": "Macro e micronutrientes aditivados com a tecnologia BIOAMAC®",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante especial – bioestimulante da FBN",
+   "Tipo de Formulação": "Natureza líquida",
+   "Concentração": "Não informado",
+   "Registro MAPA": "Produto livre de registro",
+   "Fonte": "Fonte: www.euroforte.com.br."
+  }
+ },
+ "EUROTRIX": {
+  "nome": "EUROTRIX",
+  "campos": {
+   "Ingrediente ativo": "Fósforo aditivado com tecnologia Cicloheptose®",
+   "Grupo químico": "-",
+   "Classe de uso": "Fertilizante mineral especial",
+   "Tipo de Formulação": "Natureza líquida",
+   "Concentração": "Não informado",
+   "Registro MAPA": "Produto livre de registro",
+   "Fonte": "Fonte: www.euroforte.com.br."
+  }
  }
 }
