@@ -12,6 +12,7 @@ import hashlib
 import importlib
 import io
 import json
+import logging
 import re
 import sys
 import tempfile
@@ -21,6 +22,8 @@ from pathlib import Path
 from . import config, stats
 from .geometry import plot_quad, plots_of
 from .indices import INDICES
+
+log = logging.getLogger("fenotipagem")
 
 GERADOR = Path(__file__).parent / "laudo_caderno"
 TESTES_LAUDO = {"scottknott": "Scott-Knott", "tukey": "Tukey", "duncan": "Duncan", "snk": "SNK", "dms": "DMS"}
@@ -96,13 +99,27 @@ def ia_disponivel() -> bool:
     return bool(chave_ia())
 
 
+def exemplos_escrita() -> list[dict]:
+    """Laudos assinados guardados no banco (tabela exemplos_escrita), como referência de escrita para a IA."""
+    from sqlalchemy import select  # noqa: PLC0415
+    from .db import SessionLocal, WritingSample  # noqa: PLC0415
+    try:
+        with SessionLocal() as s:
+            return [{**r.dados, "tipo": r.tipo, "ano": r.ano} for r in s.scalars(select(WritingSample).order_by(WritingSample.id))]
+    except Exception:  # noqa: BLE001 — sem os exemplos, a IA escreve só com as regras
+        log.warning("exemplos de escrita indisponíveis", exc_info=True)
+        return []
+
+
 def textos_ia(dados: bytes, teste: str, nivel: str) -> dict:
     """Título, objetivo, introdução, discussão e conclusões escritos pela IA a partir do Caderno.
     Guardados em DATA_DIR/textos_ia/<hash>.json: o mesmo Caderno não é escrito (nem cobrado) duas vezes."""
     g = _gerador()
     from caderno import ler_caderno  # noqa: PLC0415
     import textos_auto  # noqa: PLC0415 — pasta do gerador
-    chave = hashlib.sha256(dados + f"|{teste}|{nivel}|{textos_auto.MODELO}|{textos_auto.VERSAO_PROMPT}".encode()).hexdigest()[:32]
+    exs = exemplos_escrita()
+    base = f"|{teste}|{nivel}|{textos_auto.MODELO}|{textos_auto.VERSAO_PROMPT}|{json.dumps(exs, sort_keys=True)}"
+    chave = hashlib.sha256(dados + base.encode()).hexdigest()[:32]
     pasta = config.DATA_DIR / "textos_ia"
     arq = pasta / f"{chave}.json"
     if arq.exists():
@@ -113,7 +130,7 @@ def textos_ia(dados: bytes, teste: str, nivel: str) -> dict:
     with tempfile.TemporaryDirectory() as d:
         E = g.Ensaio(ler_caderno(_tmp_docx(dados, d)), {})
     import anthropic  # noqa: PLC0415
-    tx = textos_auto.escrever(E, teste, nivel, client=anthropic.Anthropic(api_key=chave_ia()))
+    tx = textos_auto.escrever(E, teste, nivel, client=anthropic.Anthropic(api_key=chave_ia()), assinados=exs)
     pasta.mkdir(parents=True, exist_ok=True)
     arq.write_text(json.dumps(tx, ensure_ascii=False, indent=1), encoding="utf8")
     return tx

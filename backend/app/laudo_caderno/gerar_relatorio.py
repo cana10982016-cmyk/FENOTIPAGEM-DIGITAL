@@ -1265,6 +1265,7 @@ def escolher_texto_base(E, tipo):
     meus_teste = {re.sub(r'[^A-Z0-9]', '', p.upper()) for p in E.produtos_teste}
     txt = (E.c.get('titulo_caderno', '') + ' ' + E.c.get('mapa', '') + ' ' +
            ' '.join(r['variavel'] for r in E.c['resultados'])).upper()
+    foco = txt + ' ' + ' '.join(f'{p["produto"]} {p.get("ia", "")}' for p in E.produtos).upper()
     temas = {k for k, ws in PALAVRAS_TIPO.items() if any(w in txt for w in ws)} | {tipo}
     melhor, best = None, 0
     for r in bib:
@@ -1273,6 +1274,9 @@ def escolher_texto_base(E, tipo):
         ch = set(r.get('chaves', []))
         sc = 3 * len(ch & meus_teste) + len(ch & meus)
         rt = r['titulo'].upper()
+        # introdução sobre bactéria fixadora só serve a ensaio com esse tipo de produto, não a qualquer adubação
+        if 'AZOSPIRILLUM' in rt and not re.search(r'AZOSPIRILLUM|AZOKOP|INOCULANTE|DIAZOTR', foco):
+            continue
         sc += 2 * sum(1 for k in temas if any(w in rt for w in PALAVRAS_TIPO.get(k, [])))
         if sc > best:
             melhor, best = r, sc
@@ -1373,6 +1377,10 @@ def gerar(caderno_path, saida, textos=None, data_emissao=None, modelo=None):
     periodos = E.periodos_avaliacao()
     d_ini = E.ap[0]['d'] if E.ap else pdata(cad['data_inicio'])
     d_fim = max((pdata(p['data']) for p in periodos if pdata(p['data'])), default=None)
+    if ciclo == 'cana soca' and d_ini and pdata(plantio) and pdata(plantio) >= d_ini:
+        # em soqueira o plantio é de safra anterior: o sistema repete aqui a data da instalação do ensaio
+        plantio = 'XX/XX/XX'
+        E.pend('Data de plantio: o Caderno traz a data da instalação do ensaio, mas a cana é soca. Informar o plantio real.')
     T1 = E.t_test
     nome_teste = lista_pt(E.produtos_teste) or 'XX'
     tit_prod = tx.get('produto_destaque') or (E.produtos_teste[0] if len(E.produtos_teste) == 1 else None)
