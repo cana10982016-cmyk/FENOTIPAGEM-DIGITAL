@@ -353,14 +353,14 @@
    "K2O",
    "GESSO"
   ],
-  "citacao": "ÁLVARES et al., 2026",
-  "abnt": "ÁLVARES, K. V. et al. Potassium management in sugarcane using polyhalite: Long-term field evidence on crop performance and agronomic efficiency. European Journal of Agronomy, v. 182, 128311, 2026. DOI: 10.1016/j.eja.2026.128311.",
-  "frase": "Em Argissolo do Sudeste do Brasil, avaliado entre 2020 e 2024, o manejo do potássio com cloreto de potássio, polihalita ou misturas resultou em 82,9 a 93,2 t.ha⁻¹ na terceira soca, ante 74,6 t.ha⁻¹ na testemunha, sem alteração expressiva da qualidade tecnológica do caldo (ÁLVARES et al., 2026).",
-  "estudo": "Blocos casualizados, cana-planta e socas; efeito em TCH só a partir da terceira soca.",
+  "citacao": "ÁLVARES et al., 2027",
+  "abnt": "ÁLVARES, K. V. et al. Potassium management in sugarcane using polyhalite: Long-term field evidence on crop performance and agronomic efficiency. European Journal of Agronomy, v. 182, 128311, 2027. DOI: 10.1016/j.eja.2026.128311.",
+  "frase": "Em solo arenoso do oeste paulista, a adubação potássica só diferenciou a produtividade de colmos na terceira soca, quando oito dos nove tratamentos com potássio produziram de 82,9 a 93,2 t.ha⁻¹, ante 74,6 t.ha⁻¹ na testemunha sem potássio, sem diferença na produção acumulada em quatro cortes (ÁLVARES et al., 2027).",
+  "estudo": "Lido na íntegra. São João do Pau d'Alho/SP, CTC 4, Argissolo com 84% de areia, 10 tratamentos, 4 blocos, Scott-Knott 5%, 2020 a 2024. O resumo diz que todos os tratamentos com potássio superaram a testemunha, mas na tabela o gesso + KCl (77,0 t/ha) não diferiu dela. Polihalita não superou o KCl; 120 kg/ha de K2O só no plantio produziu no acumulado o mesmo que 120 kg/ha por ano. Sem diferença em açúcar por hectare; ATR diferiu só na primeira soca, sem relação com o potássio. O ensaio não separa o efeito do potássio do de Ca, Mg e S.",
   "revista": "European Journal of Agronomy",
-  "lido": "resumo",
-  "conferido": "2026-12-22",
-  "brasil": true
+  "conferido": "2026-12-23",
+  "brasil": true,
+  "lido": "completo"
  },
  {
   "temas": [
@@ -635,7 +635,7 @@
   "frase": "Em mudas sob déficit hídrico, a inoculação com Bacillus elevou a fotossíntese aos 60 dias em RB966928 e CTC7515BT, enquanto a atividade da peroxidase aumentou apenas em CTC7515BT, o que indica resposta dependente da variedade (BENTES et al., 2026).",
   "estudo": "Lido na íntegra. Mudas até 60 dias, 40% x 70% da capacidade de retenção, Tukey 5%, sem dados de produtividade. O resumo cita aumento de peroxidase e superóxido dismutase nas duas variedades, mas as tabelas não confirmam; a massa fresca da parte aérea dos inoculados não diferiu da do déficit sem inoculação.",
   "revista": "Sugar Tech",
-  "lido": "resumo",
+  "lido": "completo",
   "conferido": "2026-12-23",
   "brasil": true
  },
@@ -655,7 +655,7 @@
   "frase": "Em minitoletes de RB867515, o revestimento com biopolímero híbrido favoreceu o desenvolvimento das raízes em laboratório e, combinado ao triptofol, elevou o teor de sólidos solúveis no campo, sem alterar a altura inicial e o número de brotos (MIRANDA et al., 2026).",
   "estudo": "Lido na íntegra. Laboratório até 20 dias e campo em Rio Paranaíba/MG, 8 tratamentos, 4 blocos, SNK 5%, 6 minitoletes por parcela, sem dados de produtividade. O resumo fala em maior crescimento da parte aérea, mas a altura não diferiu estatisticamente.",
   "revista": "Sugar Tech",
-  "lido": "resumo",
+  "lido": "completo",
   "conferido": "2026-12-23",
   "brasil": true
  },
@@ -729,7 +729,7 @@
   "frase": "A resistência de D. saccharalis ao parasitismo por Cotesia flavipes apresentou custo adaptativo elevado, o que dificulta o estabelecimento de populações resistentes ao controle biológico (PINTO et al., 2026).",
   "estudo": "Lido na íntegra. Laboratório/biofábrica. Duas picadas de vespas diferentes no mesmo hospedeiro elevaram os adultos por lagarta de 48,6 para 82,7; picadas sem descendentes também atrasaram ou impediram a pupação da broca. Resultado de laboratório, não de controle no campo.",
   "revista": "Sugar Tech",
-  "lido": "resumo",
+  "lido": "completo",
   "conferido": "2026-12-23",
   "brasil": true
  },
@@ -878,7 +878,7 @@
   "frase": "Em ensaios in vitro com nove herbicidas pré-emergentes, indaziflam, metribuzim, S-metolacloro e sulfentrazona não prejudicaram Nitrospirillum amazonense, o que indica que a escolha do herbicida interfere na compatibilidade com o inoculante (JONCK et al., 2026).",
   "estudo": "Lido na íntegra. Meio de cultura e solo esterilizado por 48 h, sem planta. No solo, só o isoxaflutol reduziu a sobrevivência da bactéria; clomazona e imazapique inibiram o crescimento apenas no meio de cultura.",
   "revista": "Pest Management Science",
-  "lido": "resumo",
+  "lido": "completo",
   "conferido": "2026-12-23",
   "brasil": true
  },
@@ -993,7 +993,7 @@
   "frase": "Em CTC 9006, etefom e florpirauxifem-benzílico tiveram comportamento semelhante no acúmulo de sacarose, e os autores consideraram desnecessária a segunda aplicação; o efeito na prevenção da isoporização ainda requer investigação (RODRIGUES et al., 2026).",
   "estudo": "Lido na íntegra. Terceira soca, noroeste de São Paulo, 7 tratamentos, 5 repetições, 0 a 120 dias, aplicação por drone. Sem teste de comparação de médias e sem produtividade de colmos; as diferenças de ATR entre tratamentos são descritivas.",
   "revista": "Sugar Tech",
-  "lido": "resumo",
+  "lido": "completo",
   "conferido": "2026-12-23",
   "brasil": true
  },
@@ -1246,7 +1246,7 @@
   "frase": "Em 652 variedades de cana-de-açúcar, imagens multiespectrais de drone estimaram a altura de plantas com R² de 0,77 e erro de 12,99 cm (LI et al., 2026).",
   "estudo": "Lido na íntegra. China, fase de alongamento, um único ciclo. R² de 0,77 com todas as variedades juntas; separadas em dois grupos, passou de 0,90.",
   "revista": "Plant Phenomics",
-  "lido": "resumo",
+  "lido": "completo",
   "conferido": "2026-12-23",
   "brasil": false
  },
