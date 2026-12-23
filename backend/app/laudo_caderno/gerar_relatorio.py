@@ -982,6 +982,46 @@ def interpretar(E, b, cols, trats, sig_cols):
     return out
 
 
+def origem_tah(E):
+    """De onde veio a diferença de açúcar por área (TAH = TCH x ATR) do melhor tratamento em relação ao de referência:
+    (tratamento, ganho de TAH %, de TCH %, de ATR %) ou None quando faltam dados, o ganho é pequeno ou os números não fecham."""
+    T1, achados = E.t_test, {}
+    for b in E.blocos:
+        if b['tipo'] not in ('tch', 'atr'):
+            continue
+        for c in b['cols']:
+            nome = 'ATR' if b['tipo'] == 'atr' and c['grupo'] == 'ATR' else ('TAH' if 'TAH' in c['grupo'] else 'TCH') if b['tipo'] == 'tch' else None
+            if nome and not c['ir'] and not c.get('e'):
+                achados.setdefault(nome, []).append(c)
+    if set(achados) != {'TAH', 'TCH', 'ATR'} or any(len(v) != 1 for v in achados.values()):
+        return None  # várias épocas de colheita: a conta teria de ser feita época a época
+    tah, tch, atr = (achados[n][0]['vals'] for n in ('TAH', 'TCH', 'ATR'))
+    trats = [t for t in E.T if all(v.get(t) and v[t]['v'] > 0 for v in (tah, tch, atr))]
+    if T1 not in trats:
+        return None
+    m = max(trats, key=lambda t: tah[t]['v'])
+    g = [(v[m]['v'] / v[T1]['v'] - 1) * 100 for v in (tah, tch, atr)]
+    if m == T1 or g[0] < 2 or abs((1 + g[1] / 100) * (1 + g[2] / 100) - 1 - g[0] / 100) > 0.02:
+        return None
+    return (m, *g)
+
+
+def texto_origem_tah(E):
+    o = origem_tah(E)
+    if not o:
+        return None
+    t, _, col, atr = o
+    tah = next(c for b in E.blocos if b['tipo'] == 'tch' for c in b['cols'] if 'TAH' in c['grupo'] and not c['ir'])
+    difere = not set(tah['vals'][t]['letra'] or '') & set(tah['vals'][E.t_test]['letra'] or '') and tah['vals'][t]['letra']
+    qual = 'a variação' if difere else 'a variação numérica'
+    var = lambda x: f'{"+" if x >= 0 else "−"}{fmt(abs(x), CASAS_IR)}%'  # noqa: E731
+    onde = ('principalmente à qualidade da matéria-prima, e não ao aumento da produção de colmos' if atr > 2 * max(col, 0) else
+            'principalmente à maior produção de colmos, e não à concentração de açúcar' if col > 2 * max(atr, 0) else
+            'tanto à produção de colmos quanto à qualidade da matéria-prima')
+    return (f'Como o rendimento de açúcar resulta do produto entre TCH e ATR, {qual} de TAH em T{t} esteve associada {onde} '
+            f'(TCH: {var(col)}; ATR: {var(atr)}, em relação a T{E.t_test}).')
+
+
 def texto_bloco(E, b, ntab):
     """Gera 1-3 parágrafos de discussão para um bloco de resultados."""
     trats = list(E.T.keys())
@@ -1037,6 +1077,8 @@ def texto_bloco(E, b, ntab):
                               f'Para {nome}, os tratamentos foram estatisticamente semelhantes entre si, com média geral '
                               f'de {m} ton.ha⁻¹, sendo o maior valor absoluto observado {no_t1} (T{T1}).')
         pars.append(' '.join(partes) + f' Os incrementos relativos (IR) em relação {ao_t1} estão apresentados na Tabela {ntab}.')
+        if x := texto_origem_tah(E):
+            pars.append(x)
         return pars
 
     if tipo == 'atr':
