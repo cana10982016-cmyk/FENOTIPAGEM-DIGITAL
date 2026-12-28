@@ -54,7 +54,7 @@
    "Grupo químico": "-",
    "Classe de uso": "Fertilizante Bioestimulante",
    "Tipo de Formulação": "Natureza fluida - Suspensão",
-   "Concentração": "XX",
+   "Concentração": "N 5,0% (67,5 g/L) + Mg 4,0% (54,0 g/L) + Carbono orgânico total 8,0% (108,0 g/L)",
    "Registro MAPA": "MG 000771-4.000088",
    "Fonte": "Fonte: www.plantnutrition.cjselecta.com.br."
   }
@@ -66,9 +66,9 @@
    "Grupo químico": "Inorgânico",
    "Classe de uso": "Fertilizante Fisioativador",
    "Tipo de Formulação": "Concentrado Solúvel - SL",
-   "Concentração": "XX",
+   "Concentração": "N 1,5% (18 g/L) + K₂O 5,0% (60 g/L) + B 0,08% (0,96 g/L) + Fe 0,4% (4,8 g/L) + Mn 1,0% (12 g/L) + S 1,0% (12 g/L) + Zn 2,0% (24 g/L) + Carbono orgânico total 3,5% (42 g/L)",
    "Registro": "DSV nº 24",
-   "Fonte": "Fonte: www.uplcorp.com."
+   "Fonte": "Fonte: www.uplcorp.com; garantias conforme dissertação de J. O. dos Santos (Unesp, Botucatu, 2020)."
   }
  },
  "EVO": {
