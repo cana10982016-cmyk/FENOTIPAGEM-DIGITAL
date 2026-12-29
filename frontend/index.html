@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=39">
+<link rel="stylesheet" href="app.css?v=40">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -291,6 +291,7 @@
       <h2>Avaliações de campo</h2>
       <p class="hint" style="color:var(--muted)">Produção, qualidade e doenças avaliadas no campo, por parcela (TCH, ATR, Pol, Fibra, severidade de estria vermelha ou ferrugem…). O TAH sai calculado (TCH × ATR / 1000). A análise e as letras aparecem em Resultados, junto com os voos.</p>
       <div class="ctrls" id="avTabs"></div>
+      <div class="drop" id="avDrop" tabindex="0" role="button" title="Planilha .xls exportada do sistema de ensaios, com os valores por parcela"><b>Arraste a planilha do sistema aqui</b> ou clique para escolher<br><small>.xls</small></div>
       <input type="file" id="avSisFile" accept=".xls,.htm,.html,application/vnd.ms-excel,text/html" hidden>
       <div id="avSis" class="card" hidden></div>
       <div id="avBody"></div>
@@ -475,7 +476,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=61"></script>
+<script src="app.js?v=62"></script>
 <script src="plano-voo.js?v=2"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
