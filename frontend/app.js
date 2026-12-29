@@ -254,7 +254,7 @@ function ncRender() {
   if (I.existente) $("ncAbrir").onclick = e => { e.preventDefault(); ncFecha(); openTrial(I.existente.id, "ensaio"); };
   $("ncTrts").tBodies[0].innerHTML = E.tratamentos.map((t, i) => `<tr><td>${esc(t.code)}</td><td><input type="text" data-i="${i}" data-k="sigla" value="${esc(t.sigla || "")}" style="width:64px"${t.era && t.sigla ? ' readonly title="Sigla usada no croqui"' : ""}></td>${NC.tid ? `<td>${esc(t.era ? t.hoje || "–" : "novo")}</td>` : ""}<td><input type="text" data-i="${i}" data-k="nome" value="${esc(t.nome || "")}"></td><td><input type="radio" name="ncCtrl" data-i="${i}"${t.ctrl ? " checked" : ""} aria-label="Testemunha ${esc(t.sigla || t.code)}"></td></tr>`).join("");
   const C_ = E.croqui, ctrl = new Set(E.tratamentos.filter(t => t.ctrl).map(t => t.code));
-  const mapaTxt = E.troca ? "Fica na mesma área do mapa: confira em Croqui se a posição das parcelas bate com o campo e processe os voos de novo, porque os índices são por parcela." : "Depois é só posicionar no mapa em Croqui.";
+  const mapaTxt = E.troca ? "Fica na mesma área do mapa: confira em Croqui se a posição das parcelas bate com o campo (Girar 90° muda o lado em que começa a 1ª linha) e processe os voos de novo, porque os índices são por parcela." : "Depois é só posicionar no mapa em Croqui.";
   $("ncCroqui").innerHTML = E.manteve && !(E.troca && $("ncTroca").checked) ? `<p class="hint" style="margin:6px 0 0">${E.igual ? "O croqui do ensaio já é igual ao do Caderno." : E.presa ? "O croqui do Caderno é diferente, mas o atual fica: já há avaliações de campo ligadas às parcelas dele." : "O croqui atual do ensaio fica como está."}</p>` : C_ ? `<p class="hint" style="margin:0 0 6px">${C_.rows} linhas × ${C_.cols} colunas, como no Caderno (código = tratamento + bloco, ex.: 3B). ${mapaTxt}</p><div style="overflow:auto"><table><tbody>${C_.cells.map(r => `<tr>${r.map(v => `<td${ctrl.has(String(v).replace(/[A-Z]$/, "")) ? ' class="ctrl"' : ""}>${esc(v || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : '<p class="hint" style="margin:0">Sem croqui no Caderno: monte em Croqui depois de criar.</p>';
 }
@@ -624,6 +624,11 @@ function renderFlights() {
       await API.del("/api/voos/" + f.id); delete S.bmp[f.id]; if (S.cur === f.id) S.cur = null; await refreshTrial(); renderFlights(); renderDateRadios(); fitView(); };
     d.appendChild(del);
     if (f.erro) { const e = document.createElement("p"); e.className = "err"; e.textContent = f.erro; d.appendChild(e); }
+    if (f.status === "processado" && croqMudou(f)) {
+      const v = document.createElement("div"); v.className = "status warn"; v.innerHTML = 'O croqui mudou depois do cálculo: os índices deste voo ainda são das parcelas antigas. <div class="btns" style="margin-top:6px"><button class="btn primary">Recalcular este voo</button></div>';
+      v.querySelector("button").onclick = async () => { try { await flushSave(); await API.post(`/api/ensaios/${S.trial.id}/processar?voo=${f.id}`); toast("Recalculando este voo…"); await refreshTrial(); renderFlights(); pollIfBusy(); } catch (e) { toast(e.message); } };
+      m.appendChild(v);
+    }
     const q = f.qualidade; if (q && ["pronto", "processado", "calculando"].includes(f.status)) m.appendChild(qualBox(q));
     L.appendChild(d);
   });
@@ -673,7 +678,7 @@ function fitCorners() {
   C().kind = kindFor(f);
   const a = [f.previa_w * .2, f.previa_h * .25], b = [f.previa_w * .8, f.previa_h * .75];
   const novos = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]].map(p => toWorld(f, p));
-  if (croqDaData(f)) C().por_voo[f.id] = novos; else C().corners = novos;
+  if (croqDaData(f)) C().por_voo = { ...(C().por_voo || {}), [f.id]: novos }; else C().corners = novos;
   draw(); croqStatus(); renderCroqData(); save();
 }
 $("fitCorners").onclick = fitCorners;
@@ -745,7 +750,9 @@ function plotQuad(cp, r, c, u0 = 0, u1 = 1, v0 = 0, v1 = 1) {
 function cornersOf(f) { const pv = f && (C().por_voo || {})[f.id]; return pv && pv.length === 4 ? pv : C().corners; }
 function cornersPix(f) { const cs = cornersOf(f); return cs ? cs.map(p => toPix(f, p)) : null; }
 // a data aberta edita o seu próprio croqui (não é a de referência, imagem georreferenciada e há mais de uma data)
-function croqDaData(f) { return !!(f && C().kind === "lonlat" && f.limites && C().corners && alGeo().length >= 2 && f.id !== alRefId()); }
+// data que já tem croqui próprio edita sempre o dela, mesmo sendo a referência: é o que aparece no mapa
+const croqProprio = f => ((C().por_voo || {})[f.id] || []).length === 4;
+function croqDaData(f) { return !!(f && C().kind === "lonlat" && f.limites && C().corners && (croqProprio(f) || (alGeo().length >= 2 && f.id !== alRefId()))); }
 function cornersEditaveis(f) {
   if (!croqDaData(f)) return C().corners;
   const pv = C().por_voo = C().por_voo || {};
@@ -754,20 +761,37 @@ function cornersEditaveis(f) {
 }
 function renderCroqData() {
   const el = $("croqData"), f = curFlight(); if (!el) return;
-  if (!f || !C().corners || C().kind !== "lonlat" || alGeo().length < 2) { el.hidden = true; return; }
+  if (!f || !C().corners || C().kind !== "lonlat" || (alGeo().length < 2 && !croqProprio(f))) { el.hidden = true; return; }
   el.hidden = false;
-  const proprio = !!(C().por_voo || {})[f.id];
-  el.innerHTML = f.id === alRefId()
+  const proprio = croqProprio(f);
+  el.innerHTML = f.id === alRefId() && !proprio
     ? `<b>${esc(vooLabel(f))}</b> é a data de referência: os cantos que você arrastar aqui valem para todas as datas sem croqui próprio.`
     : proprio ? `<b>${esc(vooLabel(f))}</b> tem croqui próprio (só esta data). Depois de ajustar, clique em Recalcular esta data.
-        <div class="btns" style="margin-top:6px"><button class="btn primary" id="cdCalc">Recalcular esta data</button><button class="btn" id="cdPadrao">Voltar ao croqui padrão</button></div>`
+        <div class="btns" style="margin-top:6px"><button class="btn primary" id="cdCalc">Recalcular esta data</button><button class="btn" id="cdVira">Usar este como padrão</button><button class="btn" id="cdPadrao">Voltar ao croqui padrão</button></div>`
     : `<b>${esc(vooLabel(f))}</b> usa o croqui padrão. Arraste os cantos ou o croqui pelo meio para ajustar só esta data.`;
   if ($("cdPadrao")) $("cdPadrao").onclick = () => { delete C().por_voo[f.id]; save(); renderCroqData(); draw(); toast("Esta data voltou ao croqui padrão. Recalcule para atualizar os índices."); };
+  if ($("cdVira")) $("cdVira").onclick = () => {
+    C().corners = C().por_voo[f.id].map(p => [p[0], p[1]]); delete C().por_voo[f.id];
+    const n = Object.keys(C().por_voo).length; save(); croqStatus(); renderCroqData(); draw();
+    toast("Este passou a ser o croqui padrão." + (n ? " As datas com croqui próprio continuam com o delas." : ""));
+  };
   if ($("cdCalc")) $("cdCalc").onclick = async () => {
     try { await flushSave(); await API.post(`/api/ensaios/${S.trial.id}/processar?voo=${f.id}`); toast("Recalculando esta data…"); await refreshTrial(); pollIfBusy(); }
     catch (e) { toast(e.message); }
   };
 }
+
+/* índices calculados com parcelas que não são mais as do croqui (ex.: croqui trocado pelo do Caderno) */
+function croqMudou(f) {
+  const r = Object.keys(f.resultados || {}); if (!f.tem_resultados || !r.length) return false;
+  const p = parsedPlots(); if (!p.valid) return false;
+  const ids = new Set(p.plots.map(x => x.id)); return r.some(id => !ids.has(id));
+}
+$("cGirar").onclick = () => {
+  const f = curFlight(); if (!f || !C().corners) { toast("Marque os 4 cantos do croqui primeiro"); return; }
+  const cs = cornersEditaveis(f), g = [cs[3], cs[0], cs[1], cs[2]].map(p => [p[0], p[1]]); g.forEach((q, k) => { cs[k] = q; });
+  save(); croqStatus(); renderCroqData(); draw(); toast("Parcelas giradas 90° na mesma área. Depois recalcule os índices.");
+};
 
 /* ---------------------------------------------------------------- parcelas do mesmo tamanho */
 // croqui retangular = todas as parcelas com a mesma área. As contas são feitas em metros (lon/lat) ou em pixels (sem georreferência).
