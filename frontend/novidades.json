@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-29-sincronizar-avalia",
+      "data": "2026-12-29",
+      "tipo": "novidade",
+      "titulo": "Ensaios criados sozinhos a partir do Avalia",
+      "texto": "Em Ensaios, clique em Avalia e siga os passos para instalar a extensão no Chrome (só uma vez). Com o Avalia aberto e logado, o estudo que passa para Implantado vira ensaio aqui, com tratamentos, croqui, ficha, clima e avaliações, e as avaliações novas entram sozinhas. O que você digitou no app não é trocado.",
+      "onde": "Ensaios › Avalia"
+    },
+    {
       "id": "2026-12-29-voo-calcular-caderno",
       "data": "2026-12-29",
       "tipo": "novidade",
