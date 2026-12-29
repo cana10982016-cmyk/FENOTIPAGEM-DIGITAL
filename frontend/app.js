@@ -90,11 +90,15 @@ fetch("/api/saude").then(r => r.json()).then(h => {
   if (!ENVIO) { $("runBtn").disabled = true; $("runBtn").title = "Processe pelo computador do servidor"; }
 }).catch(() => { });
 
+// lista de ensaios em ordem crescente pelo número no começo do nome ("194 - ICL"); os sem número ficam no fim, por nome
+const numEnsaio = t => { const m = /^\s*(\d+)/.exec(t.nome || ""); return m ? +m[1] : Infinity; };
+const ordemEnsaio = (a, b) => { const x = numEnsaio(a), y = numEnsaio(b); return x === y ? (a.nome || "").localeCompare(b.nome || "", "pt-BR", { numeric: true, sensitivity: "base" }) || a.id - b.id : x < y ? -1 : 1; };
+
 async function openList() {
   show("vList");
   const box = $("trialCards"); box.innerHTML = '<p class="hint">Carregando…</p>';
   try {
-    const list = await API.get("/api/ensaios");
+    const list = (await API.get("/api/ensaios")).sort(ordemEnsaio);
     if (!list.length) { box.innerHTML = '<div class="card"><b>Nenhum ensaio ainda.</b><p class="hint">Clique em Novo ensaio para começar.</p></div>'; return; }
     box.innerHTML = `<div class="tlist-wrap"><table class="tlist"><thead><tr><th>Ensaio</th><th>Cliente</th><th>Local</th><th>Cultura</th><th class="n">Tratamentos</th><th class="n">Voos</th><th class="n">Atualizado</th></tr></thead><tbody>${list.map(t => `<tr class="trow" data-id="${t.id}" tabindex="0"><td><b>${esc(t.nome)}</b></td><td data-l="Cliente"${t.cliente ? "" : ' class="vazio"'}>${esc(t.cliente || "–")}</td><td data-l="Local"${t.local ? "" : ' class="vazio"'}>${esc(t.local || "–")}</td><td data-l="Cultura"${t.cultura ? "" : ' class="vazio"'}>${esc(t.cultura || "–")}</td><td class="n" data-l="Tratamentos">${t.tratamentos}</td><td class="n" data-l="Voos">${t.voos}</td><td class="n" data-l="Atualizado">${t.atualizado_em ? new Date(t.atualizado_em).toLocaleDateString("pt-BR") : ""}</td></tr>`).join("")}</tbody></table></div>`;
     box.querySelectorAll("tr[data-id]").forEach(r => { const go_ = () => openTrial(+r.dataset.id); r.onclick = go_; r.onkeydown = e => { if (e.key === "Enter") go_(); }; });
@@ -109,23 +113,42 @@ $("newTrial").onclick = async () => {
 
 /* novo ensaio pelo Caderno de campo: o app lê tratamentos (números T), croqui, ficha e clima; a pessoa confere e cria */
 // NC.tid: id do ensaio aberto quando a janela atualiza um ensaio que já existe; null quando cria um novo
-const NC = { info: null, seq: 0, tid: null, sis: null, sisSeq: 0, lendo: false };
+const NC = { info: null, seq: 0, tid: null, sis: null, sisSeq: 0, lendo: false, guard: null, anexar: true };
 const NC_INTRO = $("ncIntro").textContent;
 function ncFecha() { $("ncDlg").close(); }
 function ncAbre(tid) {
   NC.tid = tid; NC.info = null; NC.seq++; NC.sis = null; NC.sisSeq++; NC.lendo = false; $("ncCad").value = ""; $("ncXls").value = ""; $("ncSis").innerHTML = ""; $("ncXlsBox").hidden = !tid; $("ncTroca").checked = false; $("ncErr").textContent = ""; $("ncResumo").innerHTML = "";
   $("ncTit").textContent = tid ? "Atualizar ensaio pelo Caderno" : "Novo ensaio pelo Caderno";
-  $("ncIntro").textContent = tid ? "Envie o Caderno (.docx), a planilha do sistema (.xls) ou os dois juntos. Confira o que muda e clique em Atualizar ensaio; antes disso nada é alterado. Voos, posição do croqui no mapa e link do cliente ficam como estão." : NC_INTRO;
+  $("ncIntro").textContent = tid ? "Confira o que muda e clique em Atualizar ensaio; antes disso nada é alterado. Voos, posição do croqui no mapa e link do cliente ficam como estão." : NC_INTRO;
   $("ncOk").textContent = tid ? "Atualizar ensaio" : "Criar ensaio"; $("ncThHoje").hidden = !tid;
-  ncRender(); $("ncDlg").showModal(); $("ncDlg").scrollTop = 0;
+  NC.guard = null; NC.anexar = !tid; ncRender(); $("ncDlg").showModal(); $("ncDlg").scrollTop = 0;
 }
 $("newTrialCad").onclick = () => ncAbre(null);
 $("cadAtualizar").onclick = async () => {
   await flushSave(); const tid = S.trial.id; ncAbre(tid);
-  // Caderno já guardado neste ensaio (ex.: usado no laudo): lê sem pedir o arquivo de novo
+  // Caderno e planilha guardados neste ensaio (criação pelo Caderno, Avalia, laudo): lê sem pedir os arquivos de novo
   const seq = NC.seq;
-  try { const g = (await API.get(`/api/ensaios/${tid}/caderno`)).caderno; if (g && seq === NC.seq) ncLer(null); } catch (_) { }
+  try {
+    const g = await API.get(`/api/ensaios/${tid}/caderno`); if (seq !== NC.seq) return;
+    NC.guard = g; if (!g.caderno) NC.anexar = true;
+    if (g.caderno) ncLer(null); else if (g.planilha) ncLerXls(); else ncRender();
+  } catch (e) { if (seq === NC.seq) { NC.anexar = true; ncRender(); $("ncErr").textContent = "Não consegui ver os arquivos guardados: " + e.message; } }
 };
+/* arquivos guardados, com a data em que chegaram: sem anexar, a atualização usa estes */
+function ncGuardados() {
+  const el = $("ncGuard"), G = NC.guard; el.hidden = !NC.tid || (G && !G.caderno && !G.planilha);
+  $("ncCadBox").hidden = !NC.anexar; $("ncXlsBox").hidden = !NC.tid || !NC.anexar;
+  if (el.hidden) return;
+  if (!G) { el.innerHTML = '<p class="hint" style="margin:0">Procurando os arquivos guardados neste ensaio…</p>'; return; }
+  const lin = (t, g, inp, falta) => {
+    const f = $(inp).files[0]; if (f) return `<div><b>${t}:</b> ${esc(f.name)} <small>(anexado agora)</small></div>`;
+    if (!g) return `<div><b>${t}:</b> ${falta}</div>`;
+    const d = g.em ? new Date(g.em) : null, dias = d ? Math.floor((Date.now() - d) / 864e5) : 0;
+    return `<div><b>${t}:</b> ${esc(g.nome)}<br><small>${g.origem ? "Recebido do " + esc(g.origem) : "Guardado"}${d ? " em " + d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ", sem data"}</small>${dias >= 7 ? ` <small style="color:#8a4b00"><b>há ${dias} dias. Se houver um mais novo, troque.</b></small>` : ""}</div>`;
+  };
+  el.innerHTML = `<div style="display:grid;gap:8px;overflow-wrap:anywhere">${lin("Caderno", G.caderno, "ncCad", "nenhum guardado")}${lin("Planilha", G.planilha, "ncXls", "nenhuma guardada. As avaliações do ensaio ficam como estão.")}</div>` + (NC.anexar ? "" : `<div class="btns" style="margin:10px 0 0"><button class="btn" type="button" id="ncTrocar">${G.planilha ? "Trocar arquivos" : "Trocar ou anexar arquivos"}</button></div>`);
+  if ($("ncTrocar")) $("ncTrocar").onclick = () => { NC.anexar = true; ncRender(); };
+}
 /* junta o Caderno ao ensaio aberto: o código e a sigla que o croqui usa não mudam; tratamento que não está no Caderno continua */
 function ncJunta(info) {
   const T = S.trial, E = info.ensaio, low = v => String(v || "").trim().toLowerCase(), usados = new Set();
@@ -173,11 +196,11 @@ function ncCroqui() {
 const ncTrts = () => NC.info.ensaio.tratamentos.map(({ hoje, era, ...t }) => ({ ...t, sigla: (t.sigla || "").trim(), nome: (t.nome || "").trim(), ctrl: !!t.ctrl }));
 /* planilha .xls: lida com os tratamentos e o croqui que vão ficar, por isso relê quando o Caderno ou o croqui muda */
 async function ncLerXls() {
-  const f = $("ncXls").files[0], seq = ++NC.sisSeq, tid = NC.tid; NC.sis = null; NC.lendo = !!f && !!tid; ncRender();
+  const f = $("ncXls").files[0], seq = ++NC.sisSeq, tid = NC.tid; NC.sis = null; NC.lendo = !!tid && !!(f || (NC.guard && NC.guard.planilha)); ncRender();
   if (!NC.lendo) { $("ncSis").innerHTML = ""; return; }
   $("ncSis").innerHTML = '<p class="hint">Lendo a planilha…</p>';
   try {
-    const fd = new FormData(); fd.append("planilha", f);
+    const fd = new FormData(); if (f) fd.append("planilha", f);
     fd.append("previa", JSON.stringify({ tratamentos: NC.info ? ncTrts() : S.trial.tratamentos, croqui: ncCroqui() }));
     const lida = await API.upload(`/api/ensaios/${tid}/campo/sistema`, fd);
     if (seq !== NC.sisSeq || !S.trial || S.trial.id !== tid) return;
@@ -208,6 +231,7 @@ $("ncDlg").addEventListener("drop", e => {
   const fs = e.dataTransfer.files;
   const L = [...fs], cad = L.filter(f => /\.docx$/i.test(f.name)), xls = NC.tid ? L.filter(f => /\.(xls|html?)$/i.test(f.name)) : [], fora = L.find(f => !cad.includes(f) && !xls.includes(f));
   if (fora) { $("ncErr").textContent = NC.tid ? `“${fora.name}” não é o Caderno (.docx) nem a planilha do sistema (.xls).` : `“${fora.name}” não é um Caderno em Word (.docx).`; return; }
+  if (NC.tid) NC.anexar = true;
   if (cad.length > 1 || xls.length > 1) { $("ncErr").textContent = NC.tid ? "Solte um Caderno e uma planilha por vez." : "Solte um Caderno por vez."; return; }
   $("ncErr").textContent = "";
   const poe = (id, f) => { const d = new DataTransfer(); d.items.add(f); $(id).files = d.files; };
@@ -218,7 +242,7 @@ $("ncCad").onchange = () => { const f = $("ncCad").files[0]; if (f) ncLer(f); el
 async function ncLer(f) {
   NC.info = null; ncRender();
   const seq = ++NC.seq;
-  $("ncResumo").innerHTML = '<p class="hint">Lendo o Caderno…</p>'; $("ncErr").textContent = "";
+  $("ncResumo").innerHTML = `<p class="hint">Lendo o Caderno${f ? "" : " guardado"}…</p>`; $("ncErr").textContent = "";
   try {
     const fd = new FormData(); if (f) fd.append("caderno", f);
     const info = await API.upload(NC.tid ? `/api/ensaios/${NC.tid}/caderno/ler` : "/api/ensaios/caderno/ler", fd);
@@ -235,6 +259,7 @@ async function ncLer(f) {
   if (NC.tid) await ncLerXls(); else ncRender();
 }
 function ncRender() {
+  ncGuardados();
   const I = NC.info, g = I && I.guardado, arq = $("ncCad").files[0] || (g ? { name: g.nome } : null);
   $("ncDrop").classList.toggle("tem", !!arq);
   $("ncDrop").innerHTML = arq ? `<b>${esc(arq.name)}</b><br><small>Arraste outro ou clique para trocar</small>` : "<b>Arraste o Caderno aqui</b> ou clique para escolher<br><small>.docx</small>";
@@ -276,11 +301,11 @@ $("ncForm").onsubmit = async ev => {
   if (E.croqui) body.croqui = E.croqui;
   $("ncOk").disabled = true; $("ncErr").textContent = "";
   try {
-    const t = await API.post("/api/ensaios", body);
+    const t = await API.post("/api/ensaios", body); let guardou = true;
     // guarda o Caderno no ensaio: o laudo em Word usa este arquivo sem pedir de novo
     const cf = $("ncCad").files[0];
-    if (cf) { try { const fd = new FormData(); fd.append("caderno", cf); await API.upload(`/api/ensaios/${t.id}/caderno`, fd); } catch (_) { } }
-    ncFecha(); toast("Ensaio criado a partir do Caderno"); openTrial(t.id, "ensaio");
+    if (cf) { try { const fd = new FormData(); fd.append("caderno", cf); await API.upload(`/api/ensaios/${t.id}/caderno`, fd); } catch (_) { guardou = false; } }
+    ncFecha(); toast(guardou ? "Ensaio criado a partir do Caderno" : "Ensaio criado, mas o arquivo do Caderno não ficou guardado"); openTrial(t.id, "ensaio");
   } catch (err) { $("ncErr").textContent = err.message; $("ncOk").disabled = false; }
 };
 async function ncAtualiza() {
@@ -290,13 +315,16 @@ async function ncAtualiza() {
   const body = NC.info ? { nome: v("ncNome"), cliente: v("ncCli"), local: v("ncLocal"), cultura: v("ncCult"), variedade: v("ncVar"), observacoes: NC.info.ensaio.observacoes || "",
     tratamentos: ncTrts(), ficha: ncFichaNova(), croqui: ncCroqui() } : {};
   if (NC.info && !body.nome) { $("ncErr").textContent = "Dê um nome ao ensaio."; return; }
-  if (NC.sis) body.campo = campoJunta(T.campo, NC.sis.avaliacoes);
+  // planilha guardada (não anexada agora): não troca o que foi digitado à mão no app
+  if (NC.sis) body.campo = campoJunta(T.campo, NC.sis.avaliacoes, !$("ncXls").files[0]);
   $("ncOk").disabled = true; $("ncErr").textContent = "";
   try {
     await API.put("/api/ensaios/" + tid, body);
     let guardou = true;
     if (cf) { try { const fd = new FormData(); fd.append("caderno", cf); await API.upload(`/api/ensaios/${tid}/caderno`, fd); } catch (_) { guardou = false; } }
-    ncFecha(); await openTrial(tid, "ensaio"); toast(guardou ? "Ensaio atualizado" : "Ensaio atualizado, mas o arquivo do Caderno não ficou guardado");
+    const px = $("ncXls").files[0];
+    if (px && NC.sis) { try { const fd = new FormData(); fd.append("planilha", px); await API.upload(`/api/ensaios/${tid}/planilha`, fd); } catch (_) { guardou = false; } }
+    ncFecha(); await openTrial(tid, "ensaio"); toast(guardou ? "Ensaio atualizado" : "Ensaio atualizado, mas um dos arquivos não ficou guardado");
   } catch (err) { $("ncErr").textContent = err.message; $("ncOk").disabled = false; }
 }
 
@@ -1492,12 +1520,13 @@ const CV = {
   POL: ["Pol da cana", "%", 2], BRIX: ["Brix", "%", 2], FIBRA: ["Fibra", "%", 2], AR: ["Açúcares redutores", "%", 2], PUREZA: ["Pureza", "%", 1],
   BAGACO: ["Bagaço", "t/ha", 1], PALHA: ["Palha", "t/ha", 1], ENERGIA: ["Energia (cogeração)", "MWh/ha", 1],
   COMPR: ["Comprimento do colmo", "cm", 1], DIAM: ["Diâmetro do colmo", "cm", 2], PERF: ["Número de perfilhos", "nº", 1], COLMOS: ["Colmos por metro", "colmos/m", 1], ALT_CAMPO: ["Altura medida no campo", "cm", 1],
-  SEV: ["Severidade de doença", "%", 1], NOTA: ["Nota de severidade", "nota", 1], INC: ["Incidência de doença", "%", 1],
+  SEV: ["Severidade de doença", "%", 1], SEV_F1: ["Severidade na folha +1", "%", 1], SEV_F2: ["Severidade na folha +2", "%", 1], SEV_F3: ["Severidade na folha +3", "%", 1], SEV_G: ["Severidade geral (folha +3)", "%", 1], NOTA: ["Nota de severidade", "nota", 1], INC: ["Incidência de doença", "%", 1],
 };
 // doenças: menor é melhor; a doença avaliada e a escala ficam guardadas na avaliação
-const DOENCA = ["SEV", "NOTA", "INC"], DOENCAS = ["Estria vermelha", "Ferrugem marrom", "Ferrugem alaranjada", "Mancha parda", "Mancha anelar", "Carvão", "Escaldadura", "Podridão vermelha"];
+const DOENCA = ["SEV", "SEV_F1", "SEV_F2", "SEV_F3", "SEV_G", "NOTA", "INC"], DOENCAS = ["Estria vermelha", "Ferrugem marrom", "Ferrugem alaranjada", "Mancha parda", "Mancha anelar", "Carvão", "Escaldadura", "Podridão vermelha"];
 const ESCALAS = { SEV: "% de área foliar com lesão (0 a 100)", NOTA: "nota 1 a 9 (1 = sem sintoma, 9 = máxima)", INC: "% de plantas ou folhas com sintoma" };
-const CVN = { SEV: "Severidade", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", COLMOS: "Colmos/m", TCH_EST: "TCH estimado", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
+for (const k of ["SEV_F1", "SEV_F2", "SEV_F3", "SEV_G"]) ESCALAS[k] = ESCALAS.SEV;
+const CVN = { SEV: "Severidade", SEV_F1: "Severidade folha +1", SEV_F2: "Severidade folha +2", SEV_F3: "Severidade folha +3", SEV_G: "Severidade geral folha +3", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", COLMOS: "Colmos/m", TCH_EST: "TCH estimado", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
 const cvName = k => CVN[k] || k;
 // os índices de campo entram no mesmo catálogo usado pelos gráficos e tabelas
 for (const [k, [l, u, d]] of Object.entries(CV)) IDX[k] = { l: ["TCH", "ATR", "TAH", "AR"].includes(k) ? `${l} (${k})` : l, u, d, campo: true, inv: DOENCA.includes(k), desc: k === "TAH" ? "TCH × ATR / 1000." : k === "TCH_EST" ? "Diâmetro² × colmos/m × altura × 0,007854 / espaçamento (Landell & Silva, 1995)." : DOENCA.includes(k) ? "Avaliado no campo. Quanto menor, melhor." : "Medido no campo." };
@@ -1564,11 +1593,11 @@ function sisResumo(lida) {
   return h;
 }
 /* avaliações da planilha entram na lista: mesma avaliação e data recebem os valores novos; o resto fica */
-function campoJunta(campo, avaliacoes) {
+function campoJunta(campo, avaliacoes, soVazias = false) {
   const L = structuredClone(campo || []);
   avaliacoes.forEach((n, i) => {
     const old = L.find(a => a.rotulo === n.rotulo && (a.data || "") === (n.data || ""));
-    if (old) { old.vars = [...new Set([...(old.vars || []), ...n.vars])]; old.valores = old.valores || {}; Object.entries(n.valores).forEach(([p, v]) => old.valores[p] = { ...(old.valores[p] || {}), ...v }); }
+    if (old) { old.vars = [...new Set([...(old.vars || []), ...n.vars])]; old.valores = old.valores || {}; Object.entries(n.valores).forEach(([p, v]) => old.valores[p] = soVazias && old.origem !== "sistema" ? { ...v, ...Object.fromEntries(Object.entries(old.valores[p] || {}).filter(([, y]) => y != null && y !== "")) } : { ...(old.valores[p] || {}), ...v }); }
     else L.push({ id: "a" + Date.now().toString(36) + i, rotulo: n.rotulo, data: n.data, vars: n.vars, valores: n.valores, origem: "sistema" });
   });
   L.sort((x, y) => (x.data || "9").localeCompare(y.data || "9"));
@@ -1611,6 +1640,7 @@ $("avSisFile").onchange = async () => {
       const T = S.trial; T.campo = T.campo || [];
       T.campo = campoJunta(T.campo, avSis.avaliacoes);
       curAv = T.campo.length ? T.campo[T.campo.length - 1].id : null;
+      { const fd = new FormData(); fd.append("planilha", f); API.upload(`/api/ensaios/${tid}/planilha`, fd).catch(() => { }); }
       box.hidden = true; toast(`${avSis.avaliacoes.length} avaliação(ões) importadas`); avSis = null; save(); renderCampo(); markDone();
     };
   } catch (e) { if (seq === avSisSeq) box.innerHTML = `<p class="err" style="margin:0">${esc(e.message)}</p>`; }

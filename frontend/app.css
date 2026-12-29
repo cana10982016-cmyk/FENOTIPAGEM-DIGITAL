@@ -322,6 +322,9 @@ body.publico .pubbtns{display:flex;flex-wrap:wrap;gap:6px}
 .pv-mapw{position:sticky;top:calc(var(--topbar-h) + 12px)}
 .pv-map{height:min(70vh,620px);min-height:340px;border-radius:10px;border:1px solid var(--line);background:var(--viewer)}
 .pv-vert{background:#fff;border:2px solid #4f7a3a;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.pv-pino{display:block;box-sizing:border-box;width:20px;height:20px;background:#e11d48;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.pv-mover{background:#4f7a3a;color:#fff;border:2px solid #fff;border-radius:50%;box-sizing:border-box;text-align:center;font-size:17px;line-height:26px;cursor:move;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#pvRetAng{width:100%}
 .pv-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:16px 0 8px}
 .pv-k{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
 .pv-k span{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}

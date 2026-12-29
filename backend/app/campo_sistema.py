@@ -11,6 +11,8 @@ import re
 import unicodedata
 from datetime import datetime
 
+from .campo import FOLHAS
+
 # nome da variável no sistema (sem acento, minúsculo) -> chave do app (campo.VARS)
 MAPA = [
     ("contagem de perfilhos", "PERF"), ("perfilho", "PERF"),
@@ -25,7 +27,7 @@ MAPA = [
 
 # nestas variáveis zero é célula sem medida; em severidade, incidência e nota, zero é um valor real
 SEM_ZERO = {"PERF", "ALT_CAMPO", "DIAM", "COMPR", "COLMOS", "TCH", "ATR", "TAH", "BRIX", "POL", "FIBRA", "PUREZA", "AR"}
-NOMES = {"PERF": "Perfilhos", "ALT_CAMPO": "Altura", "DIAM": "Diâmetro", "COMPR": "Comprimento", "COLMOS": "Colmos"}
+NOMES = {"PERF": "Perfilhos", "ALT_CAMPO": "Altura", "DIAM": "Diâmetro", "COMPR": "Comprimento", "COLMOS": "Colmos", "SEV": "Severidade", "SEV_G": "Severidade geral (folha +3)", "INC": "Incidência", "NOTA": "Nota"}
 
 
 class PlanilhaErro(ValueError):
@@ -46,6 +48,11 @@ def _num(s: str) -> float | None:
         return float(s)
     except ValueError:
         return None
+
+
+def _inteiro(v) -> int | None:
+    n = v if isinstance(v, float) else _num(str(v))
+    return int(n) if n is not None and n == int(n) else None
 
 
 def _rowspan(attrs: str) -> int:
@@ -140,7 +147,7 @@ def _avisos_amostras(k: str, linhas: list, rots: list[str]) -> list[str]:
     return out
 
 
-def _ler_xls(dados: bytes) -> dict:
+def _ler_xls(dados: bytes, plano: list | None = None) -> dict:
     """Exportação em Excel antigo (.xls binário): uma linha por amostra. Zero é célula sem medida nas variáveis de SEM_ZERO."""
     import io
 
@@ -151,8 +158,30 @@ def _ler_xls(dados: bytes) -> dict:
         folhas = [[f.row_values(i) for i in range(f.nrows)] for f in livro.sheets()]
     except Exception as ex:  # noqa: BLE001 — arquivo de fora: qualquer falha vira aviso para a pessoa
         raise PlanilhaErro("Não consegui abrir este .xls. Exporte de novo do sistema de ensaios.") from ex
+    return _ler_linhas(folhas, plano)
+
+
+def _folhas(titulo: str, rots: list[str], plano: list | None) -> list[int | None]:
+    """Folha (+1, +2, +3) de cada coluna da severidade. Vem da descrição no planejamento do Avalia ("15 DAA +2"); sem ele, a
+    planilha não diz a folha, e avaliações repetidas na mesma data são tomadas na ordem das colunas."""
+    base = _sem_acento(titulo)
+    for p in plano or []:
+        av = p.get("av") or []
+        tipo, alvo = _sem_acento(str(p.get("tipo") or "")).strip(), _sem_acento(str(p.get("alvo") or "")).strip()
+        if not tipo or not base.startswith(tipo) or not re.search(r"\s-\s+" + re.escape(alvo) + r"(\s|$)", base[len(tipo):]) or len(av) != len(rots):
+            continue
+        dias = [re.match(r"\d+", r) for r in rots]
+        if all(d and str(a.get("dias")) == d.group() for d, a in zip(dias, av)):
+            ms = [re.search(r"\+\s*(\d+)\s*$", str(a.get("descricao") or "")) for a in av]
+            return [int(m.group(1)) if m else None for m in ms]
+    return [rots[:j].count(r) + 1 if 1 < rots.count(r) <= len(FOLHAS) else None for j, r in enumerate(rots)]
+
+
+def _ler_linhas(folhas: list, plano: list | None = None) -> dict:
+    """Tabelas com uma linha por amostra (colunas Nº de Tratamentos e Repetições), do .xls binário ou da página HTML."""
     datas: dict[str, dict] = {}
     variaveis, ignoradas, avisos = [], [], []
+    lidas: list[dict] = []
     for linhas in folhas:
         i = 0
         while i < len(linhas):
@@ -160,53 +189,91 @@ def _ler_xls(dados: bytes) -> dict:
             i += 1
             if not re.match(r"\s*Tabela\s+\d+\.", titulo) or i >= len(linhas):
                 continue
+            if "calculo acumulado" in _sem_acento(titulo):
+                continue  # soma das datas, não é medida
             cab = [str(c) for c in linhas[i]]
             pos = {_sem_acento(c).strip(): j for j, c in enumerate(cab)}
             jt, jr = pos.get("no de tratamentos", pos.get("n de tratamentos")), pos.get("repeticoes")
             cols = [j for j, c in enumerate(cab) if re.search(r"\d{2}/\d{2}/\d{4}", c)]
             if jt is None or jr is None or not cols:
-                continue  # cálculo acumulado e outras tabelas
+                continue
             k, nome = _var(titulo)
-            rots = [re.sub(r"\s+", "", cab[j]) for j in cols]
             corpo = []
             i += 1
-            while i < len(linhas) and isinstance(linhas[i][jt], float) and isinstance(linhas[i][jr], float):
-                a = [v if isinstance(v, float) else _num(str(v)) for v in (linhas[i][j] for j in cols)]
-                corpo.append((int(linhas[i][jt]), int(linhas[i][jr]), [None if v == 0 and k in SEM_ZERO else v for v in a]))
+            while i < len(linhas) and len(linhas[i]) > max(jt, jr):
+                t, r = _inteiro(linhas[i][jt]), _inteiro(linhas[i][jr])
+                if t is None or r is None:
+                    break
+                a = [v if isinstance(v, float) else _num(str(v)) for v in (linhas[i][j] if j < len(linhas[i]) else "" for j in cols)]
+                corpo.append((t, r, [None if v == 0 and k in SEM_ZERO else v for v in a]))
                 i += 1
             if not k:
                 ignoradas.append(nome)
                 continue
-            for j, rot in enumerate(rots):
-                r_, d_ = _data(rot)
-                por: dict = {}
-                for t, r, a in corpo:
-                    por.setdefault((t, r), [])
+            alvo = re.sub(r"^\s*Tabela\s+\d+\.\s*", "", titulo).strip()
+            lidas.append({"k": k, "nome": alvo, "rots": [re.sub(r"\s+", "", cab[j]) for j in cols], "corpo": corpo,
+                          "tem": any(v is not None for _, _, a in corpo for v in a),
+                          "geral": all(_sem_acento(x).strip() == "geral" for x in re.split(r"\s+-\s+", alvo)[1:])})
+    # severidade geral (avaliada só na folha +3) junto com a de uma doença: são medidas diferentes, cada uma na sua variável. Vale pela estrutura da
+    # planilha, mesmo sem valores ainda, para a variável não mudar de uma sincronização para outra
+    if any(tb["k"] == "SEV" and not tb["geral"] for tb in lidas):
+        for tb in lidas:
+            if tb["k"] == "SEV" and tb["geral"]:
+                tb["k"] = "SEV_G"
+    # outras tabelas repetidas da mesma variável: misturar trocaria os valores de uma pelos da outra, então fica a do alvo
+    # específico (ou a primeira) e a outra é avisada
+    usar: dict[str, dict] = {}
+    for tb in lidas:
+        if tb["tem"] and (tb["k"] not in usar or (usar[tb["k"]]["geral"] and not tb["geral"])):
+            usar[tb["k"]] = tb
+    for tb in lidas:
+        k = tb["k"]
+        if usar.get(k) is not tb:
+            if tb["tem"]:
+                ignoradas.append(tb["nome"])
+                avisos.append(f"A planilha tem mais de uma tabela de {NOMES.get(k, k)}. Entrou “{usar[k]['nome']}”; “{tb['nome']}” ficou de fora.")
+            continue
+        rots, corpo = tb["rots"], tb["corpo"]
+        fls = _folhas(tb["nome"], rots, plano) if k == "SEV" else [None] * len(rots)
+        colunas: dict = {}
+        for j, rot in enumerate(rots):
+            colunas.setdefault((rot, FOLHAS.get(fls[j], k)), []).append(j)
+        for (rot, kv), js in colunas.items():
+            r_, d_ = _data(rot)
+            por: dict = {}
+            for t, r, a in corpo:
+                por.setdefault((t, r), [[] for _ in js])
+                for q, j in enumerate(js):
                     if a[j] is not None:
-                        por[t, r].append(a[j])
-                if not any(por.values()):
-                    continue
-                dd = datas.setdefault(r_, {"data": d_, "valores": {}, "vars": []})
-                for q, vs in por.items():
-                    alvo = dd["valores"].setdefault(q, {})
-                    if vs:
-                        alvo[k] = sum(vs) / len(vs)
-                if k not in dd["vars"]:
-                    dd["vars"].append(k)
-                if k not in variaveis:
-                    variaveis.append(k)
-            if k in ("ALT_CAMPO", "DIAM", "COMPR"):
-                avisos += _avisos_amostras(k, corpo, rots)
+                        por[t, r][q].append(a[j])
+            com = [q for q in range(len(js)) if any(vs[q] for vs in por.values())]
+            if not com:
+                continue
+            if len(com) > 1:
+                avisos.append(f"{NOMES.get(k, k)}, {r_}: a planilha tem {len(com)} avaliações nesta data. "
+                              "Entrou a média delas em cada parcela.")
+            dd = datas.setdefault(r_, {"data": d_, "valores": {}, "vars": []})
+            for par, grupos in por.items():
+                alvo_ = dd["valores"].setdefault(par, {})
+                ms = [sum(vs) / len(vs) for vs in grupos if vs]
+                if ms:
+                    alvo_[kv] = sum(ms) / len(ms)
+            if kv not in dd["vars"]:
+                dd["vars"].append(kv)
+            if kv not in variaveis:
+                variaveis.append(kv)
+        if k in ("ALT_CAMPO", "DIAM", "COMPR"):
+            avisos += _avisos_amostras(k, corpo, rots)
     if not datas:
         raise PlanilhaErro("Não encontrei valores por parcela nesta planilha. Envie o .xls exportado direto do sistema de ensaios "
                            "(ou cole os valores pela opção Colar do Excel).")
     return _pronto(variaveis, datas, ignoradas, avisos)
 
 
-def ler(dados: bytes) -> dict:
+def ler(dados: bytes, plano: list | None = None) -> dict:
     """{variaveis: [...], datas: {rótulo: {data, valores: {(trat, rep): {var: média}}}}, ignoradas: [...]}"""
     if dados[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
-        return _ler_xls(dados)
+        return _ler_xls(dados, plano)
     if dados[:4] == b"PK\x03\x04":
         raise PlanilhaErro("Esta planilha é um Excel comum. Envie o arquivo .xls exportado direto do sistema de ensaios "
                            "(ou cole os valores pela opção Colar do Excel).")
@@ -214,6 +281,10 @@ def ler(dados: bytes) -> dict:
     tabelas = re.findall(r"<table.*?</table>", x, re.S | re.I)
     if not tabelas:
         raise PlanilhaErro("Não encontrei tabelas na planilha. Envie o .xls exportado do sistema de ensaios.")
+    grade = [[[_txt(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)] for tr in re.findall(r"<tr.*?</tr>", tb, re.S | re.I)]
+             for tb in tabelas]
+    if any(len(g) > 1 and any(_sem_acento(c) in ("no de tratamentos", "n de tratamentos") for c in g[1]) for g in grade):
+        return _ler_linhas(grade, plano)  # exportação "Dados Brutos": mesmas colunas do .xls binário
     datas: dict[str, dict] = {}
     variaveis, ignoradas = [], []
     for tb in tabelas:

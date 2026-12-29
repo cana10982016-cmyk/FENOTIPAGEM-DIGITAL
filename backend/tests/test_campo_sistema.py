@@ -143,3 +143,43 @@ def test_previa_e_tratamento_repetido_no_bloco():
         assert c.get(f"/api/ensaios/{tid}").json()["croqui"] == velho
         assert c.post(url, files=arq, data={"previa": "nada"}).status_code == 422
         assert c.post(f"/api/ensaios/{tid}/caderno/ler").status_code == 422  # sem arquivo e sem Caderno guardado
+
+
+def _brutos() -> bytes:
+    """Exportação "Dados Brutos" em HTML: uma linha por amostra, três avaliações por data (folhas +1, +2, +3) e duas severidades."""
+    fixo = "<th>Tratamento</th><th>Dose</th><th>Nº de Tratamentos</th><th>Repetições</th><th>Titulo Parcela</th>"
+    sev = "<th>15DA1A<br>21/11/2026 </th><th>E%</th>"
+    h = ["<table><tr><td>Código: 999 - TESTE</td></tr></table>",
+         f'<table><tr><th colspan="7">Tabela 1. Contagem de Perfilhos (m) - Saccharum officinarum - cana</th></tr><tr>{fixo}<th>0DA1A<br>06/11/2026</th><th>E%</th></tr>']
+    linha = lambda t, r, *v: f"<tr><td>P{t}</td><td>300 g.ha</td><td>{t}</td><td>{r}</td><td></td>" + "".join(f"<td>{x}</td><td>0</td>" for x in v) + "</tr>"  # noqa: E731
+    h += [linha(t, r, a) for t in (1, 2) for r in (1, 2) for a in ("17,375", "17,5")]
+    h.append('</table><table><tr><th>Tabela 2. Cálculo Acumulado - Contagem de Perfilhos (m) - Saccharum officinarum - cana</th></tr>'
+             '<tr><th>Produto</th><th>Dose</th><th>Nº de Tratamentos</th><th>Repetições</th><th>0DA1A06/11/2026</th></tr>'
+             '<tr><td>P1</td><td></td><td>1</td><td>1</td><td>99</td></tr></table>')
+    h.append(f"<table><tr><th>Tabela 3. Severidade - bactérias - Acidovorax avenae - Estria Vermelha</th></tr><tr>{fixo}{sev * 3}</tr>")
+    h += [linha(t, r, "4", "5", "6") for t in (1, 2) for r in (1, 2)]
+    h.append(f"</table><table><tr><th>Tabela 4. Severidade - Geral - Geral</th></tr><tr>{fixo}{sev}</tr>")
+    h += [linha(t, r, "1") for t in (1, 2) for r in (1, 2)]
+    h.append("</table>")
+    return ("\ufeff" + "".join(h)).encode("utf-8")
+
+
+def test_dados_brutos_html():
+    L = campo_sistema.ler(_brutos())
+    assert L["variaveis"] == ["PERF", "SEV_F1", "SEV_F2", "SEV_F3", "SEV_G"] and list(L["datas"]) == ["0 DA1A", "15 DA1A"]
+    assert abs(L["datas"]["0 DA1A"]["valores"][(1, 1)]["PERF"] - 17.4375) < 1e-9  # média das amostras, sem o acumulado
+    assert L["datas"]["15 DA1A"]["valores"][(2, 2)] == {"SEV_F1": 4, "SEV_F2": 5, "SEV_F3": 6, "SEV_G": 1}  # cada folha separada, e a geral à parte
+    assert L["ignoradas"] == [] and not any("ficou de fora" in a for a in L["avisos"])
+    duas = campo_sistema.ler(_brutos().replace("Severidade - Geral - Geral".encode(), "Severidade - Ferrugem - Marrom".encode()))
+    assert duas["ignoradas"] == ["Severidade - Ferrugem - Marrom"] and any("ficou de fora" in a for a in duas["avisos"])
+    so = campo_sistema.ler(_brutos().replace("Severidade - bactérias - Acidovorax avenae - Estria Vermelha".encode(), b"Outra coisa"))
+    assert so["datas"]["15 DA1A"]["valores"][(1, 1)] == {"SEV": 1}  # sozinha, a geral é a severidade do ensaio
+
+
+def test_folha_pela_descricao_do_avalia():
+    av = lambda *d: [{"dias": "15", "descricao": x} for x in d]  # noqa: E731
+    plano = [{"tipo": "Severidade", "alvo": "Geral", "av": av("15 DAA +3")}, {"tipo": "Severidade - bactérias", "alvo": "Acidovorax avenae", "av": av("15 DAA + 3", "15 DAA +1", "15 DAA")}]
+    v = campo_sistema.ler(_brutos(), plano)["datas"]["15 DA1A"]["valores"][(1, 1)]
+    assert v == {"SEV_F3": 4, "SEV_F1": 5, "SEV": 6, "SEV_G": 1}  # vale a descrição, não a ordem das colunas
+    plano[1]["av"].pop()  # planejamento que não bate com as colunas: usa a ordem
+    assert campo_sistema.ler(_brutos(), plano)["datas"]["15 DA1A"]["valores"][(1, 1)] == {"SEV_F1": 4, "SEV_F2": 5, "SEV_F3": 6, "SEV_G": 1}
