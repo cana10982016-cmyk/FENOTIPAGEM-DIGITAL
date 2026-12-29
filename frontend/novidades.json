@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-29-campo-arrastar-planilha",
+      "data": "2026-12-29",
+      "tipo": "novidade",
+      "titulo": "Arraste a planilha do sistema para importar",
+      "texto": "Na tela Campo, arraste o arquivo .xls exportado do sistema e solte em qualquer ponto da janela, ou clique na caixa para escolher. A prévia aparece antes de importar, como já era.",
+      "onde": "Campo"
+    },
+    {
       "id": "2026-12-23-laudo-pontos-conferir",
       "data": "2026-12-23",
       "tipo": "novidade",

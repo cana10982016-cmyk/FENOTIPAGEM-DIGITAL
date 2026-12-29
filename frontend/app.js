@@ -262,6 +262,7 @@ const C = () => S.trial.croqui;
 
 async function openTrial(id, step) {
   show("vWork"); S.bmp = {}; S.bmpK = {}; S.masks = {}; S.cur = null; S.pcModo = null; S.pcCliques = {}; S.al = null;
+  avSis = null; avSisSeq++; $("avSis").hidden = true; // a prévia da planilha é do ensaio anterior
   try { S.trial = await API.get("/api/ensaios/" + id); } catch (e) { toast(e.message); openList(); return; }
   const c = S.trial.croqui;
   S.trial.croqui = Object.assign({ kind: null, corners: null, rows: 4, cols: 6, margin: 8, gx: 4, gy: 5, cells: [] }, c || {});
@@ -1382,12 +1383,11 @@ let curAv = null;
 function renderCampo() {
   const T = S.trial; T.campo = T.campo || [];
   if (!T.campo.find(a => a.id === curAv)) curAv = T.campo.length ? T.campo[T.campo.length - 1].id : null;
-  $("avTabs").innerHTML = T.campo.map(a => `<button class="btn ${a.id === curAv ? "primary" : ""}" data-av="${a.id}">${esc(a.rotulo || "Avaliação")}</button>`).join("") + `<button class="btn" id="avNew">+ Nova avaliação</button><button class="btn" id="avSisBtn" title="Planilha .xls exportada do sistema de ensaios, com os valores por parcela">Importar do sistema (.xls)</button>`;
-  $("avSisBtn").onclick = () => { $("avSisFile").value = ""; $("avSisFile").click(); };
+  $("avTabs").innerHTML = T.campo.map(a => `<button class="btn ${a.id === curAv ? "primary" : ""}" data-av="${a.id}">${esc(a.rotulo || "Avaliação")}</button>`).join("") + `<button class="btn" id="avNew">+ Nova avaliação</button>`;
   $("avTabs").querySelectorAll("[data-av]").forEach(b => b.onclick = () => { curAv = b.dataset.av; renderCampo(); });
   $("avNew").onclick = () => { const n = T.campo.length + 1, prev = T.campo[T.campo.length - 1]; T.campo.push({ id: "a" + Date.now().toString(36), rotulo: `${n}ª avaliação`, data: "", vars: prev ? [...prev.vars] : ["TCH", "ATR"], valores: {} }); curAv = T.campo[T.campo.length - 1].id; save(); renderCampo(); markDone(); };
   const a = T.campo.find(x => x.id === curAv), body = $("avBody");
-  if (!a) { body.innerHTML = '<div class="card"><b>Nenhuma avaliação de campo ainda.</b><p class="hint">Clique em “+ Nova avaliação” para digitar ou colar do Excel os valores de TCH, ATR e outras medidas por parcela.</p></div>'; return; }
+  if (!a) { body.innerHTML = '<div class="card"><b>Nenhuma avaliação de campo ainda.</b><p class="hint">Arraste a planilha .xls do sistema para esta tela, ou clique em “+ Nova avaliação” para digitar ou colar do Excel os valores de TCH, ATR e outras medidas por parcela.</p></div>'; return; }
   const pp = parsedPlots().plots.slice().sort((x, y) => (+x.trt?.code || 0) - (+y.trt?.code || 0) || String(x.bloco || "").localeCompare(String(y.bloco || "")) || x.id.localeCompare(y.id));
   if (!pp.length) { body.innerHTML = '<div class="card">Preencha a identificação das parcelas no Croqui antes de lançar as avaliações.</div>'; return; }
   const vs = avVars(a);
@@ -1418,14 +1418,34 @@ function renderCampo() {
   $("avDel").onclick = () => { if ($("avDel").dataset.sure !== "1") { $("avDel").dataset.sure = "1"; $("avDel").textContent = "Confirmar exclusão"; return; } T.campo = T.campo.filter(x => x !== a); curAv = null; save(); renderCampo(); markDone(); };
 }
 /* importar avaliações da planilha do sistema de ensaios (.xls com os valores por parcela) */
-let avSis = null;
+let avSis = null, avSisSeq = 0;
+const avSisErro = m => { avSisSeq++; avSis = null; $("avSis").hidden = false; $("avSis").innerHTML = `<p class="err" style="margin:0">${esc(m)}</p>`; };
+$("avDrop").onclick = () => { $("avSisFile").value = ""; $("avSisFile").click(); };
+$("avDrop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("avDrop").click(); } };
+// com a tela Campo aberta, o arquivo pode ser solto em qualquer ponto da janela
+const avSolta = e => $("campoView").getClientRects().length && e.dataTransfer?.types.includes("Files") && !document.querySelector("dialog[open]");
+document.addEventListener("dragover", e => { if (avSolta(e)) { e.preventDefault(); $("avDrop").classList.add("over"); } });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) $("avDrop").classList.remove("over"); });
+document.addEventListener("drop", e => {
+  $("avDrop").classList.remove("over");
+  if (!avSolta(e)) return;
+  e.preventDefault();
+  const fs = e.dataTransfer.files;
+  if (fs.length !== 1) return avSisErro("Solte uma planilha por vez.");
+  if (!/\.(xls|html?)$/i.test(fs[0].name)) return avSisErro(`“${fs[0].name}” não é a planilha .xls exportada do sistema.`);
+  $("avSisFile").files = fs; $("avSisFile").onchange();
+});
 $("avSisFile").onchange = async () => {
   const f = $("avSisFile").files[0]; if (!f) return;
+  const seq = ++avSisSeq, tid = S.trial.id;
   const box = $("avSis"); box.hidden = false; box.innerHTML = '<p class="hint" style="margin:0">Lendo a planilha…</p>'; avSis = null;
   try {
     await flushSave();
     const fd = new FormData(); fd.append("planilha", f);
-    avSis = await API.upload(`/api/ensaios/${S.trial.id}/campo/sistema`, fd);
+    const lida = await API.upload(`/api/ensaios/${tid}/campo/sistema`, fd);
+    if (seq !== avSisSeq) return; // outra planilha foi solta enquanto esta era lida
+    if (S.trial?.id !== tid) { box.hidden = true; return; }
+    avSis = lida;
     const T = S.trial, ja = new Set((T.campo || []).map(a => (a.rotulo || "") + "|" + (a.data || "")));
     const lin = avSis.avaliacoes.map(a => `<tr><td>${esc(a.rotulo)}</td><td>${a.data ? esc(a.data.split("-").reverse().join("/")) : "–"}</td><td>${esc(a.vars.map(cvName).join(", "))}</td><td class="n">${Object.keys(a.valores).length}</td><td>${ja.has(a.rotulo + "|" + a.data) ? "substitui a que já existe" : "nova"}</td></tr>`).join("");
     let h = `<b>Planilha do sistema: ${avSis.avaliacoes.length} avaliação(ões)</b><p class="hint" style="margin:4px 0 8px">Vai a média de cada parcela (das amostras) em cada data. Repetição 1 = bloco A, 2 = B…</p>
@@ -1447,7 +1467,7 @@ $("avSisFile").onchange = async () => {
       curAv = T.campo.length ? T.campo[T.campo.length - 1].id : null;
       box.hidden = true; toast(`${avSis.avaliacoes.length} avaliação(ões) importadas`); avSis = null; save(); renderCampo(); markDone();
     };
-  } catch (e) { box.innerHTML = `<p class="err" style="margin:0">${esc(e.message)}</p>`; }
+  } catch (e) { if (seq === avSisSeq) box.innerHTML = `<p class="err" style="margin:0">${esc(e.message)}</p>`; }
 };
 function pasteCampo(a, txt, pp) {
   const lines = txt.split(/\r?\n/).filter(l => l.trim()); if (lines.length < 2) return "Cole a linha de títulos e pelo menos uma linha de valores.";

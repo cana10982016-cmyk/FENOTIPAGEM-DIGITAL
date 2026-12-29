@@ -68,6 +68,8 @@ table.ed input[type=text]{padding:4px 6px}
 .imgcard .meta{font-size:12px;color:var(--muted);font-family:var(--f-data)}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
 .drop.over{border-color:var(--green);background:var(--green-soft)}
+#avDrop{margin:0 0 14px;padding:26px 18px;background:var(--surface)}
+#avDrop.over{background:var(--green-soft)}
 .croq-wrap{overflow-x:auto;max-width:100%}
 table.croq{border-collapse:collapse}
 table.croq td{padding:1px}
