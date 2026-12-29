@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Avalia para Fenotipagem InovaAgro",
   "description": "Leva os estudos implantados do Avalia para o app de fenotipagem. Só lê o Avalia; não vê nem guarda a sua senha.",
-  "version": "1.0",
+  "version": "1.1",
   "permissions": ["storage"],
   "host_permissions": ["__APP__/*"],
   "background": { "service_worker": "fundo.js" },

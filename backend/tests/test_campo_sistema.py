@@ -166,8 +166,17 @@ def _brutos() -> bytes:
 
 def test_dados_brutos_html():
     L = campo_sistema.ler(_brutos())
-    assert L["variaveis"] == ["PERF", "SEV"] and list(L["datas"]) == ["0 DA1A", "15 DA1A"]
+    assert L["variaveis"] == ["PERF", "SEV_F1", "SEV_F2", "SEV_F3"] and list(L["datas"]) == ["0 DA1A", "15 DA1A"]
     assert abs(L["datas"]["0 DA1A"]["valores"][(1, 1)]["PERF"] - 17.4375) < 1e-9  # média das amostras, sem o acumulado
-    assert L["datas"]["15 DA1A"]["valores"][(2, 2)]["SEV"] == 5  # média das três folhas; a severidade geral não entra por cima
+    assert L["datas"]["15 DA1A"]["valores"][(2, 2)] == {"SEV_F1": 4, "SEV_F2": 5, "SEV_F3": 6}  # cada folha separada; a severidade geral não entra por cima
     assert L["ignoradas"] == ["Severidade - Geral - Geral"]
-    assert any("3 avaliações nesta data" in a for a in L["avisos"]) and any("ficou de fora" in a for a in L["avisos"])
+    assert any("ficou de fora" in a for a in L["avisos"])
+
+
+def test_folha_pela_descricao_do_avalia():
+    av = lambda *d: [{"dias": "15", "descricao": x} for x in d]  # noqa: E731
+    plano = [{"tipo": "Severidade", "alvo": "Geral", "av": av("15 DAA +3")}, {"tipo": "Severidade - bactérias", "alvo": "Acidovorax avenae", "av": av("15 DAA + 3", "15 DAA +1", "15 DAA")}]
+    v = campo_sistema.ler(_brutos(), plano)["datas"]["15 DA1A"]["valores"][(1, 1)]
+    assert v == {"SEV_F3": 4, "SEV_F1": 5, "SEV": 6}  # vale a descrição, não a ordem das colunas
+    plano[1]["av"].pop()  # planejamento que não bate com as colunas: usa a ordem
+    assert campo_sistema.ler(_brutos(), plano)["datas"]["15 DA1A"]["valores"][(1, 1)] == {"SEV_F1": 4, "SEV_F2": 5, "SEV_F3": 6}

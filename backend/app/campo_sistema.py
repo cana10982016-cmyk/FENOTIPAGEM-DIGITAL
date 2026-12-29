@@ -11,6 +11,8 @@ import re
 import unicodedata
 from datetime import datetime
 
+from .campo import FOLHAS
+
 # nome da variável no sistema (sem acento, minúsculo) -> chave do app (campo.VARS)
 MAPA = [
     ("contagem de perfilhos", "PERF"), ("perfilho", "PERF"),
@@ -145,7 +147,7 @@ def _avisos_amostras(k: str, linhas: list, rots: list[str]) -> list[str]:
     return out
 
 
-def _ler_xls(dados: bytes) -> dict:
+def _ler_xls(dados: bytes, plano: list | None = None) -> dict:
     """Exportação em Excel antigo (.xls binário): uma linha por amostra. Zero é célula sem medida nas variáveis de SEM_ZERO."""
     import io
 
@@ -156,10 +158,26 @@ def _ler_xls(dados: bytes) -> dict:
         folhas = [[f.row_values(i) for i in range(f.nrows)] for f in livro.sheets()]
     except Exception as ex:  # noqa: BLE001 — arquivo de fora: qualquer falha vira aviso para a pessoa
         raise PlanilhaErro("Não consegui abrir este .xls. Exporte de novo do sistema de ensaios.") from ex
-    return _ler_linhas(folhas)
+    return _ler_linhas(folhas, plano)
 
 
-def _ler_linhas(folhas: list) -> dict:
+def _folhas(titulo: str, rots: list[str], plano: list | None) -> list[int | None]:
+    """Folha (+1, +2, +3) de cada coluna da severidade. Vem da descrição no planejamento do Avalia ("15 DAA +2"); sem ele, a
+    planilha não diz a folha, e avaliações repetidas na mesma data são tomadas na ordem das colunas."""
+    base = _sem_acento(titulo)
+    for p in plano or []:
+        av = p.get("av") or []
+        tipo, alvo = _sem_acento(str(p.get("tipo") or "")).strip(), _sem_acento(str(p.get("alvo") or "")).strip()
+        if not tipo or not base.startswith(tipo) or not re.search(r"\s-\s+" + re.escape(alvo) + r"(\s|$)", base[len(tipo):]) or len(av) != len(rots):
+            continue
+        dias = [re.match(r"\d+", r) for r in rots]
+        if all(d and str(a.get("dias")) == d.group() for d, a in zip(dias, av)):
+            ms = [re.search(r"\+\s*(\d+)\s*$", str(a.get("descricao") or "")) for a in av]
+            return [int(m.group(1)) if m else None for m in ms]
+    return [rots[:j].count(r) + 1 if 1 < rots.count(r) <= len(FOLHAS) else None for j, r in enumerate(rots)]
+
+
+def _ler_linhas(folhas: list, plano: list | None = None) -> dict:
     """Tabelas com uma linha por amostra (colunas Nº de Tratamentos e Repetições), do .xls binário ou da página HTML."""
     datas: dict[str, dict] = {}
     variaveis, ignoradas, avisos = [], [], []
@@ -210,8 +228,11 @@ def _ler_linhas(folhas: list) -> dict:
                 avisos.append(f"A planilha tem mais de uma tabela de {NOMES.get(k, k)}. Entrou “{usar[k]['nome']}”; “{tb['nome']}” ficou de fora.")
             continue
         rots, corpo = tb["rots"], tb["corpo"]
-        for rot in dict.fromkeys(rots):
-            js = [j for j, x in enumerate(rots) if x == rot]
+        fls = _folhas(tb["nome"], rots, plano) if k == "SEV" else [None] * len(rots)
+        colunas: dict = {}
+        for j, rot in enumerate(rots):
+            colunas.setdefault((rot, FOLHAS.get(fls[j], k)), []).append(j)
+        for (rot, kv), js in colunas.items():
             r_, d_ = _data(rot)
             por: dict = {}
             for t, r, a in corpo:
@@ -223,18 +244,18 @@ def _ler_linhas(folhas: list) -> dict:
             if not com:
                 continue
             if len(com) > 1:
-                avisos.append(f"{NOMES.get(k, k)}, {r_}: a planilha tem {len(com)} avaliações nesta data (ex.: folhas +1, +2 e +3). "
+                avisos.append(f"{NOMES.get(k, k)}, {r_}: a planilha tem {len(com)} avaliações nesta data. "
                               "Entrou a média delas em cada parcela.")
             dd = datas.setdefault(r_, {"data": d_, "valores": {}, "vars": []})
             for par, grupos in por.items():
                 alvo_ = dd["valores"].setdefault(par, {})
                 ms = [sum(vs) / len(vs) for vs in grupos if vs]
                 if ms:
-                    alvo_[k] = sum(ms) / len(ms)
-            if k not in dd["vars"]:
-                dd["vars"].append(k)
-            if k not in variaveis:
-                variaveis.append(k)
+                    alvo_[kv] = sum(ms) / len(ms)
+            if kv not in dd["vars"]:
+                dd["vars"].append(kv)
+            if kv not in variaveis:
+                variaveis.append(kv)
         if k in ("ALT_CAMPO", "DIAM", "COMPR"):
             avisos += _avisos_amostras(k, corpo, rots)
     if not datas:
@@ -243,10 +264,10 @@ def _ler_linhas(folhas: list) -> dict:
     return _pronto(variaveis, datas, ignoradas, avisos)
 
 
-def ler(dados: bytes) -> dict:
+def ler(dados: bytes, plano: list | None = None) -> dict:
     """{variaveis: [...], datas: {rótulo: {data, valores: {(trat, rep): {var: média}}}}, ignoradas: [...]}"""
     if dados[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
-        return _ler_xls(dados)
+        return _ler_xls(dados, plano)
     if dados[:4] == b"PK\x03\x04":
         raise PlanilhaErro("Esta planilha é um Excel comum. Envie o arquivo .xls exportado direto do sistema de ensaios "
                            "(ou cole os valores pela opção Colar do Excel).")
@@ -257,7 +278,7 @@ def ler(dados: bytes) -> dict:
     grade = [[[_txt(c) for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)] for tr in re.findall(r"<tr.*?</tr>", tb, re.S | re.I)]
              for tb in tabelas]
     if any(len(g) > 1 and any(_sem_acento(c) in ("no de tratamentos", "n de tratamentos") for c in g[1]) for g in grade):
-        return _ler_linhas(grade)  # exportação "Dados Brutos": mesmas colunas do .xls binário
+        return _ler_linhas(grade, plano)  # exportação "Dados Brutos": mesmas colunas do .xls binário
     datas: dict[str, dict] = {}
     variaveis, ignoradas = [], []
     for tb in tabelas:

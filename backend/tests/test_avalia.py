@@ -80,7 +80,7 @@ def test_cria_quando_implanta(c):
     assert r.json()["feito"] == "criado", r.text
     t = c.get(f"/api/ensaios/{r.json()['ensaio']}").json()
     assert t["nome"] == "213 - CLIENTE" and len(t["tratamentos"]) == 2 and t["ficha"]["fazenda"] == "Boa"
-    assert {a["rotulo"]: a["valores"]["2B"] for a in t["campo"]} == {"0 DA1A": {"PERF": "17,44"}, "15 DA1A": {"SEV": "5"}}
+    assert {a["rotulo"]: a["valores"]["2B"] for a in t["campo"]} == {"0 DA1A": {"PERF": "17,44"}, "15 DA1A": {"SEV_F1": "4", "SEV_F2": "5", "SEV_F3": "6"}}
     assert _lista(c, h, antigo, novo) == []  # só confere de novo depois de algumas horas
     _vencer("2")
     assert _lista(c, h, antigo, novo) == ["2"]

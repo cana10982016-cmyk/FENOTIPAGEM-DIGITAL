@@ -18,6 +18,7 @@ const ACOES = {
     const f = new FormData();
     f.append("caderno", await blob(m.caderno, "application/octet-stream"), "Caderno.docx");
     if (m.planilha) f.append("planilha", await blob(m.planilha, "application/octet-stream"), "planilha.xls");
+    if (m.plano) f.append("plano", m.plano);
     return chama(`/api/avalia/estudo/${m.id}`, { body: f, headers: { "X-Etapa": m.etapa } });
   },
 };
