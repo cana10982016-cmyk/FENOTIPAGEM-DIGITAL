@@ -2208,6 +2208,10 @@ def export_xlsx(tid: int, alpha: float = 0.1, teste: str = "tukey", _: User = De
                     headers={"Content-Disposition": f'attachment; filename="ensaio-{t.id}.xlsx"'})
 
 
+from . import avalia  # noqa: E402 — usa as funções acima
+app.include_router(avalia.rotas)
+
+
 # ------------------------------------------------------------------ site
 
 import mimetypes

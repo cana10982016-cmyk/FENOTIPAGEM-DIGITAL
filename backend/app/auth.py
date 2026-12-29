@@ -30,6 +30,23 @@ def make_token(user: User) -> str:
     return jwt.encode({"sub": str(user.id), "exp": exp}, config.SECRET_KEY, algorithm="HS256")
 
 
+def make_sync_token(user: User, versao: str) -> str:
+    """Chave da extensão do Avalia: só abre as rotas da sincronização, nunca o resto do app."""
+    exp = datetime.now(timezone.utc) + timedelta(days=365)
+    return jwt.encode({"sub": str(user.id), "exp": exp, "uso": "avalia", "v": versao}, config.SECRET_KEY, algorithm="HS256")
+
+
+def sync_user(token: str, versao: str | None, s: Session) -> User:
+    try:
+        data = jwt.decode(token, config.SECRET_KEY, algorithms=["HS256"])
+    except jwt.PyJWTError:
+        data = {}
+    user = s.get(User, int(data["sub"])) if data.get("uso") == "avalia" and versao and data.get("v") == versao else None
+    if not user or not user.ativo:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sincronização desligada. Ligue de novo no app, em Ensaios › Avalia.")
+    return user
+
+
 def current_user(cred: HTTPAuthorizationCredentials | None = Depends(_bearer), s: Session = Depends(get_session)) -> User:
     if not cred:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Faça login para continuar.")
@@ -37,6 +54,8 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(_bearer), s
         data = jwt.decode(cred.credentials, config.SECRET_KEY, algorithms=["HS256"])
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sessão expirada. Entre de novo.")
+    if data.get("uso"):  # chave de uso restrito (sincronização do Avalia)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Esta chave não dá acesso ao app.")
     user = s.get(User, int(data["sub"]))
     if not user or not user.ativo:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário inativo.")

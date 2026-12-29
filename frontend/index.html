@@ -79,7 +79,7 @@
 <!-- lista de ensaios -->
 <div id="vList" hidden>
   <div class="page">
-    <div class="head"><div><h2>Ensaios</h2><p class="hint">Cada ensaio tem os tratamentos, os voos de drone, o croqui e os resultados.</p></div><div class="btns" style="margin:0"><button class="btn" id="newTrialCad" title="Cria o ensaio com os tratamentos, o croqui, a ficha e o clima do Caderno de campo">Novo ensaio pelo Caderno</button><button class="btn primary" id="newTrial">+ Novo ensaio</button></div></div>
+    <div class="head"><div><h2>Ensaios</h2><p class="hint">Cada ensaio tem os tratamentos, os voos de drone, o croqui e os resultados.</p></div><div class="btns" style="margin:0"><button class="btn" id="avaBtn" title="Cria e atualiza os ensaios a partir do Avalia, sozinho, enquanto ele está aberto no Chrome">Avalia</button><button class="btn" id="newTrialCad" title="Cria o ensaio com os tratamentos, o croqui, a ficha e o clima do Caderno de campo">Novo ensaio pelo Caderno</button><button class="btn primary" id="newTrial">+ Novo ensaio</button></div></div>
     <div class="cards" id="trialCards"></div>
   </div>
 </div>
@@ -492,11 +492,21 @@
     <div class="btns"><button class="btn primary" id="ncOk" type="submit" disabled>Criar ensaio</button><button class="btn" id="ncCancel" type="button">Fechar</button></div>
   </form>
 </dialog>
+<dialog id="avaDlg" class="card" style="max-width:720px" aria-labelledby="avaTit">
+  <button type="button" class="dlg-x" id="avaX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
+  <h2 id="avaTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Sincronizar com o Avalia</h2>
+  <p class="hint" style="margin-top:0">Com o Avalia aberto e logado no Chrome do computador, o app confere os estudos a cada 15 minutos. Quando um estudo passa para a etapa “Implantado”, o ensaio é criado aqui com o Caderno e as avaliações. O app só lê o Avalia e não recebe a sua senha.</p>
+  <div id="avaSt" role="status"></div>
+  <div id="avaLista"></div>
+  <div class="err" id="avaErr"></div>
+  <div class="btns"><button class="btn primary" id="avaLigar" type="button" hidden>Ligar sincronização</button><button class="btn" id="avaDesligar" type="button" hidden>Desligar</button><button class="btn" id="avaFecha" type="button">Fechar</button></div>
+</dialog>
 <div class="toast" id="toast" hidden></div>
 <script src="app.js?v=65"></script>
 <script src="plano-voo.js?v=4"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
 <script src="glossario.js?v=1"></script>
+<script src="avalia.js?v=1"></script>
 </body>
 </html>
