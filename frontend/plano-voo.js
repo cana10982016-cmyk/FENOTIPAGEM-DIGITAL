@@ -124,7 +124,7 @@ if (typeof module !== "undefined") module.exports = { pvPlanejar, pvLitchiCsv, p
 
 /* ---------------------------------------------------------------- tela */
 if (typeof document !== "undefined" && document.getElementById("vooView")) (function () {
-  let map = null, L = null, lyArea = null, lyRota = null, marks = [], desenhando = false, plano = null;
+  let map = null, L = null, lyArea = null, lyRota = null, lyPino = null, cadSeq = 0, marks = [], desenhando = false, plano = null;
   const cfg = () => { const a = S.trial.ajustes || (S.trial.ajustes = {}); return a.plano_voo || (a.plano_voo = Object.assign({}, PV_PADRAO)); };
   const F = { pvAlt: "alt", pvFo: "fo", pvSo: "so", pvMargem: "margem", pvVmax: "vmax" };
 
@@ -161,17 +161,58 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     setTimeout(() => map.invalidateSize(), 50);
     const a = c.area && c.area.length >= 3 ? c.area : croquiArea();
     if (!c.area && a) c.area = a.map(p => p.slice());
-    desenharArea(); calc();
+    cadSeq++; $("pvCadBox").hidden = true; $("pvCaderno").disabled = false;
+    desenharArea(); desenharPino(); calc();
     enquadrar();
+  }
+
+  /* ponto do ensaio pelas coordenadas do Caderno (Lat./Long.); fica salvo no plano de voo */
+  function pontoValido(lat, lon) {
+    lat = coord(lat); lon = coord(lon);
+    return lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon) ? [lat, lon] : null;
+  }
+  function desenharPino() {
+    if (!map) return;
+    if (lyPino) lyPino.remove(); lyPino = null;
+    const p = cfg().ponto; if (!p) return;
+    // a ponta do pino (canto de baixo, depois de girar 45°) cai em cima da coordenada
+    lyPino = L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<i class="pv-pino"></i>', iconSize: [20, 20], iconAnchor: [10, 24] }) }).addTo(map);
+  }
+  function cadMostra(txt, botao) { $("pvCadSt").textContent = txt; $("pvCadOutro").textContent = botao || "Usar outro Caderno (.docx)"; $("pvCadBox").hidden = false; }
+  function irAoPonto(p, fonte) {
+    cfg().ponto = p; save(); desenharPino(); map.setView(p, 18);
+    const a = cfg().area, tem = a && a.length >= 3;
+    cadMostra(`Mapa em lat. ${fmt(p[0], 6)} · long. ${fmt(p[1], 6)} (${fonte}). ${tem ? "A área já desenhada continua onde estava." : "Confira no satélite e use Desenhar no mapa para marcar os cantos."}`);
+  }
+  // sem arquivo: usa o Caderno guardado no ensaio e, se não houver, as coordenadas da ficha
+  async function localizarCaderno(arq) {
+    if (!map) { toast("O mapa ainda não carregou"); return; }
+    const t = S.trial, seq = ++cadSeq, url = `/api/ensaios/${t.id}/caderno`, vale = () => seq === cadSeq && S.trial && S.trial.id === t.id;
+    $("pvCaderno").disabled = true; cadMostra("Lendo as coordenadas do Caderno…");
+    let msg = "";
+    try {
+      const g = arq ? null : (await API.get(url)).caderno;
+      if (arq || g) {
+        const fd = new FormData(); if (arq) fd.append("caderno", arq);
+        const fi = (await API.upload(url + "/ler", fd)).ensaio.ficha || {};
+        if (!vale()) return;
+        const p = pontoValido(fi.latitude, fi.longitude);
+        if (p) { irAoPonto(p, arq ? arq.name : g.nome); return; }
+        msg = "Este Caderno está sem Lat. e Long. preenchidas.";
+      } else msg = "Este ensaio ainda não tem Caderno guardado nem coordenadas na ficha.";
+    } catch (e) { msg = e.message; } finally { if (vale()) $("pvCaderno").disabled = false; }
+    if (!vale()) return;
+    const f = S.trial.ficha || {}, p = arq ? null : pontoValido(f.latitude, f.longitude);
+    if (p) irAoPonto(p, "ficha do ensaio"); else cadMostra(`${msg} Escolha o Caderno do ensaio (.docx).`, "Escolher Caderno (.docx)");
   }
 
   function enquadrar() {
     const a = cfg().area;
     if (a && a.length) { map.fitBounds(L.latLngBounds(a).pad(0.12)); return; }
-    const fi = S.trial.ficha || {}, lat = coord(fi.latitude), lon = coord(fi.longitude);
+    const fi = S.trial.ficha || {}, p = cfg().ponto || pontoValido(fi.latitude, fi.longitude);
     const f = (S.flights || []).find(x => x.limites);
     if (f) { const [w, s, e, n] = f.limites; map.fitBounds([[s, w], [n, e]]); }
-    else if (lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) map.setView([lat, lon], 17);
+    else if (p) map.setView(p, 17);
     else map.setView([-19.76, -48.57], 13);
   }
 
@@ -280,6 +321,9 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     map.getContainer().style.cursor = desenhando ? "crosshair" : "";
     calc(); if (!desenhando) save();
   };
+  $("pvCaderno").onclick = () => localizarCaderno(null);
+  $("pvCadOutro").onclick = () => $("pvCadArq").click();
+  $("pvCadArq").onchange = () => { const f = $("pvCadArq").files[0]; $("pvCadArq").value = ""; if (f) localizarCaderno(f); };
   $("pvLimpar").onclick = () => { cfg().area = null; desenharArea(); calc(); save(); };
   $("pvLocal").onclick = () => {
     if (!navigator.geolocation || !map) { toast("Este aparelho não informa a localização"); return; }

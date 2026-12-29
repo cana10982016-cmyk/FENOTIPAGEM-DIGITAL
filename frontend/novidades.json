@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-29-voo-localizar-caderno",
+      "data": "2026-12-29",
+      "tipo": "novidade",
+      "titulo": "Plano de voo: localize o ensaio pelo Caderno",
+      "texto": "Em Plano de voo, o botão Localizar pelo Caderno leva o mapa até a latitude e a longitude do Caderno de campo e marca o ponto. Depois é só desenhar a área. Usa o Caderno guardado no ensaio ou, sem ele, as coordenadas da ficha; também dá para escolher o arquivo .docx na hora.",
+      "onde": "Plano de voo"
+    },
+    {
       "id": "2026-12-29-croqui-referencia-girar",
       "data": "2026-12-29",
       "tipo": "correção",
