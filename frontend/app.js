@@ -90,11 +90,15 @@ fetch("/api/saude").then(r => r.json()).then(h => {
   if (!ENVIO) { $("runBtn").disabled = true; $("runBtn").title = "Processe pelo computador do servidor"; }
 }).catch(() => { });
 
+// lista de ensaios em ordem crescente pelo número no começo do nome ("194 - ICL"); os sem número ficam no fim, por nome
+const numEnsaio = t => { const m = /^\s*(\d+)/.exec(t.nome || ""); return m ? +m[1] : Infinity; };
+const ordemEnsaio = (a, b) => { const x = numEnsaio(a), y = numEnsaio(b); return x === y ? (a.nome || "").localeCompare(b.nome || "", "pt-BR", { numeric: true, sensitivity: "base" }) || a.id - b.id : x < y ? -1 : 1; };
+
 async function openList() {
   show("vList");
   const box = $("trialCards"); box.innerHTML = '<p class="hint">Carregando…</p>';
   try {
-    const list = await API.get("/api/ensaios");
+    const list = (await API.get("/api/ensaios")).sort(ordemEnsaio);
     if (!list.length) { box.innerHTML = '<div class="card"><b>Nenhum ensaio ainda.</b><p class="hint">Clique em Novo ensaio para começar.</p></div>'; return; }
     box.innerHTML = `<div class="tlist-wrap"><table class="tlist"><thead><tr><th>Ensaio</th><th>Cliente</th><th>Local</th><th>Cultura</th><th class="n">Tratamentos</th><th class="n">Voos</th><th class="n">Atualizado</th></tr></thead><tbody>${list.map(t => `<tr class="trow" data-id="${t.id}" tabindex="0"><td><b>${esc(t.nome)}</b></td><td data-l="Cliente"${t.cliente ? "" : ' class="vazio"'}>${esc(t.cliente || "–")}</td><td data-l="Local"${t.local ? "" : ' class="vazio"'}>${esc(t.local || "–")}</td><td data-l="Cultura"${t.cultura ? "" : ' class="vazio"'}>${esc(t.cultura || "–")}</td><td class="n" data-l="Tratamentos">${t.tratamentos}</td><td class="n" data-l="Voos">${t.voos}</td><td class="n" data-l="Atualizado">${t.atualizado_em ? new Date(t.atualizado_em).toLocaleDateString("pt-BR") : ""}</td></tr>`).join("")}</tbody></table></div>`;
     box.querySelectorAll("tr[data-id]").forEach(r => { const go_ = () => openTrial(+r.dataset.id); r.onclick = go_; r.onkeydown = e => { if (e.key === "Enter") go_(); }; });
