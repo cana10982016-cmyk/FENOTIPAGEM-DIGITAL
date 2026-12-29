@@ -99,7 +99,7 @@ def estado(_: User = Depends(current_user), s: Session = Depends(get_session)):
     itens = [{"id": k, "nome": v.get("nome", ""), "tid": v.get("tid") if v.get("tid") in existe else None, "em": v.get("em"), "erro": v.get("erro", ""),
               "avisos": v.get("avisos", []), "feito": v.get("feito", ""), "antigo": bool(v.get("oferta")), "pedido": k in d["pedidos"]}
              for k, v in d["estudos"].items()]
-    return {"ligado": bool(d["versao"]), "ultima": d["ultima"], "estudos": itens}
+    return {"ligado": bool(d["versao"]), "ultima": d["ultima"], "estudos": itens, "endereco": config.LINK_BASE.rstrip("/")}
 
 
 class PedidoIn(BaseModel):
