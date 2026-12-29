@@ -1896,18 +1896,31 @@ def _ler_upload(f: UploadFile, maximo: int, nome: str) -> bytes:
 
 
 @app.post("/api/ensaios/{tid}/campo/sistema")
-def campo_sistema_ler(tid: int, planilha: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
-    """Lê a planilha .xls do sistema de ensaios (valores por parcela) e devolve as avaliações de campo para conferir e importar."""
+def campo_sistema_ler(tid: int, planilha: UploadFile = File(...), previa: str = Form(""), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Lê a planilha .xls do sistema de ensaios (valores por parcela) e devolve as avaliações de campo para conferir e importar.
+    previa: JSON com tratamentos e croqui ainda não salvos (atualização pelo Caderno), usados no lugar dos do ensaio."""
     from . import campo_sistema
     t = get_trial(s, tid)
     dados = _ler_upload(planilha, _CADERNO_MAX, "Planilha")
-    plots = plots_of(t.croqui or {}, t.tratamentos or [])
+    trts, croqui = t.tratamentos or [], t.croqui or {}
+    if previa:
+        try:
+            pv = json.loads(previa)
+            trts, croqui = pv.get("tratamentos") or trts, pv.get("croqui") or croqui
+            plots = plots_of(croqui, trts)
+        except (ValueError, TypeError, AttributeError, KeyError):
+            raise HTTPException(422, "Tratamentos ou croqui inválidos.")
+    else:
+        plots = plots_of(croqui, trts)
     if not plots:
         raise HTTPException(422, "Monte o croqui do ensaio antes (parcelas como 1A, 2B...), para eu saber em que parcela vai cada valor.")
     try:
         out = campo_sistema.para_avaliacoes(campo_sistema.ler(dados), plots)
     except campo_sistema.PlanilhaErro as ex:
         raise HTTPException(422, str(ex))
+    if not out["avaliacoes"] and out["repetidas"]:
+        raise HTTPException(422, "O croqui deste ensaio repete o mesmo tratamento no mesmo bloco, então não dá para saber de qual parcela é cada valor. "
+                                 "Use o croqui do Caderno ou escreva as parcelas com tratamento + bloco (ex.: 1A, 1B).")
     if not out["avaliacoes"]:
         raise HTTPException(422, "Nenhuma parcela da planilha bateu com o croqui (tratamento + bloco, ex.: T3R2 = 3B). "
                                  "Confira se os códigos dos tratamentos do ensaio são os números T do sistema.")
@@ -1981,6 +1994,22 @@ def caderno_guardar(tid: int, caderno: UploadFile = File(...), _: User = Depends
     get_trial(s, tid)
     _caderno_dados(tid, caderno)
     return {"caderno": _caderno_info(tid)}
+
+
+@app.post("/api/ensaios/{tid}/caderno/ler")
+def caderno_ler_para_atualizar(tid: int, caderno: UploadFile | None = File(None), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Lê o Caderno (o enviado agora ou, sem arquivo, o guardado) para atualizar um ensaio que já existe.
+    Só lê: nada muda no ensaio e o arquivo enviado não é guardado até a pessoa confirmar."""
+    from . import laudo_word
+    get_trial(s, tid)
+    enviado = caderno is not None and caderno.filename
+    dados = _ler_upload(caderno, _CADERNO_MAX, "Caderno") if enviado else _caderno_dados(tid, None)
+    try:
+        out = laudo_word.ensaio_do_caderno(dados)
+    except ValueError as ex:
+        raise HTTPException(422, str(ex))
+    out["guardado"] = None if enviado else _caderno_info(tid)
+    return out
 
 
 @app.post("/api/ensaios/{tid}/laudo-caderno/ler")

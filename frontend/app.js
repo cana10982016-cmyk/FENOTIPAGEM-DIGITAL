@@ -108,12 +108,89 @@ $("newTrial").onclick = async () => {
 };
 
 /* novo ensaio pelo Caderno de campo: o app lê tratamentos (números T), croqui, ficha e clima; a pessoa confere e cria */
-const NC = { info: null, seq: 0 };
+// NC.tid: id do ensaio aberto quando a janela atualiza um ensaio que já existe; null quando cria um novo
+const NC = { info: null, seq: 0, tid: null, sis: null, sisSeq: 0, lendo: false };
+const NC_INTRO = $("ncIntro").textContent;
 function ncFecha() { $("ncDlg").close(); }
-$("newTrialCad").onclick = () => {
-  NC.info = null; NC.seq++; $("ncCad").value = ""; $("ncErr").textContent = ""; ncRender();
-  $("ncDlg").showModal(); $("ncDlg").scrollTop = 0;
+function ncAbre(tid) {
+  NC.tid = tid; NC.info = null; NC.seq++; NC.sis = null; NC.sisSeq++; NC.lendo = false; $("ncCad").value = ""; $("ncXls").value = ""; $("ncSis").innerHTML = ""; $("ncXlsBox").hidden = !tid; $("ncTroca").checked = false; $("ncErr").textContent = ""; $("ncResumo").innerHTML = "";
+  $("ncTit").textContent = tid ? "Atualizar ensaio pelo Caderno" : "Novo ensaio pelo Caderno";
+  $("ncIntro").textContent = tid ? "Envie o Caderno (.docx), a planilha do sistema (.xls) ou os dois juntos. Confira o que muda e clique em Atualizar ensaio; antes disso nada é alterado. Voos, posição do croqui no mapa e link do cliente ficam como estão." : NC_INTRO;
+  $("ncOk").textContent = tid ? "Atualizar ensaio" : "Criar ensaio"; $("ncThHoje").hidden = !tid;
+  ncRender(); $("ncDlg").showModal(); $("ncDlg").scrollTop = 0;
+}
+$("newTrialCad").onclick = () => ncAbre(null);
+$("cadAtualizar").onclick = async () => {
+  await flushSave(); const tid = S.trial.id; ncAbre(tid);
+  // Caderno já guardado neste ensaio (ex.: usado no laudo): lê sem pedir o arquivo de novo
+  const seq = NC.seq;
+  try { const g = (await API.get(`/api/ensaios/${tid}/caderno`)).caderno; if (g && seq === NC.seq) ncLer(null); } catch (_) { }
 };
+/* junta o Caderno ao ensaio aberto: o código e a sigla que o croqui usa não mudam; tratamento que não está no Caderno continua */
+function ncJunta(info) {
+  const T = S.trial, E = info.ensaio, low = v => String(v || "").trim().toLowerCase(), usados = new Set();
+  const novos = E.tratamentos.map(n => {
+    const a = T.tratamentos.find(t => !usados.has(t) && low(t.code) === low(n.code)) || T.tratamentos.find(t => !usados.has(t) && t.sigla && low(t.sigla) === low(n.sigla));
+    if (!a) return { ...n };
+    usados.add(a); return { ...a, sigla: a.sigla || n.sigla, nome: n.nome || a.nome, ctrl: !!n.ctrl, hoje: a.nome || "", era: true };
+  });
+  const sobra = T.tratamentos.filter(t => !usados.has(t)).map(t => ({ ...t, ctrl: false, hoje: t.nome || "", era: true }));
+  const todos = [...novos, ...sobra], av = info.avisos = [...(info.avisos || [])], nm = t => t.sigla || t.code, antes = T.tratamentos.find(t => t.ctrl);
+  if (antes && !todos.some(t => t.ctrl)) { const x = todos.find(t => t.code === antes.code); if (x) x.ctrl = true; }
+  const agora = todos.find(t => t.ctrl);
+  // só o modelo de um ensaio recém-criado (nomes vazios) não merece aviso
+  if (sobra.length) av.push(`No app, mas não no Caderno: ${sobra.map(nm).join(", ")}. Continuam no ensaio; se não existem, remova depois na tabela de tratamentos.`);
+  const so = novos.filter(t => !t.era); if (so.length && T.tratamentos.length) av.push(`No Caderno, mas não no app: ${so.map(nm).join(", ")}. Entram no ensaio; confira se o croqui os inclui.`);
+  if (antes && agora && antes.code !== agora.code) av.push(`A testemunha muda de ${nm(antes)} para ${nm(agora)}: os ganhos passam a ser calculados sobre ela.`);
+  E.tratamentos = todos;
+  for (const k of ["cliente", "local", "cultura", "variedade"]) E[k] = E[k] || T[k] || "";
+  E.nomeCad = E.nome; E.nome = T.nome || E.nome;
+  E.observacoes = T.observacoes || String(E.observacoes || "").replace("Criado a partir do", "Atualizado pelo");
+  // croqui já preenchido fica: trocar os códigos soltaria os resultados dos voos e as avaliações das parcelas
+  // só com a escolha da pessoa, e nunca se já há valores de campo presos às parcelas atuais
+  const Q = T.croqui || {}, ce = (q, r, c) => String(((q.cells || [])[r] || [])[c] || "").trim(), temVal = (T.campo || []).some(a => Object.values(a.valores || {}).some(v => Object.values(v || {}).some(x => x != null && x !== "")));
+  E.manteve = (Q.cells || []).some(r => (r || []).some(v => v));
+  E.igual = !!E.croqui && +Q.rows === E.croqui.rows && +Q.cols === E.croqui.cols && E.croqui.cells.every((l, r) => l.every((v, c) => (v || "") === ce(Q, r, c)));
+  E.troca = E.manteve && !!E.croqui && !E.igual && !temVal; E.presa = E.manteve && !!E.croqui && !E.igual && temVal;
+}
+/* ficha nova por cima da atual; espaçamento e sigla dos dias são padrões do app, não vêm do Caderno, então o que já foi digitado vale */
+function ncFichaNova() {
+  const cur = S.trial.ficha || {}, F = { ...(NC.info.ensaio.ficha || {}) }, cl = F.clima; delete F.clima;
+  for (const k of ["espacamento", "sigla_dias"]) if (cur[k]) delete F[k];
+  return { ...cur, ...($("ncFicha").checked ? F : {}), ...($("ncClima").checked && cl ? { clima: cl } : {}) };
+}
+function ncMuda() {
+  if (!NC.tid || !NC.info) { $("ncMuda").innerHTML = ""; return; }
+  const cur = S.trial.ficha || {}, nova = ncFichaNova(), br = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v.split("-").reverse().join("/") : v;
+  const L = FICHA.filter(([k]) => String(nova[k] || "") !== String(cur[k] || ""));
+  $("ncMuda").innerHTML = L.length ? `<label style="display:block;margin:12px 0 6px;font-weight:600">O que muda na ficha</label><div style="overflow:auto"><table class="ed"><thead><tr><th>Campo</th><th>Hoje no app</th><th>Fica</th></tr></thead><tbody>${L.map(([k, l]) => `<tr><td>${esc(l.replace(/ \(ex\..*\)$/, ""))}</td><td>${esc(br(String(cur[k] || "–")))}</td><td>${esc(br(String(nova[k])))}</td></tr>`).join("")}</tbody></table></div>` : '<p class="hint">Nada muda na ficha.</p>';
+}
+/* croqui que fica depois de atualizar: o atual, ou o do Caderno na mesma posição do mapa */
+function ncCroqui() {
+  const E = NC.info && NC.info.ensaio, Q = S.trial.croqui || {}; if (!E || !E.croqui || (E.manteve && !(E.troca && $("ncTroca").checked))) return Q;
+  return { ...Q, rows: E.croqui.rows, cols: E.croqui.cols, cells: E.croqui.cells };
+}
+const ncTrts = () => NC.info.ensaio.tratamentos.map(({ hoje, era, ...t }) => ({ ...t, sigla: (t.sigla || "").trim(), nome: (t.nome || "").trim(), ctrl: !!t.ctrl }));
+/* planilha .xls: lida com os tratamentos e o croqui que vão ficar, por isso relê quando o Caderno ou o croqui muda */
+async function ncLerXls() {
+  const f = $("ncXls").files[0], seq = ++NC.sisSeq, tid = NC.tid; NC.sis = null; NC.lendo = !!f && !!tid; ncRender();
+  if (!NC.lendo) { $("ncSis").innerHTML = ""; return; }
+  $("ncSis").innerHTML = '<p class="hint">Lendo a planilha…</p>';
+  try {
+    const fd = new FormData(); fd.append("planilha", f);
+    fd.append("previa", JSON.stringify({ tratamentos: NC.info ? ncTrts() : S.trial.tratamentos, croqui: ncCroqui() }));
+    const lida = await API.upload(`/api/ensaios/${tid}/campo/sistema`, fd);
+    if (seq !== NC.sisSeq || !S.trial || S.trial.id !== tid) return;
+    NC.sis = lida;
+    const troca = NC.info && NC.info.ensaio.troca && !$("ncTroca").checked && (lida.fora.length || lida.repetidas.length);
+    $("ncSis").innerHTML = (troca ? '<div class="aviso" style="margin:0 0 10px"><b>Nem todas as parcelas da planilha batem com o croqui atual.</b> Para importar todas, marque “Usar o croqui do Caderno no lugar do atual” antes de atualizar.</div>' : "") + sisResumo(lida);
+  } catch (e) { if (seq !== NC.sisSeq) return; $("ncSis").innerHTML = `<p class="err">A planilha não vai entrar: ${esc(e.message)}</p>`; }
+  NC.lendo = false; ncRender();
+}
+$("ncXls").onchange = ncLerXls; $("ncTroca").onchange = ncLerXls;
+$("ncXlsDrop").onclick = () => $("ncXls").click();
+$("ncXlsDrop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("ncXls").click(); } };
+$("ncFicha").onchange = ncMuda; $("ncClima").onchange = ncMuda;
 $("ncCancel").onclick = ncFecha; $("ncX").onclick = ncFecha;
 $("ncDlg").addEventListener("click", e => {
   if (e.target !== $("ncDlg")) return;
@@ -129,33 +206,45 @@ $("ncDlg").addEventListener("drop", e => {
   if (!e.dataTransfer.types.includes("Files")) return;
   e.preventDefault(); $("ncDrop").classList.remove("over");
   const fs = e.dataTransfer.files;
-  if (fs.length !== 1) { $("ncErr").textContent = "Solte um Caderno por vez."; return; }
-  if (!/\.docx$/i.test(fs[0].name)) { $("ncErr").textContent = `“${fs[0].name}” não é um Caderno em Word (.docx).`; return; }
-  $("ncCad").files = fs; $("ncCad").onchange();
+  const L = [...fs], cad = L.filter(f => /\.docx$/i.test(f.name)), xls = NC.tid ? L.filter(f => /\.(xls|html?)$/i.test(f.name)) : [], fora = L.find(f => !cad.includes(f) && !xls.includes(f));
+  if (fora) { $("ncErr").textContent = NC.tid ? `“${fora.name}” não é o Caderno (.docx) nem a planilha do sistema (.xls).` : `“${fora.name}” não é um Caderno em Word (.docx).`; return; }
+  if (cad.length > 1 || xls.length > 1) { $("ncErr").textContent = NC.tid ? "Solte um Caderno e uma planilha por vez." : "Solte um Caderno por vez."; return; }
+  $("ncErr").textContent = "";
+  const poe = (id, f) => { const d = new DataTransfer(); d.items.add(f); $(id).files = d.files; };
+  if (xls.length) poe("ncXls", xls[0]);
+  if (cad.length) { poe("ncCad", cad[0]); $("ncCad").onchange(); } else if (xls.length) ncLerXls();
 });
-$("ncCad").onchange = async () => {
-  const f = $("ncCad").files[0]; NC.info = null; ncRender(); if (!f) return;
+$("ncCad").onchange = () => { const f = $("ncCad").files[0]; if (f) ncLer(f); else { NC.seq++; NC.info = null; ncRender(); } };
+async function ncLer(f) {
+  NC.info = null; ncRender();
   const seq = ++NC.seq;
   $("ncResumo").innerHTML = '<p class="hint">Lendo o Caderno…</p>'; $("ncErr").textContent = "";
   try {
-    const fd = new FormData(); fd.append("caderno", f);
-    const info = await API.upload("/api/ensaios/caderno/ler", fd);
+    const fd = new FormData(); if (f) fd.append("caderno", f);
+    const info = await API.upload(NC.tid ? `/api/ensaios/${NC.tid}/caderno/ler` : "/api/ensaios/caderno/ler", fd);
     if (seq !== NC.seq) return;
+    if (NC.tid) { if (!S.trial || S.trial.id !== NC.tid) return; ncJunta(info); }
     NC.info = info; const E = info.ensaio;
     $("ncNome").value = E.nome || ""; $("ncCli").value = E.cliente || ""; $("ncLocal").value = E.local || ""; $("ncCult").value = E.cultura || ""; $("ncVar").value = E.variedade || "";
-    const cl = (E.ficha || {}).clima; $("ncClima").checked = !!cl; $("ncClima").disabled = !cl;
-    $("ncClimaTxt").textContent = cl ? `Clima do Caderno (${cl.dias.length} dias)` : "Clima (o Caderno não traz)";
+    const cl = (E.ficha || {}).clima; $("ncClima").disabled = !cl; $("ncFicha").checked = true;
+    // clima de outra fonte (Open-Meteo, estação) só é trocado se a pessoa marcar
+    const cc = NC.tid ? (S.trial.ficha || {}).clima : null; $("ncClima").checked = !!cl && (!cc || cc.fonte === cl.fonte);
+    $("ncClimaTxt").textContent = cl ? `Clima do Caderno (${cl.dias.length} dias)${cc ? `, no lugar do atual (${cc.fonte || "sem fonte"}, ${(cc.dias || []).length} dias)` : ""}` : "Clima (o Caderno não traz)";
   } catch (err) { if (seq === NC.seq) { $("ncResumo").innerHTML = ""; $("ncErr").textContent = err.message; } }
-  ncRender();
-};
+  if (seq !== NC.seq) return;
+  if (NC.tid) await ncLerXls(); else ncRender();
+}
 function ncRender() {
-  const I = NC.info, arq = $("ncCad").files[0];
+  const I = NC.info, g = I && I.guardado, arq = $("ncCad").files[0] || (g ? { name: g.nome } : null);
   $("ncDrop").classList.toggle("tem", !!arq);
   $("ncDrop").innerHTML = arq ? `<b>${esc(arq.name)}</b><br><small>Arraste outro ou clique para trocar</small>` : "<b>Arraste o Caderno aqui</b> ou clique para escolher<br><small>.docx</small>";
-  $("ncEd").hidden = !I; $("ncOk").disabled = !I;
+  if (g && !$("ncCad").files[0]) $("ncDrop").innerHTML = `<b>${esc(g.nome)}</b><br><small>Caderno já guardado neste ensaio${g.em ? " em " + new Date(g.em).toLocaleDateString("pt-BR") : ""}. Arraste outro ou clique para trocar</small>`;
+  const px = $("ncXls").files[0]; $("ncXlsDrop").classList.toggle("tem", !!px);
+  $("ncXlsDrop").innerHTML = px ? `<b>${esc(px.name)}</b><br><small>Arraste outra ou clique para trocar</small>` : "<b>Arraste a planilha aqui</b> ou clique para escolher<br><small>.xls, opcional</small>";
+  $("ncEd").hidden = !I; $("ncOk").disabled = NC.lendo || !(I || NC.sis); $("ncTrocaBox").hidden = !(I && I.ensaio.troca); ncMuda();
   if (!I) { if (!arq) $("ncResumo").innerHTML = ""; return; }
   const E = I.ensaio, F = E.ficha || {};
-  const linhas = [["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
+  const linhas = [...(NC.tid ? [["Caderno", E.nomeCad || "–"]] : []), ["Delineamento", `${I.delineamento || "–"} · ${I.n_rep || "?"} repetições · parcela ${I.parcela || "–"}`],
     ["Instalação", F.data_instalacao ? F.data_instalacao.split("-").reverse().join("/") + ` (${I.aplicacoes} aplicação${I.aplicacoes === 1 ? "" : "ões"})` : "–"],
     ["Avaliações no Caderno", (I.aval || []).join("; ") || "–"]];
   let h = `<table><tbody>${linhas.map(r => `<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table>`;
@@ -163,9 +252,10 @@ function ncRender() {
   if (I.existente) h += `<div class="aviso">Já existe um ensaio chamado “${esc(I.existente.nome)}”. <a href="#" id="ncAbrir">Abrir o que já existe</a> ou mude o nome abaixo para criar outro.</div>`;
   $("ncResumo").innerHTML = h;
   if (I.existente) $("ncAbrir").onclick = e => { e.preventDefault(); ncFecha(); openTrial(I.existente.id, "ensaio"); };
-  $("ncTrts").tBodies[0].innerHTML = E.tratamentos.map((t, i) => `<tr><td>${esc(t.code)}</td><td><input type="text" data-i="${i}" data-k="sigla" value="${esc(t.sigla || "")}" style="width:64px"></td><td><input type="text" data-i="${i}" data-k="nome" value="${esc(t.nome || "")}"></td><td><input type="radio" name="ncCtrl" data-i="${i}"${t.ctrl ? " checked" : ""} aria-label="Testemunha ${esc(t.sigla || t.code)}"></td></tr>`).join("");
+  $("ncTrts").tBodies[0].innerHTML = E.tratamentos.map((t, i) => `<tr><td>${esc(t.code)}</td><td><input type="text" data-i="${i}" data-k="sigla" value="${esc(t.sigla || "")}" style="width:64px"${t.era && t.sigla ? ' readonly title="Sigla usada no croqui"' : ""}></td>${NC.tid ? `<td>${esc(t.era ? t.hoje || "–" : "novo")}</td>` : ""}<td><input type="text" data-i="${i}" data-k="nome" value="${esc(t.nome || "")}"></td><td><input type="radio" name="ncCtrl" data-i="${i}"${t.ctrl ? " checked" : ""} aria-label="Testemunha ${esc(t.sigla || t.code)}"></td></tr>`).join("");
   const C_ = E.croqui, ctrl = new Set(E.tratamentos.filter(t => t.ctrl).map(t => t.code));
-  $("ncCroqui").innerHTML = C_ ? `<p class="hint" style="margin:0 0 6px">${C_.rows} linhas × ${C_.cols} colunas, como no Caderno (código = tratamento + bloco, ex.: 3B). Depois é só posicionar no mapa em Croqui.</p><div style="overflow:auto"><table><tbody>${C_.cells.map(r => `<tr>${r.map(v => `<td${ctrl.has(String(v).replace(/[A-Z]$/, "")) ? ' class="ctrl"' : ""}>${esc(v || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
+  const mapaTxt = E.troca ? "Fica na mesma área do mapa: confira em Croqui se a posição das parcelas bate com o campo e processe os voos de novo, porque os índices são por parcela." : "Depois é só posicionar no mapa em Croqui.";
+  $("ncCroqui").innerHTML = E.manteve && !(E.troca && $("ncTroca").checked) ? `<p class="hint" style="margin:6px 0 0">${E.igual ? "O croqui do ensaio já é igual ao do Caderno." : E.presa ? "O croqui do Caderno é diferente, mas o atual fica: já há avaliações de campo ligadas às parcelas dele." : "O croqui atual do ensaio fica como está."}</p>` : C_ ? `<p class="hint" style="margin:0 0 6px">${C_.rows} linhas × ${C_.cols} colunas, como no Caderno (código = tratamento + bloco, ex.: 3B). ${mapaTxt}</p><div style="overflow:auto"><table><tbody>${C_.cells.map(r => `<tr>${r.map(v => `<td${ctrl.has(String(v).replace(/[A-Z]$/, "")) ? ' class="ctrl"' : ""}>${esc(v || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : '<p class="hint" style="margin:0">Sem croqui no Caderno: monte em Croqui depois de criar.</p>';
 }
 $("ncTrts").addEventListener("input", e => {
@@ -174,7 +264,9 @@ $("ncTrts").addEventListener("input", e => {
   if (e.target.type === "radio") { T.forEach((t, j) => t.ctrl = j === +i); ncRender(); } else T[+i][e.target.dataset.k] = e.target.value;
 });
 $("ncForm").onsubmit = async ev => {
-  ev.preventDefault(); if (!NC.info) return;
+  ev.preventDefault(); if (NC.lendo) return;
+  if (NC.tid) return ncAtualiza();
+  if (!NC.info) return;
   const E = NC.info.ensaio, nome = $("ncNome").value.trim();
   if (!nome) { $("ncErr").textContent = "Dê um nome ao ensaio."; return; }
   let ficha = $("ncFicha").checked ? { ...(E.ficha || {}) } : {};
@@ -191,6 +283,22 @@ $("ncForm").onsubmit = async ev => {
     ncFecha(); toast("Ensaio criado a partir do Caderno"); openTrial(t.id, "ensaio");
   } catch (err) { $("ncErr").textContent = err.message; $("ncOk").disabled = false; }
 };
+async function ncAtualiza() {
+  if (!NC.info && !NC.sis) return;
+  const tid = NC.tid, T = S.trial, cf = $("ncCad").files[0]; if (!T || T.id !== tid) { ncFecha(); return; }
+  const v = id => $(id).value.trim();
+  const body = NC.info ? { nome: v("ncNome"), cliente: v("ncCli"), local: v("ncLocal"), cultura: v("ncCult"), variedade: v("ncVar"), observacoes: NC.info.ensaio.observacoes || "",
+    tratamentos: ncTrts(), ficha: ncFichaNova(), croqui: ncCroqui() } : {};
+  if (NC.info && !body.nome) { $("ncErr").textContent = "Dê um nome ao ensaio."; return; }
+  if (NC.sis) body.campo = campoJunta(T.campo, NC.sis.avaliacoes);
+  $("ncOk").disabled = true; $("ncErr").textContent = "";
+  try {
+    await API.put("/api/ensaios/" + tid, body);
+    let guardou = true;
+    if (cf) { try { const fd = new FormData(); fd.append("caderno", cf); await API.upload(`/api/ensaios/${tid}/caderno`, fd); } catch (_) { guardou = false; } }
+    ncFecha(); await openTrial(tid, "ensaio"); toast(guardou ? "Ensaio atualizado" : "Ensaio atualizado, mas o arquivo do Caderno não ficou guardado");
+  } catch (err) { $("ncErr").textContent = err.message; $("ncOk").disabled = false; }
+}
 
 /* equipe */
 $("teamBtn").onclick = e => { e.preventDefault(); flushSave(); openTeam(); };
@@ -1417,6 +1525,29 @@ function renderCampo() {
   $("avPasteOk").onclick = () => { const m = pasteCampo(a, $("avPasteTxt").value, pp); $("avPasteMsg").hidden = false; $("avPasteMsg").textContent = m; save(); markDone(); setTimeout(renderCampo, 1200); };
   $("avDel").onclick = () => { if ($("avDel").dataset.sure !== "1") { $("avDel").dataset.sure = "1"; $("avDel").textContent = "Confirmar exclusão"; return; } T.campo = T.campo.filter(x => x !== a); curAv = null; save(); renderCampo(); markDone(); };
 }
+/* resumo da planilha lida: usado na tela Campo e na atualização pelo Caderno */
+function sisResumo(lida) {
+  const T = S.trial, ja = new Set((T.campo || []).map(a => (a.rotulo || "") + "|" + (a.data || "")));
+  const lin = lida.avaliacoes.map(a => `<tr><td>${esc(a.rotulo)}</td><td>${a.data ? esc(a.data.split("-").reverse().join("/")) : "–"}</td><td>${esc(a.vars.map(cvName).join(", "))}</td><td class="n">${Object.keys(a.valores).length}</td><td>${ja.has(a.rotulo + "|" + a.data) ? "substitui a que já existe" : "nova"}</td></tr>`).join("");
+  let h = `<b>Planilha do sistema: ${lida.avaliacoes.length} avaliação(ões)</b><p class="hint" style="margin:4px 0 8px">Vai a média de cada parcela (das amostras) em cada data. Repetição 1 = bloco A, 2 = B…</p>
+    <div class="tw"><table class="res"><thead><tr><th>Avaliação</th><th>Data</th><th>Variáveis</th><th class="n">Parcelas</th><th></th></tr></thead><tbody>${lin}</tbody></table></div>`;
+  if (lida.fora.length) h += `<div class="aviso">Parcelas da planilha que não estão no croqui (ficaram de fora): ${esc(lida.fora.slice(0, 12).join(", "))}${lida.fora.length > 12 ? "…" : ""}.</div>`;
+  if (lida.ignoradas.length) h += `<div class="aviso">Variáveis que o app ainda não tem e não foram importadas: ${esc(lida.ignoradas.join("; "))}.</div>`;
+  if ((lida.avisos || []).length) h += `<div class="aviso"><b>Confira na ficha de campo antes de importar (${lida.avisos.length})</b><ul style="margin:6px 0 0;padding-left:18px">${lida.avisos.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p style="margin:6px 0 0">O app não muda nenhum valor. Se for erro de digitação, corrija no sistema e exporte de novo.</p></div>`;
+  if ((lida.repetidas || []).length) h += `<div class="aviso">O croqui repete o tratamento no mesmo bloco, então estes valores ficaram de fora: ${esc(lida.repetidas.slice(0, 12).join(", "))}${lida.repetidas.length > 12 ? "…" : ""}. Escreva as parcelas com tratamento + bloco (ex.: 1A, 1B).</div>`;
+  return h;
+}
+/* avaliações da planilha entram na lista: mesma avaliação e data recebem os valores novos; o resto fica */
+function campoJunta(campo, avaliacoes) {
+  const L = structuredClone(campo || []);
+  avaliacoes.forEach((n, i) => {
+    const old = L.find(a => a.rotulo === n.rotulo && (a.data || "") === (n.data || ""));
+    if (old) { old.vars = [...new Set([...(old.vars || []), ...n.vars])]; old.valores = old.valores || {}; Object.entries(n.valores).forEach(([p, v]) => old.valores[p] = { ...(old.valores[p] || {}), ...v }); }
+    else L.push({ id: "a" + Date.now().toString(36) + i, rotulo: n.rotulo, data: n.data, vars: n.vars, valores: n.valores, origem: "sistema" });
+  });
+  L.sort((x, y) => (x.data || "9").localeCompare(y.data || "9"));
+  return L;
+}
 /* importar avaliações da planilha do sistema de ensaios (.xls com os valores por parcela) */
 let avSis = null, avSisSeq = 0;
 const avSisErro = m => { avSisSeq++; avSis = null; $("avSis").hidden = false; $("avSis").innerHTML = `<p class="err" style="margin:0">${esc(m)}</p>`; };
@@ -1446,24 +1577,13 @@ $("avSisFile").onchange = async () => {
     if (seq !== avSisSeq) return; // outra planilha foi solta enquanto esta era lida
     if (S.trial?.id !== tid) { box.hidden = true; return; }
     avSis = lida;
-    const T = S.trial, ja = new Set((T.campo || []).map(a => (a.rotulo || "") + "|" + (a.data || "")));
-    const lin = avSis.avaliacoes.map(a => `<tr><td>${esc(a.rotulo)}</td><td>${a.data ? esc(a.data.split("-").reverse().join("/")) : "–"}</td><td>${esc(a.vars.map(cvName).join(", "))}</td><td class="n">${Object.keys(a.valores).length}</td><td>${ja.has(a.rotulo + "|" + a.data) ? "substitui a que já existe" : "nova"}</td></tr>`).join("");
-    let h = `<b>Planilha do sistema: ${avSis.avaliacoes.length} avaliação(ões)</b><p class="hint" style="margin:4px 0 8px">Vai a média de cada parcela (das amostras) em cada data. Repetição 1 = bloco A, 2 = B…</p>
-      <div class="tw"><table class="res"><thead><tr><th>Avaliação</th><th>Data</th><th>Variáveis</th><th class="n">Parcelas</th><th></th></tr></thead><tbody>${lin}</tbody></table></div>`;
-    if (avSis.fora.length) h += `<div class="aviso">Parcelas da planilha que não estão no croqui (ficaram de fora): ${esc(avSis.fora.slice(0, 12).join(", "))}${avSis.fora.length > 12 ? "…" : ""}.</div>`;
-    if (avSis.ignoradas.length) h += `<div class="aviso">Variáveis que o app ainda não tem e não foram importadas: ${esc(avSis.ignoradas.join("; "))}.</div>`;
-    if ((avSis.avisos || []).length) h += `<div class="aviso"><b>Confira na ficha de campo antes de importar (${avSis.avisos.length})</b><ul style="margin:6px 0 0;padding-left:18px">${avSis.avisos.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p style="margin:6px 0 0">O app não muda nenhum valor. Se for erro de digitação, corrija no sistema e exporte de novo.</p></div>`;
+    let h = sisResumo(avSis);
     h += `<div class="btns"><button class="btn primary" id="avSisOk">Importar</button><button class="btn" id="avSisNo">Cancelar</button></div>`;
     box.innerHTML = h;
     $("avSisNo").onclick = () => { box.hidden = true; avSis = null; };
     $("avSisOk").onclick = () => {
       const T = S.trial; T.campo = T.campo || [];
-      avSis.avaliacoes.forEach((n, i) => {
-        const old = T.campo.find(a => a.rotulo === n.rotulo && (a.data || "") === (n.data || ""));
-        if (old) { old.vars = [...new Set([...(old.vars || []), ...n.vars])]; old.valores = old.valores || {}; Object.entries(n.valores).forEach(([p, v]) => old.valores[p] = { ...(old.valores[p] || {}), ...v }); }
-        else T.campo.push({ id: "a" + Date.now().toString(36) + i, rotulo: n.rotulo, data: n.data, vars: n.vars, valores: n.valores, origem: "sistema" });
-      });
-      T.campo.sort((x, y) => (x.data || "9").localeCompare(y.data || "9"));
+      T.campo = campoJunta(T.campo, avSis.avaliacoes);
       curAv = T.campo.length ? T.campo[T.campo.length - 1].id : null;
       box.hidden = true; toast(`${avSis.avaliacoes.length} avaliação(ões) importadas`); avSis = null; save(); renderCampo(); markDone();
     };
