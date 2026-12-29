@@ -683,7 +683,9 @@ function fitCorners() {
 }
 $("fitCorners").onclick = fitCorners;
 const CQ = { cRows: "rows", cCols: "cols", cMargin: "margin", gX: "gx", gY: "gy" };
-function fillCroq() { for (const [k, f] of Object.entries(CQ)) $(k).value = C()[f]; $("cRet").checked = C().retangular !== false; const pm = C().parcela_m || []; $("pLarg").value = pm[0] || ""; $("pComp").value = pm[1] || ""; renderCroqTbl(); }
+function fillCroq() { for (const [k, f] of Object.entries(CQ)) $(k).value = C()[f]; $("cRet").checked = C().retangular !== false; const pm = C().parcela_m || []; $("pLarg").value = pm[0] || ""; $("pComp").value = pm[1] || ""; renderCroqTbl();
+  // parcelas com código próprio (1A, 3B…) aparecem no mapa desde a abertura; só com a sigla (T1), o código seria repetido
+  const pp = parsedPlots(); $("lyPlotId").checked = pp.valid && !pp.rep && pp.plots.some(p => /\d[-_ ]?[A-Za-z]$/.test(p.id)); }
 for (const [k, f] of Object.entries(CQ)) $(k).addEventListener("input", e => {
   if (e.target.value === "") return; const v = Math.max(+e.target.min || 0, Math.min(+e.target.max || 99, parseInt(e.target.value) || 0));
   C()[f] = v; if (f === "rows" || f === "cols") renderCroqTbl(); croqStatus(); draw(); save();

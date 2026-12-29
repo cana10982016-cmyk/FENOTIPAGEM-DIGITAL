@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-29-mapa-codigo-parcela",
+      "data": "2026-12-29",
+      "tipo": "melhoria",
+      "titulo": "Código da parcela aparece no mapa",
+      "texto": "Quando o croqui tem tratamento e bloco (1A, 3B…), o Mapa já abre mostrando o código da parcela junto do tratamento. Para esconder, desmarque Parcela nas camadas.",
+      "onde": "Mapa"
+    },
+    {
       "id": "2026-12-29-croqui-referencia-girar",
       "data": "2026-12-29",
       "tipo": "correção",
