@@ -110,7 +110,7 @@
         <h2>Ensaio</h2>
         <p class="hint">Dados do experimento e dos tratamentos. O tratamento marcado como controle é a base do ganho. Tudo é salvo automaticamente.</p>
         <div class="btns" style="margin:0 0 4px"><button class="btn" id="cadAtualizar" type="button">Atualizar pelo Caderno de campo</button></div>
-        <p class="hint" style="margin-top:0">Lê o Caderno (.docx) e a planilha do sistema (.xls) e preenche local, cultura, variedade, ficha, clima, tratamentos e avaliações. Você confere antes de aplicar.</p>
+        <p class="hint" style="margin-top:0">Lê o Caderno (.docx) e a planilha do sistema (.xls) e preenche local, cultura, variedade, ficha, clima, tratamentos e avaliações. Usa os arquivos já guardados no ensaio; se não houver, pede para anexar. Você confere antes de aplicar.</p>
         <div class="field"><label for="tNome">Nome do ensaio</label><input type="text" id="tNome"></div>
         <div class="row2">
           <div class="field"><label for="tCliente">Cliente / usina</label><input type="text" id="tCliente"></div>
@@ -472,7 +472,8 @@
     <button type="button" class="dlg-x" id="ncX" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
     <h2 id="ncTit" style="font-family:var(--f-display);margin-top:0;padding-right:40px">Novo ensaio pelo Caderno</h2>
     <p class="hint" id="ncIntro" style="color:var(--muted);margin-top:0">Envie o Caderno de campo (.docx do sistema de ensaios); ele fica guardado no ensaio e não precisa ser enviado de novo. O app lê os tratamentos (com os números T como código, que é o que o laudo usa), o croqui, a ficha e o clima. Confira e ajuste antes de criar.</p>
-    <div class="field"><label for="ncCad">Caderno de campo (.docx)</label><div class="drop" id="ncDrop" tabindex="0" role="button" aria-describedby="ncErr"></div><input type="file" id="ncCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
+    <div id="ncGuard" class="card" style="padding:12px 14px;margin:0 0 12px" hidden></div>
+    <div class="field" id="ncCadBox"><label for="ncCad">Caderno de campo (.docx)</label><div class="drop" id="ncDrop" tabindex="0" role="button" aria-describedby="ncErr"></div><input type="file" id="ncCad" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></div>
     <div class="field" id="ncXlsBox" hidden><label for="ncXls">Planilha do sistema (.xls), com os valores das avaliações</label><div class="drop" id="ncXlsDrop" tabindex="0" role="button" aria-describedby="ncErr"></div><input type="file" id="ncXls" accept=".xls,.htm,.html,application/vnd.ms-excel,text/html" hidden></div>
     <div id="ncResumo"></div>
     <div id="ncEd" hidden>
@@ -502,7 +503,7 @@
   <div class="btns"><button class="btn primary" id="avaLigar" type="button" hidden>Ligar sincronização</button><button class="btn primary" id="avaRecarrega" type="button" hidden>Já instalei, recarregar</button><button class="btn" id="avaDesligar" type="button" hidden>Desligar</button><button class="btn" id="avaFecha" type="button">Fechar</button></div>
 </dialog>
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=67"></script>
+<script src="app.js?v=68"></script>
 <script src="plano-voo.js?v=4"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>

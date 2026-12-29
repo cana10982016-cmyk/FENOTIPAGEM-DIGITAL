@@ -115,3 +115,32 @@ def test_atualiza_sem_mexer_no_que_e_da_pessoa(c):
 def test_extensao_zip(c):
     z = zipfile.ZipFile(io.BytesIO(c.get("/avalia-extensao.zip").content))
     assert len(z.namelist()) == 4 and not any(b"__APP__" in z.read(n) for n in z.namelist())
+
+
+def test_guarda_caderno_e_planilha(c):
+    """O que chega do Avalia fica guardado: atualizar pelo Caderno lê os dois sem anexar de novo, com a folha de cada avaliação."""
+    h, e = _ext(c), ("2", "213 - CLIENTE", "Implantado", True)
+    c.post("/api/avalia/lista", headers=h, json={"estudos": [{"id": "9", "nome": "9 - X", "etapa": "Protocolo"}]})
+    assert _lista(c, h, e) == ["2"]
+    tid = _envia(c, h, "2").json()["ensaio"]
+    g = c.get(f"/api/ensaios/{tid}/caderno").json()
+    assert g["caderno"]["origem"] == g["planilha"]["origem"] == "Avalia" and g["caderno"]["em"] and g["planilha"]["em"]
+    r = c.post(f"/api/ensaios/{tid}/caderno/ler")
+    assert r.status_code == 200 and r.json()["guardado"]["nome"] == g["caderno"]["nome"]
+    r = c.post(f"/api/ensaios/{tid}/campo/sistema")
+    assert r.status_code == 200, r.text
+    campo = c.get(f"/api/ensaios/{tid}").json()["campo"]
+    assert {a["rotulo"]: a["valores"] for a in r.json()["avaliacoes"]} == {a["rotulo"]: a["valores"] for a in campo}
+    # estudo trazido antes de a planilha ser guardada vem mais uma vez, e só uma
+    d = avalia._ler()
+    del d["estudos"]["2"]["planilha"]
+    avalia._gravar(d)
+    assert _lista(c, h, e) == ["2"]
+    _envia(c, h, "2")
+    assert _lista(c, h, e) == []
+    # planilha enviada pela pessoa entra no lugar; excluir o ensaio apaga os arquivos
+    assert c.post(f"/api/ensaios/{tid}/planilha", files={"planilha": ("x.xls", b"nada")}).status_code == 422
+    assert c.post(f"/api/ensaios/{tid}/planilha", files={"planilha": ("nova.xls", _brutos())}).json()["planilha"]["nome"] == "nova.xls"
+    c.delete(f"/api/ensaios/{tid}")
+    from app import config
+    assert not list((config.DATA_DIR / "cadernos").glob(f"{tid}.*"))

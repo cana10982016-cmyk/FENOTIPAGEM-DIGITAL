@@ -159,7 +159,9 @@ def lista(body: ListaIn, _: User = Depends(_da_extensao), s: Session = Depends(g
             v = d["estudos"].setdefault(e.id, {})
             v["nome"], v["oferta"] = e.nome, False
             if v.get("tid") in existe:
-                if v.get("etapa") != e.etapa or _passou(v, REPETIR if v.get("erro") else REVER):
+                # estudos trazidos antes de o app guardar a planilha vêm mais uma vez
+                sem_planilha = "planilha" not in v and not v.get("erro")
+                if sem_planilha or v.get("etapa") != e.etapa or _passou(v, REPETIR if v.get("erro") else REVER):
                     velhos.append((v.get("em") or "", e.id))
                 continue
             iguais = _do_numero(s, e.nome)
@@ -284,10 +286,12 @@ def estudo(eid: str, caderno: UploadFile = File(...), planilha: UploadFile | Non
                 avisos.append(f"Tratamentos do Avalia que não estão no ensaio: {', '.join(so)}. Use Atualizar pelo Caderno de campo para incluir.")
             feito = "atualizado" if mudou else "sem mudança"
         s.commit()
-        main._caderno_salvar(t.id, cad, f"Caderno {re.sub(r'[^\w .()-]+', ' ', t.nome)[:120].strip()}.docx")
+        main._caderno_salvar(t.id, cad, f"Caderno {re.sub(r'[^\w .()-]+', ' ', t.nome)[:120].strip()}.docx", "Avalia")
+        if xls:
+            main._planilha_salvar(t.id, xls, f"Planilha {re.sub(r'[^\w .()-]+', ' ', t.nome)[:120].strip()}.xls", pl, "Avalia")
         d["pedidos"] = [i for i in d["pedidos"] if i != eid]
         _gravar(d)
-        _anota(eid, tid=t.id, etapa=etapa or v.get("etapa"), erro="", avisos=avisos, feito=feito, oferta=False)
+        _anota(eid, tid=t.id, etapa=etapa or v.get("etapa"), erro="", avisos=avisos, feito=feito, oferta=False, planilha=bool(xls))
         return {"ensaio": t.id, "feito": feito}
 
 

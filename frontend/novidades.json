@@ -2,6 +2,22 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-29-atualizar-guardados",
+      "data": "2026-12-29",
+      "tipo": "melhoria",
+      "titulo": "Atualizar pelo Caderno sem anexar de novo",
+      "texto": "O botão Atualizar pelo Caderno de campo agora usa o Caderno e a planilha que já estão guardados no ensaio e mostra a data de cada um. Os arquivos que chegam do Avalia também ficam guardados. Para usar um arquivo mais novo, clique em Trocar arquivos.",
+      "onde": "Ensaio"
+    },
+    {
+      "id": "2026-12-29-mapa-codigo-parcela",
+      "data": "2026-12-29",
+      "tipo": "melhoria",
+      "titulo": "Código da parcela aparece no mapa",
+      "texto": "Quando o croqui tem tratamento e bloco (1A, 3B…), o Mapa já abre mostrando o código da parcela junto do tratamento. Para esconder, desmarque Parcela nas camadas.",
+      "onde": "Mapa"
+    },
+    {
       "id": "2026-12-29-sincronizar-avalia",
       "data": "2026-12-29",
       "tipo": "novidade",

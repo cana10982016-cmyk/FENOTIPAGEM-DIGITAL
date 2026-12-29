@@ -510,7 +510,7 @@ def delete_trial(tid: int, u: User = Depends(current_user), s: Session = Depends
         s.execute(delete(PreviewImage).where(PreviewImage.voo_id.in_(fids)))
     s.delete(t)
     s.commit()
-    paths += [str(_caderno_path(tid)), str(_caderno_path(tid).with_suffix(".json"))]
+    paths += [str(_caderno_path(tid)), str(_caderno_path(tid).with_suffix(".json")), str(_planilha_path(tid)), str(_planilha_path(tid).with_suffix(".xls.json"))]
     for p in paths:
         Path(p).unlink(missing_ok=True)
     return {"ok": True}
@@ -1896,12 +1896,19 @@ def _ler_upload(f: UploadFile, maximo: int, nome: str) -> bytes:
 
 
 @app.post("/api/ensaios/{tid}/campo/sistema")
-def campo_sistema_ler(tid: int, planilha: UploadFile = File(...), previa: str = Form(""), _: User = Depends(current_user), s: Session = Depends(get_session)):
+def campo_sistema_ler(tid: int, planilha: UploadFile | None = File(None), previa: str = Form(""), _: User = Depends(current_user), s: Session = Depends(get_session)):
     """Lê a planilha .xls do sistema de ensaios (valores por parcela) e devolve as avaliações de campo para conferir e importar.
-    previa: JSON com tratamentos e croqui ainda não salvos (atualização pelo Caderno), usados no lugar dos do ensaio."""
+    previa: JSON com tratamentos e croqui ainda não salvos (atualização pelo Caderno), usados no lugar dos do ensaio.
+    Sem arquivo, usa a planilha guardada no ensaio."""
     from . import campo_sistema
     t = get_trial(s, tid)
-    dados = _ler_upload(planilha, _CADERNO_MAX, "Planilha")
+    plano = None
+    if planilha is not None and planilha.filename:
+        dados = _ler_upload(planilha, _CADERNO_MAX, "Planilha")
+    elif _planilha_path(tid).exists():
+        dados, plano = _planilha_path(tid).read_bytes(), _meta(_planilha_path(tid).with_suffix(".xls.json")).get("plano")
+    else:
+        raise HTTPException(422, "Este ensaio ainda não tem planilha guardada. Envie o arquivo .xls.")
     trts, croqui = t.tratamentos or [], t.croqui or {}
     if previa:
         try:
@@ -1915,7 +1922,7 @@ def campo_sistema_ler(tid: int, planilha: UploadFile = File(...), previa: str = 
     if not plots:
         raise HTTPException(422, "Monte o croqui do ensaio antes (parcelas como 1A, 2B...), para eu saber em que parcela vai cada valor.")
     try:
-        out = campo_sistema.para_avaliacoes(campo_sistema.ler(dados), plots)
+        out = campo_sistema.para_avaliacoes(campo_sistema.ler(dados, plano), plots)
     except campo_sistema.PlanilhaErro as ex:
         raise HTTPException(422, str(ex))
     if not out["avaliacoes"] and out["repetidas"]:
@@ -1945,23 +1952,47 @@ def _caderno_path(tid: int) -> Path:
     return config.DATA_DIR / "cadernos" / f"{tid}.docx"
 
 
-def _caderno_salvar(tid: int, dados: bytes, nome: str | None) -> None:
+def _planilha_path(tid: int) -> Path:
+    return config.DATA_DIR / "cadernos" / f"{tid}.xls"
+
+
+def _meta(p: Path) -> dict:
+    try:
+        return json.loads(p.read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _planilha_salvar(tid: int, dados: bytes, nome: str | None, plano: list | None = None, origem: str = "") -> None:
+    """Guarda a planilha das avaliações no ensaio. plano: planejamento do Avalia, que diz a folha de cada avaliação."""
+    p = _planilha_path(tid)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(dados)
+    p.with_suffix(".xls.json").write_text(json.dumps({"nome": nome or "planilha.xls", "em": datetime.now(timezone.utc).isoformat(), "plano": plano, "origem": origem}), encoding="utf8")
+
+
+def _planilha_info(tid: int) -> dict | None:
+    p = _planilha_path(tid)
+    if not p.exists():
+        return None
+    m = _meta(p.with_suffix(".xls.json"))
+    return {"nome": m.get("nome") or "planilha.xls", "em": m.get("em"), "origem": m.get("origem") or ""}
+
+
+def _caderno_salvar(tid: int, dados: bytes, nome: str | None, origem: str = "") -> None:
     """Guarda o Caderno no ensaio, para o laudo não pedir o arquivo de novo."""
     p = _caderno_path(tid)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(dados)
-    p.with_suffix(".json").write_text(json.dumps({"nome": nome or "Caderno.docx", "em": datetime.now(timezone.utc).isoformat()}), encoding="utf8")
+    p.with_suffix(".json").write_text(json.dumps({"nome": nome or "Caderno.docx", "em": datetime.now(timezone.utc).isoformat(), "origem": origem}), encoding="utf8")
 
 
 def _caderno_info(tid: int) -> dict | None:
     p = _caderno_path(tid)
     if not p.exists():
         return None
-    try:
-        meta = json.loads(p.with_suffix(".json").read_text(encoding="utf8"))
-    except (OSError, ValueError):
-        meta = {}
-    return {"nome": meta.get("nome") or "Caderno.docx", "em": meta.get("em")}
+    meta = _meta(p.with_suffix(".json"))
+    return {"nome": meta.get("nome") or "Caderno.docx", "em": meta.get("em"), "origem": meta.get("origem") or ""}
 
 
 def _caderno_dados(tid: int, caderno: UploadFile | None) -> bytes:
@@ -1983,9 +2014,23 @@ def _caderno_dados(tid: int, caderno: UploadFile | None) -> bytes:
 
 @app.get("/api/ensaios/{tid}/caderno")
 def caderno_guardado(tid: int, _: User = Depends(current_user), s: Session = Depends(get_session)):
-    """Se o ensaio já tem Caderno de campo guardado (nome do arquivo e quando)."""
+    """Se o ensaio já tem Caderno de campo e planilha guardados (nome do arquivo, quando e de onde veio)."""
     get_trial(s, tid)
-    return {"caderno": _caderno_info(tid)}
+    return {"caderno": _caderno_info(tid), "planilha": _planilha_info(tid)}
+
+
+@app.post("/api/ensaios/{tid}/planilha")
+def planilha_guardar(tid: int, planilha: UploadFile = File(...), _: User = Depends(current_user), s: Session = Depends(get_session)):
+    """Guarda a planilha das avaliações no ensaio, para a próxima atualização não pedir o arquivo."""
+    from . import campo_sistema
+    get_trial(s, tid)
+    dados = _ler_upload(planilha, _CADERNO_MAX, "Planilha")
+    try:
+        campo_sistema.ler(dados)
+    except campo_sistema.PlanilhaErro as ex:
+        raise HTTPException(422, str(ex))
+    _planilha_salvar(tid, dados, planilha.filename)
+    return {"planilha": _planilha_info(tid)}
 
 
 @app.post("/api/ensaios/{tid}/caderno")
