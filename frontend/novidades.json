@@ -2,6 +2,14 @@
   "_como_usar": "Para anunciar uma novidade no sininho, acrescente um item NO TOPO da lista 'itens', com um 'id' novo (nunca reaproveite). Quem ainda não viu o id passa a ver o número vermelho no sininho.",
   "itens": [
     {
+      "id": "2026-12-29-atualizar-pelo-caderno",
+      "data": "2026-12-29",
+      "tipo": "novidade",
+      "titulo": "Atualize um ensaio pelo Caderno e pela planilha",
+      "texto": "Na tela Ensaio, clique em Atualizar pelo Caderno de campo e envie o Caderno (.docx), a planilha do sistema (.xls) ou os dois. O app preenche local, cultura, variedade, ficha, clima, tratamentos e avaliações de campo, e mostra o que muda antes de aplicar. Os voos e o link do cliente ficam como estão, e o croqui só muda se você marcar.",
+      "onde": "Ensaio"
+    },
+    {
       "id": "2026-12-29-campo-arrastar-planilha",
       "data": "2026-12-29",
       "tipo": "novidade",

@@ -122,3 +122,24 @@ def test_planilha_quebrada():
     import pytest
     with pytest.raises(campo_sistema.PlanilhaErro):
         campo_sistema.ler(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1lixo")
+
+
+def test_previa_e_tratamento_repetido_no_bloco():
+    """Atualização pelo Caderno: a planilha é lida com o croqui que vai ficar, sem salvar nada; parcela ambígua não recebe valor."""
+    import json
+    trts = [{"code": str(i), "sigla": f"T{i}", "nome": "", "ctrl": i == 1} for i in (1, 2, 3)]
+    with TestClient(app) as c:
+        tok = c.post("/api/auth/login", json={"email": os.environ["ADMIN_EMAIL"], "senha": os.environ["ADMIN_PASSWORD"]}).json()["token"]
+        c.headers["Authorization"] = f"Bearer {tok}"
+        velho = {"rows": 2, "cols": 4, "cells": [["T1", "T2", "T3", "T1"], ["T1", "T2", "T3", ""]]}
+        tid = c.post("/api/ensaios", json={"nome": "Prévia", "tratamentos": trts, "croqui": velho}).json()["id"]
+        url, arq = f"/api/ensaios/{tid}/campo/sistema", {"planilha": ("p.xls", _planilha())}
+        r = c.post(url, files=arq).json()
+        assert r["repetidas"] == ["T1R1"] and r["fora"] == []
+        assert all(not k.startswith("T1-L1") for a in r["avaliacoes"] for k in a["valores"])
+        novo = {"rows": 2, "cols": 3, "cells": [["1A", "2A", "3A"], ["1B", "2B", "3B"]]}
+        r = c.post(url, files=arq, data={"previa": json.dumps({"tratamentos": trts, "croqui": novo})}).json()
+        assert r["repetidas"] == [] and set(r["avaliacoes"][0]["valores"]) == {"1A", "2A", "3A", "1B", "2B", "3B"}
+        assert c.get(f"/api/ensaios/{tid}").json()["croqui"] == velho
+        assert c.post(url, files=arq, data={"previa": "nada"}).status_code == 422
+        assert c.post(f"/api/ensaios/{tid}/caderno/ler").status_code == 422  # sem arquivo e sem Caderno guardado

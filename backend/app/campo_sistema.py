@@ -261,20 +261,27 @@ def ler(dados: bytes) -> dict:
 
 def para_avaliacoes(lido: dict, plots: list) -> dict:
     """Avaliações no formato do app, com as parcelas do croqui do ensaio (tratamento + bloco: rep 1 = bloco A)."""
-    por_tb = {}
+    por_tb, rep = {}, set()
     for p in plots:
         if p.trt and p.bloco:
-            por_tb[(str(p.trt.get("code")), p.bloco)] = p.id
-    avs, fora = [], set()
+            k = (str(p.trt.get("code")), p.bloco)
+            if k in por_tb:
+                rep.add(k)
+            por_tb[k] = p.id
+    for k in rep:  # duas parcelas do mesmo tratamento no mesmo bloco: não dá para saber de qual é o valor
+        del por_tb[k]
+    avs, fora, repetidas = [], set(), set()
     for rot, d in lido["datas"].items():
         val = {}
         for (t, r), vs in d["valores"].items():
-            pid = por_tb.get((str(t), chr(64 + r) if 1 <= r <= 26 else ""))
+            k_ = (str(t), chr(64 + r) if 1 <= r <= 26 else "")
+            pid = por_tb.get(k_)
             if not pid:
-                fora.add(f"T{t}R{r}")
+                (repetidas if k_ in rep else fora).add(f"T{t}R{r}")
                 continue
             val[pid] = {k: f"{v:.2f}".rstrip("0").rstrip(".").replace(".", ",") for k, v in vs.items()}
         if val:
             avs.append({"rotulo": rot, "data": d["data"], "vars": d["vars"], "valores": val, "origem": "sistema"})
-    return {"avaliacoes": avs, "fora": sorted(fora, key=lambda s: [int(x) for x in re.findall(r"\d+", s)]),
+    ordem = lambda s: [int(x) for x in re.findall(r"\d+", s)]  # noqa: E731
+    return {"avaliacoes": avs, "fora": sorted(fora, key=ordem), "repetidas": sorted(repetidas, key=ordem),
             "ignoradas": lido["ignoradas"], "avisos": lido.get("avisos", [])}
