@@ -1494,13 +1494,13 @@ const CV = {
   POL: ["Pol da cana", "%", 2], BRIX: ["Brix", "%", 2], FIBRA: ["Fibra", "%", 2], AR: ["Açúcares redutores", "%", 2], PUREZA: ["Pureza", "%", 1],
   BAGACO: ["Bagaço", "t/ha", 1], PALHA: ["Palha", "t/ha", 1], ENERGIA: ["Energia (cogeração)", "MWh/ha", 1],
   COMPR: ["Comprimento do colmo", "cm", 1], DIAM: ["Diâmetro do colmo", "cm", 2], PERF: ["Número de perfilhos", "nº", 1], COLMOS: ["Colmos por metro", "colmos/m", 1], ALT_CAMPO: ["Altura medida no campo", "cm", 1],
-  SEV: ["Severidade de doença", "%", 1], SEV_F1: ["Severidade na folha +1", "%", 1], SEV_F2: ["Severidade na folha +2", "%", 1], SEV_F3: ["Severidade na folha +3", "%", 1], NOTA: ["Nota de severidade", "nota", 1], INC: ["Incidência de doença", "%", 1],
+  SEV: ["Severidade de doença", "%", 1], SEV_F1: ["Severidade na folha +1", "%", 1], SEV_F2: ["Severidade na folha +2", "%", 1], SEV_F3: ["Severidade na folha +3", "%", 1], SEV_G: ["Severidade geral", "%", 1], NOTA: ["Nota de severidade", "nota", 1], INC: ["Incidência de doença", "%", 1],
 };
 // doenças: menor é melhor; a doença avaliada e a escala ficam guardadas na avaliação
-const DOENCA = ["SEV", "SEV_F1", "SEV_F2", "SEV_F3", "NOTA", "INC"], DOENCAS = ["Estria vermelha", "Ferrugem marrom", "Ferrugem alaranjada", "Mancha parda", "Mancha anelar", "Carvão", "Escaldadura", "Podridão vermelha"];
+const DOENCA = ["SEV", "SEV_F1", "SEV_F2", "SEV_F3", "SEV_G", "NOTA", "INC"], DOENCAS = ["Estria vermelha", "Ferrugem marrom", "Ferrugem alaranjada", "Mancha parda", "Mancha anelar", "Carvão", "Escaldadura", "Podridão vermelha"];
 const ESCALAS = { SEV: "% de área foliar com lesão (0 a 100)", NOTA: "nota 1 a 9 (1 = sem sintoma, 9 = máxima)", INC: "% de plantas ou folhas com sintoma" };
-for (const k of ["SEV_F1", "SEV_F2", "SEV_F3"]) ESCALAS[k] = ESCALAS.SEV;
-const CVN = { SEV: "Severidade", SEV_F1: "Severidade folha +1", SEV_F2: "Severidade folha +2", SEV_F3: "Severidade folha +3", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", COLMOS: "Colmos/m", TCH_EST: "TCH estimado", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
+for (const k of ["SEV_F1", "SEV_F2", "SEV_F3", "SEV_G"]) ESCALAS[k] = ESCALAS.SEV;
+const CVN = { SEV: "Severidade", SEV_F1: "Severidade folha +1", SEV_F2: "Severidade folha +2", SEV_F3: "Severidade folha +3", SEV_G: "Severidade geral", NOTA: "Nota de doença", INC: "Incidência", BAGACO: "Bagaço", COMPR: "Comprimento", DIAM: "Diâmetro", ALT_CAMPO: "Altura", COLMOS: "Colmos/m", TCH_EST: "TCH estimado", ENERGIA: "Energia", PERF: "Perfilhos", PUREZA: "Pureza", FIBRA: "Fibra", BRIX: "Brix", POL: "Pol" };
 const cvName = k => CVN[k] || k;
 // os índices de campo entram no mesmo catálogo usado pelos gráficos e tabelas
 for (const [k, [l, u, d]] of Object.entries(CV)) IDX[k] = { l: ["TCH", "ATR", "TAH", "AR"].includes(k) ? `${l} (${k})` : l, u, d, campo: true, inv: DOENCA.includes(k), desc: k === "TAH" ? "TCH × ATR / 1000." : k === "TCH_EST" ? "Diâmetro² × colmos/m × altura × 0,007854 / espaçamento (Landell & Silva, 1995)." : DOENCA.includes(k) ? "Avaliado no campo. Quanto menor, melhor." : "Medido no campo." };
