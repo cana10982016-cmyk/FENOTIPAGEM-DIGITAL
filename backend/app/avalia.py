@@ -17,7 +17,7 @@ import threading
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -213,11 +213,11 @@ def _junta_campo(atual: list, novas: list) -> list:
     return sorted(L, key=lambda a: a.get("data") or "9")
 
 
-def _avaliacoes(t: Trial, planilha: bytes | None, avisos: list) -> list:
+def _avaliacoes(t: Trial, planilha: bytes | None, avisos: list, plano: list | None = None) -> list:
     if not planilha:
         return []
     try:
-        r = campo_sistema.para_avaliacoes(campo_sistema.ler(planilha), plots_of(t.croqui or {}, t.tratamentos or []))
+        r = campo_sistema.para_avaliacoes(campo_sistema.ler(planilha, plano), plots_of(t.croqui or {}, t.tratamentos or []))
     except campo_sistema.PlanilhaErro:
         return []  # estudo recém-instalado: a planilha ainda não tem valores
     fora = r["fora"] + r["repetidas"]
@@ -228,12 +228,16 @@ def _avaliacoes(t: Trial, planilha: bytes | None, avisos: list) -> list:
 
 
 @rotas.post("/api/avalia/estudo/{eid}")
-def estudo(eid: str, caderno: UploadFile = File(...), planilha: UploadFile | None = File(None), etapa: str = Header("", alias="X-Etapa"),
+def estudo(eid: str, caderno: UploadFile = File(...), planilha: UploadFile | None = File(None), plano: str = Form("", max_length=200_000), etapa: str = Header("", alias="X-Etapa"),
            u: User = Depends(_da_extensao), s: Session = Depends(get_session)):
     """Cria ou atualiza o ensaio com o Caderno e a planilha do estudo."""
     from . import laudo_word, main
     cad = main._ler_upload(caderno, main._CADERNO_MAX, "Caderno")
     xls = main._ler_upload(planilha, main._CADERNO_MAX, "Planilha") if planilha is not None else None
+    try:
+        pl = [p for p in json.loads(plano or "[]") if isinstance(p, dict) and all(isinstance(a, dict) for a in p.get("av") or [])]
+    except (ValueError, TypeError):
+        pl = []
     with _trava:
         d = _ler()
         v = d["estudos"].get(eid)
@@ -259,11 +263,11 @@ def estudo(eid: str, caderno: UploadFile = File(...), planilha: UploadFile | Non
                       croqui={"kind": None, "corners": None, "rows": 4, "cols": 6, "margin": 8, "gx": 4, "gy": 5, "cells": [], **(E.get("croqui") or {})},
                       **{k: E.get(k) or "" for k in ("cliente", "local", "cultura", "variedade", "observacoes")},
                       tratamentos=E["tratamentos"], ficha=E["ficha"])
-            t.campo = _junta_campo([], _avaliacoes(t, xls, avisos))
+            t.campo = _junta_campo([], _avaliacoes(t, xls, avisos, pl))
             s.add(t)
             feito = "criado"
         else:
-            avs = _avaliacoes(t, xls, avisos)
+            avs = _avaliacoes(t, xls, avisos, pl)
             campo = _junta_campo(t.campo or [], avs)
             ficha = dict(t.ficha or {})
             for k, x in E["ficha"].items():

@@ -13,7 +13,10 @@ const arquivo = async (url, opt) => {
 };
 
 async function envia(e, k) {
-  const avs = [...new Set((await json("/avaliacao/getAvaliacaoPlanejamento?id=" + e.id, k)).filter(a => a.idAlvo && a.idAvaliacao_tipo).map(a => a.idAlvo + "_" + a.idAvaliacao_tipo))];
+  const planej = await json("/avaliacao/getAvaliacaoPlanejamento?id=" + e.id, k);
+  // descrição de cada avaliação (ex.: "15 DAA +2"): diz a folha avaliada, que a planilha não traz
+  const plano = planej.map(a => ({ tipo: a.Avaliacao_Tipo || "", alvo: a.Alvo || "", av: (a.planejamento || []).map(p => ({ dias: String(p.Dias ?? ""), descricao: p.Descricao || "" })) }));
+  const avs = [...new Set(planej.filter(a => a.idAlvo && a.idAvaliacao_tipo).map(a => a.idAlvo + "_" + a.idAvaliacao_tipo))];
   // mesmas opções que a tela do Avalia já traz marcadas em Caderno de Campo e em Exportar Avaliações > Dados Brutos
   const q = new URLSearchParams({ estatistica: "on", tipoEstat: "1", probabilidade: "5", transf_xls: "0", eff: "abbot", casas_decimais_caderno: "1", subtipoamostras: "padrao", exibe_foto_google: "0", gerarestatistica: avs.length ? "sim" : "nao" });
   const f = new FormData();
@@ -24,7 +27,7 @@ async function envia(e, k) {
   }
   const caderno = await arquivo(`/caderno/exportar/${e.id}?${q}`);
   const planilha = avs.length ? await arquivo(`/estudo/exportarXls/${e.id}?api_front_key=${encodeURIComponent(k)}`, { method: "POST", body: f }) : null;
-  await app({ acao: "estudo", id: e.id, etapa: e.etapa, caderno, planilha });
+  await app({ acao: "estudo", id: e.id, etapa: e.etapa, caderno, planilha, plano: JSON.stringify(plano) });
 }
 
 async function confere() {

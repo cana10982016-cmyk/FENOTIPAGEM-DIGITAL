@@ -25,10 +25,15 @@ VARS = {
     "ALT_CAMPO": ("Altura medida no campo", "cm", 1),
     # doenças (estria vermelha, ferrugem, mancha parda...): a doença e a escala ficam na avaliação
     "SEV": ("Severidade de doença", "%", 1),
+    # severidade avaliada em cada folha, contada a partir do topo (+1 é a primeira com aurícula visível)
+    "SEV_F1": ("Severidade na folha +1", "%", 1),
+    "SEV_F2": ("Severidade na folha +2", "%", 1),
+    "SEV_F3": ("Severidade na folha +3", "%", 1),
     "NOTA": ("Nota de severidade", "nota", 1),
     "INC": ("Incidência de doença", "%", 1),
 }
-DOENCA = ("SEV", "NOTA", "INC")  # quanto menor, melhor
+FOLHAS = {1: "SEV_F1", 2: "SEV_F2", 3: "SEV_F3"}
+DOENCA = ("SEV", "SEV_F1", "SEV_F2", "SEV_F3", "NOTA", "INC")  # quanto menor, melhor
 DERIVADAS = {"TAH": ("TCH", "ATR"), "TCH_EST": ("COLMOS", "ALT_CAMPO", "DIAM")}
 ESPAC_PADRAO = 1.5  # m entre linhas, quando a ficha não diz
 
