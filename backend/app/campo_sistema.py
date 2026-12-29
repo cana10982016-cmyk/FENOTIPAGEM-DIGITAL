@@ -27,7 +27,7 @@ MAPA = [
 
 # nestas variáveis zero é célula sem medida; em severidade, incidência e nota, zero é um valor real
 SEM_ZERO = {"PERF", "ALT_CAMPO", "DIAM", "COMPR", "COLMOS", "TCH", "ATR", "TAH", "BRIX", "POL", "FIBRA", "PUREZA", "AR"}
-NOMES = {"PERF": "Perfilhos", "ALT_CAMPO": "Altura", "DIAM": "Diâmetro", "COMPR": "Comprimento", "COLMOS": "Colmos", "SEV": "Severidade", "SEV_G": "Severidade geral", "INC": "Incidência", "NOTA": "Nota"}
+NOMES = {"PERF": "Perfilhos", "ALT_CAMPO": "Altura", "DIAM": "Diâmetro", "COMPR": "Comprimento", "COLMOS": "Colmos", "SEV": "Severidade", "SEV_G": "Severidade geral (folha +3)", "INC": "Incidência", "NOTA": "Nota"}
 
 
 class PlanilhaErro(ValueError):
@@ -214,7 +214,7 @@ def _ler_linhas(folhas: list, plano: list | None = None) -> dict:
             lidas.append({"k": k, "nome": alvo, "rots": [re.sub(r"\s+", "", cab[j]) for j in cols], "corpo": corpo,
                           "tem": any(v is not None for _, _, a in corpo for v in a),
                           "geral": all(_sem_acento(x).strip() == "geral" for x in re.split(r"\s+-\s+", alvo)[1:])})
-    # severidade geral junto com a de uma doença: são medidas diferentes, cada uma na sua variável. Vale pela estrutura da
+    # severidade geral (avaliada só na folha +3) junto com a de uma doença: são medidas diferentes, cada uma na sua variável. Vale pela estrutura da
     # planilha, mesmo sem valores ainda, para a variável não mudar de uma sincronização para outra
     if any(tb["k"] == "SEV" and not tb["geral"] for tb in lidas):
         for tb in lidas:

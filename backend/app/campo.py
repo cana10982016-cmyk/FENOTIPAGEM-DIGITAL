@@ -29,7 +29,7 @@ VARS = {
     "SEV_F1": ("Severidade na folha +1", "%", 1),
     "SEV_F2": ("Severidade na folha +2", "%", 1),
     "SEV_F3": ("Severidade na folha +3", "%", 1),
-    "SEV_G": ("Severidade geral", "%", 1),
+    "SEV_G": ("Severidade geral (folha +3)", "%", 1),
     "NOTA": ("Nota de severidade", "nota", 1),
     "INC": ("Incidência de doença", "%", 1),
 }
