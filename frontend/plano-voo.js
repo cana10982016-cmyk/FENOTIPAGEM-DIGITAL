@@ -89,6 +89,18 @@ function pvPlanejar(area, o) {
   };
 }
 
+// área do ensaio pelo Caderno: colunas × largura e linhas × comprimento da parcela ("8 X 6 m" = comprimento × largura)
+function pvDimsCaderno(croqui, parcela) {
+  const m = String(parcela || "").replace(/,/g, ".").match(/(\d+(?:\.\d+)?)\s*m?\s*[x×]\s*(\d+(?:\.\d+)?)/i);
+  if (!m || !croqui || !(croqui.rows > 0) || !(croqui.cols > 0) || !(+m[1] > 0) || !(+m[2] > 0)) return null;
+  return { w: croqui.cols * +m[2], l: croqui.rows * +m[1], cols: croqui.cols, rows: croqui.rows, comp: +m[1], larg: +m[2] };
+}
+// retângulo w × l (m) centrado em [lat, lon]; ang = rumo do comprimento, em graus a partir do norte, sentido horário
+function pvRetangulo(centro, w, l, ang) {
+  const pj = pvProj(centro[0], centro[1]), t = ang * Math.PI / 180, s = Math.sin(t), c = Math.cos(t);
+  return [[-w / 2, l / 2], [w / 2, l / 2], [w / 2, -l / 2], [-w / 2, -l / 2]].map(([x, y]) => pj.from([x * c + y * s, y * c - x * s]));
+}
+
 const pvN = (x, d) => Number(x).toFixed(d);
 // missão do Litchi (Mission Hub › Missões › Importar). Altura relativa à decolagem; foto a cada X m na linha.
 function pvLitchiCsv(plano, parte) {
@@ -120,11 +132,11 @@ ${rotas}</Document></kml>
 `;
 }
 
-if (typeof module !== "undefined") module.exports = { pvPlanejar, pvLitchiCsv, pvKml, pvProj, pvClip, PV_DRONES };
+if (typeof module !== "undefined") module.exports = { pvPlanejar, pvLitchiCsv, pvKml, pvProj, pvClip, pvDimsCaderno, pvRetangulo, PV_DRONES };
 
 /* ---------------------------------------------------------------- tela */
 if (typeof document !== "undefined" && document.getElementById("vooView")) (function () {
-  let map = null, L = null, lyArea = null, lyRota = null, lyPino = null, cadSeq = 0, marks = [], desenhando = false, plano = null;
+  let map = null, L = null, lyArea = null, lyRota = null, lyPino = null, mover = null, lyEns = null, cadDims = null, cadSeq = 0, marks = [], desenhando = false, plano = null;
   const cfg = () => { const a = S.trial.ajustes || (S.trial.ajustes = {}); return a.plano_voo || (a.plano_voo = Object.assign({}, PV_PADRAO)); };
   const F = { pvAlt: "alt", pvFo: "fo", pvSo: "so", pvMargem: "margem", pvVmax: "vmax" };
 
@@ -161,7 +173,7 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     setTimeout(() => map.invalidateSize(), 50);
     const a = c.area && c.area.length >= 3 ? c.area : croquiArea();
     if (!c.area && a) c.area = a.map(p => p.slice());
-    cadSeq++; $("pvCadBox").hidden = true; $("pvCaderno").disabled = false;
+    cadSeq++; cadDims = null; $("pvCadBox").hidden = true; $("pvCaderno").disabled = false;
     desenharArea(); desenharPino(); calc();
     enquadrar();
   }
@@ -178,24 +190,54 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     // a ponta do pino (canto de baixo, depois de girar 45°) cai em cima da coordenada
     lyPino = L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "", html: '<i class="pv-pino"></i>', iconSize: [20, 20], iconAnchor: [10, 24] }) }).addTo(map);
   }
-  function cadMostra(txt, botao) { $("pvCadSt").textContent = txt; $("pvCadOutro").textContent = botao || "Usar outro Caderno (.docx)"; $("pvCadBox").hidden = false; }
+  function cadMostra(txt, botao) { $("pvCadSt").textContent = txt; $("pvCadOutro").textContent = botao || "Usar outro Caderno (.docx)"; $("pvCadArea").hidden = true; $("pvCadBox").hidden = false; }
+  const temArea = () => { const a = cfg().area; return !!(a && a.length >= 3); };
+  // monta (ou refaz) a área retangular do Caderno em volta do ponto
+  function montarRet() {
+    const c = cfg(), d = cadDims; if (!d || !c.ponto) return;
+    pararDesenho();
+    c.ret = { c: c.ponto.slice(), w: d.w, l: d.l, ang: 0, folga: 15, txt: `${d.cols} colunas × ${fmt(d.larg, 1)} m e ${d.rows} linhas × ${fmt(d.comp, 1)} m, como no Caderno, sem contar carreadores.` };
+    $("pvCadArea").hidden = true; aplicarRet(); save(); enquadrar();
+  }
+  // a área do voo é o ensaio mais a margem de erro da posição (GPS, e o ponto que pode não ser o centro)
+  const retArea = r => pvRetangulo(r.c, r.w + 2 * r.folga, r.l + 2 * r.folga, r.ang), retEnsaio = r => pvRetangulo(r.c, r.w, r.l, r.ang);
+  function aplicarRet() { const c = cfg(); c.area = retArea(c.ret); desenharArea(); calc(); }
+  function soltarRet() { delete cfg().ret; if (mover) mover.remove(); if (lyEns) lyEns.remove(); mover = lyEns = null; $("pvRetBox").hidden = true; }
+  function pararDesenho() { desenhando = false; $("pvDesenhar").textContent = "Desenhar no mapa"; $("pvDesenhar").classList.remove("on"); if (map) map.getContainer().style.cursor = ""; }
+  function desenharRet() {
+    if (mover) mover.remove(); if (lyEns) lyEns.remove(); mover = lyEns = null;
+    const r = cfg().ret; $("pvRetBox").hidden = !r; if (!r) return;
+    $("pvRetTxt").textContent = `${r.txt} O Caderno não diz a direção nem se o ponto é o centro ou um canto: gire aqui e arraste o botão verde do mapa até o tracejado cair em cima do ensaio. A margem de erro aumenta a área voada em volta dele.`;
+    for (const [id, k] of [["pvRetW", "w"], ["pvRetL", "l"], ["pvRetFolga", "folga"], ["pvRetAng", "ang"]]) if (document.activeElement !== $(id)) $(id).value = r[k];
+    $("pvRetAngV").textContent = r.ang + "°";
+    if (r.folga > 0) lyEns = L.polygon(retEnsaio(r), { color: "#fff", weight: 2, dashArray: "6 5", fill: false, interactive: false }).addTo(map);
+    mover = L.marker(r.c, { draggable: true, zIndexOffset: 500, title: "Arraste para mover a área", icon: L.divIcon({ className: "pv-mover", html: "✥", iconSize: [30, 30] }) }).addTo(map);
+    mover.on("drag", e => {
+      r.c = [e.latlng.lat, e.latlng.lng]; const a = cfg().area = retArea(r);
+      lyArea && lyArea.setLatLngs(a); lyEns && lyEns.setLatLngs(retEnsaio(r)); marks.forEach((m, i) => m.setLatLng(a[i])); calc(true);
+    });
+    mover.on("dragend", () => { aplicarRet(); save(); });
+  }
   function irAoPonto(p, fonte) {
     cfg().ponto = p; save(); desenharPino(); map.setView(p, 18);
-    const a = cfg().area, tem = a && a.length >= 3;
-    cadMostra(`Mapa em lat. ${fmt(p[0], 6)} · long. ${fmt(p[1], 6)} (${fonte}). ${tem ? "A área já desenhada continua onde estava." : "Confira no satélite e use Desenhar no mapa para marcar os cantos."}`);
+    const tem = temArea(), d = cadDims;
+    if (d && !tem) montarRet();
+    cadMostra(`Mapa em lat. ${fmt(p[0], 6)} · long. ${fmt(p[1], 6)} (${fonte}). ${tem ? "A área que já existia continua onde estava." : d ? "Área e plano calculados: confira abaixo e ajuste no satélite." : "Use Desenhar no mapa para marcar os cantos: faltou o croqui ou o tamanho da parcela do Caderno."}`);
+    $("pvCadArea").hidden = !(d && tem);
   }
   // sem arquivo: usa o Caderno guardado no ensaio e, se não houver, as coordenadas da ficha
   async function localizarCaderno(arq) {
     if (!map) { toast("O mapa ainda não carregou"); return; }
     const t = S.trial, seq = ++cadSeq, url = `/api/ensaios/${t.id}/caderno`, vale = () => seq === cadSeq && S.trial && S.trial.id === t.id;
-    $("pvCaderno").disabled = true; cadMostra("Lendo as coordenadas do Caderno…");
+    $("pvCaderno").disabled = true; cadDims = null; cadMostra("Lendo as coordenadas do Caderno…");
     let msg = "";
     try {
       const g = arq ? null : (await API.get(url)).caderno;
       if (arq || g) {
         const fd = new FormData(); if (arq) fd.append("caderno", arq);
-        const fi = (await API.upload(url + "/ler", fd)).ensaio.ficha || {};
+        const info = await API.upload(url + "/ler", fd), fi = info.ensaio.ficha || {};
         if (!vale()) return;
+        cadDims = pvDimsCaderno(info.ensaio.croqui, info.parcela);
         const p = pontoValido(fi.latitude, fi.longitude);
         if (p) { irAoPonto(p, arq ? arq.name : g.nome); return; }
         msg = "Este Caderno está sem Lat. e Long. preenchidas.";
@@ -223,11 +265,12 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
     if (a.length >= 2) lyArea = L.polygon(a, { color: "#87b44b", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(map); else lyArea = null;
     a.forEach((p, i) => {
       const m = L.marker(p, { draggable: true, icon: L.divIcon({ className: "pv-vert", iconSize: [14, 14] }), title: "Arraste para ajustar. Clique duas vezes para apagar." }).addTo(map);
-      m.on("drag", e => { a[i] = [e.latlng.lat, e.latlng.lng]; lyArea && lyArea.setLatLngs(a); calc(true); });
+      m.on("drag", e => { if (cfg().ret) soltarRet(); a[i] = [e.latlng.lat, e.latlng.lng]; lyArea && lyArea.setLatLngs(a); calc(true); });
       m.on("dragend", () => { calc(); save(); });
-      m.on("dblclick", () => { a.splice(i, 1); desenharArea(); calc(); save(); });
+      m.on("dblclick", () => { soltarRet(); a.splice(i, 1); desenharArea(); calc(); save(); });
       marks.push(m);
     });
+    desenharRet();
   }
 
   function desenharRota() {
@@ -312,19 +355,24 @@ if (typeof document !== "undefined" && document.getElementById("vooView")) (func
   $("pvGirar").onclick = () => { const p = plano; if (!p) return; cfg().ang = (p.ang + 90) % 180; $("pvAng").value = cfg().ang; calc(); save(); };
   $("pvAuto").onclick = () => { cfg().ang = null; $("pvAng").value = ""; calc(); save(); };
   document.querySelectorAll("[data-pvalt]").forEach(b => b.onclick = () => { cfg().alt = +b.dataset.pvalt; $("pvAlt").value = cfg().alt; calc(); save(); });
-  $("pvCroqui").onclick = () => { const a = croquiArea(); if (!a) return; desenhando = false; $("pvDesenhar").textContent = "Desenhar no mapa"; cfg().area = a; desenharArea(); calc(); enquadrar(); save(); };
+  $("pvCroqui").onclick = () => { const a = croquiArea(); if (!a) return; pararDesenho(); soltarRet(); cfg().area = a; desenharArea(); calc(); enquadrar(); save(); };
   $("pvDesenhar").onclick = () => {
     if (!map) return;
     desenhando = !desenhando;
-    if (desenhando) { cfg().area = []; desenharArea(); }
+    if (desenhando) { soltarRet(); cfg().area = []; desenharArea(); }
     $("pvDesenhar").textContent = desenhando ? "Concluir" : "Desenhar no mapa"; $("pvDesenhar").classList.toggle("on", desenhando);
     map.getContainer().style.cursor = desenhando ? "crosshair" : "";
     calc(); if (!desenhando) save();
   };
   $("pvCaderno").onclick = () => localizarCaderno(null);
+  $("pvCadArea").onclick = montarRet;
+  for (const [id, k] of [["pvRetW", "w"], ["pvRetL", "l"], ["pvRetFolga", "folga"], ["pvRetAng", "ang"]]) $(id).addEventListener("input", () => {
+    const r = cfg().ret, v = parseFloat($(id).value); if (!r || !isFinite(v) || ((k === "w" || k === "l") && !(v >= 1 && v <= 2000)) || (k === "folga" && !(v >= 0 && v <= 200))) return;
+    r[k] = v; aplicarRet(); save();
+  });
   $("pvCadOutro").onclick = () => $("pvCadArq").click();
   $("pvCadArq").onchange = () => { const f = $("pvCadArq").files[0]; $("pvCadArq").value = ""; if (f) localizarCaderno(f); };
-  $("pvLimpar").onclick = () => { cfg().area = null; desenharArea(); calc(); save(); };
+  $("pvLimpar").onclick = () => { soltarRet(); cfg().area = null; desenharArea(); calc(); save(); };
   $("pvLocal").onclick = () => {
     if (!navigator.geolocation || !map) { toast("Este aparelho não informa a localização"); return; }
     navigator.geolocation.getCurrentPosition(p => map.setView([p.coords.latitude, p.coords.longitude], 18), () => toast("Não consegui a localização"), { enableHighAccuracy: true, timeout: 15000 });

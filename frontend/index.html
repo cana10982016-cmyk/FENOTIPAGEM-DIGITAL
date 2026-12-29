@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=42">
+<link rel="stylesheet" href="app.css?v=43">
 <link rel="stylesheet" href="tema.css?v=29">
 <link rel="stylesheet" href="novidades.css?v=1">
 <link rel="stylesheet" href="glossario.css?v=1">
@@ -305,9 +305,19 @@
       <div class="pv-grid">
         <div class="pv-ctl">
           <h3>Área</h3>
-          <div class="btns"><button class="btn" id="pvCroqui" type="button">Usar o croqui do ensaio</button><button class="btn" id="pvCaderno" type="button">Localizar pelo Caderno</button><button class="btn" id="pvDesenhar" type="button">Desenhar no mapa</button><button class="btn" id="pvLocal" type="button">Minha localização</button><button class="btn" id="pvLimpar" type="button">Limpar</button></div>
-          <p class="hint" id="pvCroquiDica">O croqui ainda não está no mapa (precisa de um voo georreferenciado). No primeiro voo, use <b>Localizar pelo Caderno</b> para levar o mapa até as coordenadas do ensaio e desenhe a área clicando nos cantos sobre a imagem de satélite.</p>
-          <div id="pvCadBox" hidden><p class="hint" id="pvCadSt" role="status"></p><div class="btns"><button class="btn small" id="pvCadOutro" type="button">Escolher Caderno (.docx)</button></div><input type="file" id="pvCadArq" accept=".docx" hidden></div>
+          <div class="btns"><button class="btn" id="pvCroqui" type="button">Usar o croqui do ensaio</button><button class="btn" id="pvCaderno" type="button">Calcular pelo Caderno</button><button class="btn" id="pvDesenhar" type="button">Desenhar no mapa</button><button class="btn" id="pvLocal" type="button">Minha localização</button><button class="btn" id="pvLimpar" type="button">Limpar</button></div>
+          <p class="hint" id="pvCroquiDica">O croqui ainda não está no mapa (precisa de um voo georreferenciado). No primeiro voo, use <b>Calcular pelo Caderno</b> para montar a área com as coordenadas, o croqui e o tamanho da parcela, ou desenhe a área clicando nos cantos sobre a imagem de satélite.</p>
+          <div id="pvCadBox" hidden><p class="hint" id="pvCadSt" role="status"></p><div class="btns"><button class="btn small" id="pvCadArea" type="button" hidden>Montar área pelo Caderno</button><button class="btn small" id="pvCadOutro" type="button">Escolher Caderno (.docx)</button></div><input type="file" id="pvCadArq" accept=".docx" hidden></div>
+          <div id="pvRetBox" hidden>
+            <h3>Área pelo Caderno</h3>
+            <p class="hint" id="pvRetTxt"></p>
+            <div class="row2">
+              <div class="field"><label for="pvRetW">Largura do ensaio (m)</label><input type="number" id="pvRetW" min="1" max="2000" step="1"></div>
+              <div class="field"><label for="pvRetL">Comprimento do ensaio (m)</label><input type="number" id="pvRetL" min="1" max="2000" step="1"></div>
+            </div>
+            <div class="field"><label for="pvRetFolga">Margem de erro da posição (m de cada lado)</label><input type="number" id="pvRetFolga" min="0" max="200" step="1"></div>
+            <div class="field"><label for="pvRetAng">Giro da área: <span id="pvRetAngV"></span></label><input type="range" id="pvRetAng" min="0" max="179" step="1"></div>
+          </div>
           <div class="status" id="pvAreaSt"></div>
           <h3>Voo</h3>
           <div class="row2">
@@ -484,7 +494,7 @@
 </dialog>
 <div class="toast" id="toast" hidden></div>
 <script src="app.js?v=65"></script>
-<script src="plano-voo.js?v=3"></script>
+<script src="plano-voo.js?v=4"></script>
 <script src="fotos-drone.js?v=1"></script>
 <script src="novidades.js?v=1"></script>
 <script src="glossario.js?v=1"></script>
