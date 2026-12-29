@@ -576,7 +576,7 @@ def _qualidade(f: Flight, t: Trial | None) -> dict | None:
     """Confere resolução, cobertura do croqui, nitidez, sombra de nuvem e estouro. Nunca impede o voo de seguir."""
     from . import qualidade
     try:
-        c = (t.croqui or {}) if t else {}
+        c = croqui_do_voo(t.croqui, f.id) if t else {}  # a data com croqui próprio é medida na área dela
         return qualidade.avaliar(f.caminho, c if croqui_ready(c) else None, f.bandas)
     except Exception:  # noqa: BLE001
         log.exception("não consegui avaliar a qualidade do voo %s", f.id)

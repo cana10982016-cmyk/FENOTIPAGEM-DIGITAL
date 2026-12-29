@@ -53,3 +53,18 @@ def test_processa_com_croqui_da_data(client):
     # a 1ª data continua com o croqui padrão
     assert client.post(f"/api/ensaios/{tid}/processar?voo={f1['id']}").status_code in (200, 202)
     assert _medias(client, f1["id"], "ExG") == m1
+
+
+def test_qualidade_usa_o_croqui_da_data(client):
+    """A cobertura é medida na área do croqui próprio da data, não na do padrão."""
+    trts = [{"code": "1", "sigla": "A", "nome": "A", "ctrl": True}, {"code": "2", "sigla": "B", "nome": "B"}]
+    tid = client.post("/api/ensaios", json={"nome": "Qualidade por data", "tratamentos": trts}).json()["id"]
+    p = TMP / "cq1.tif"
+    make_tif(p)
+    f = _envia(client, tid, p, "30 DAP")
+    croqui = {"kind": "lonlat", "corners": _cantos(500.0), "rows": 2, "cols": 2, "margin": 0, "gx": 1, "gy": 1,
+              "cells": [["1A", "2A"], ["2B", "1B"]], "por_voo": {str(f["id"]): _cantos()}}
+    assert client.put(f"/api/ensaios/{tid}", json={"croqui": croqui}).status_code == 200
+    assert client.post(f"/api/ensaios/{tid}/processar?voo={f['id']}").status_code in (200, 202)
+    q = client.get(f"/api/voos/{f['id']}").json()["qualidade"]
+    assert q["cobertura_pct"] and q["cobertura_pct"] > 95, q
