@@ -15,6 +15,10 @@ if [ -f deploy/servidor/dominios.txt ]; then
   fi
 fi
 export VERSAO=$(git rev-parse --short HEAD)
-cd deploy/servidor && docker compose up -d --build
+cd deploy/servidor
+# disco quase cheio (menos de 3 GB): apaga antes as sobras de construções antigas, senão a atualização falha
+if [ "$(df --output=avail -k / | tail -1)" -lt 3145728 ]; then docker builder prune -af >/dev/null 2>&1 || true; fi
+docker compose up -d --build
 docker image prune -f >/dev/null 2>&1 || true
+docker builder prune -af --filter until=72h >/dev/null 2>&1 || true
 echo "$(date -Is) no ar: $VERSAO"
