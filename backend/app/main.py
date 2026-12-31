@@ -18,14 +18,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from . import config, stats
+from . import config, espaco, stats
 from .indices import INDICES, RasterError
 from .auth import admin_user, bootstrap_admin, check_password, current_user, hash_password, make_token
 from .db import Flight, PreviewImage, SessionLocal, Trial, User, get_session, init_db
@@ -99,6 +101,10 @@ async def lifespan(app: FastAPI):
         _fix_bad_dates(s)
         if config.PERMITIR_ENVIO:
             _fix_paths(s)
+            try:
+                espaco.limpar_sobras()
+            except Exception:  # noqa: BLE001 — a limpeza nunca impede o site de subir
+                log.exception("falha na limpeza de sobras")
         if config.PERMITIR_ENVIO:
             # voos que estavam no meio do processamento quando o servidor parou
             for f in s.scalars(select(Flight).where(Flight.status.in_(["preparando", "calculando"]))):
@@ -203,9 +209,18 @@ def flight_out(f: Flight, with_results: bool = False) -> dict:
     d["processado_em"] = f.processado_em.isoformat() if f.processado_em else None
     d["tem_resultados"] = bool(f.resultados)
     d["recortado"] = bool(f.caminho) and Path(f.caminho + ORIG).exists()
+    d["pode_montar"] = _pode_montar(f)
     if with_results:
         d["resultados"] = f.resultados or {}
     return d
+
+
+def _pode_montar(f: Flight) -> bool:
+    """A montagem falhou e as fotos ainda estão no servidor: dá para montar de novo sem reenviar."""
+    if f.status != "erro" or not f.odm_fotos or f.caminho or not config.PERMITIR_ENVIO:
+        return False
+    from . import odm
+    return odm.fotos_guardadas(f) >= 5
 
 
 def trial_out(t: Trial, with_results: bool = False) -> dict:
@@ -255,6 +270,21 @@ def _odm_info():
 
 
 _EM_ENVIO = {"n": 0}
+
+
+@app.exception_handler(espaco.SemEspaco)
+async def _sem_espaco(request, exc):
+    return JSONResponse({"detail": str(exc)}, 507)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _erro_http(request, exc):
+    """O FastAPI responde em inglês, sem o motivo, quando não consegue gravar o arquivo que está chegando."""
+    if exc.detail == "There was an error parsing the body":
+        if espaco.disco_cheio(exc.__cause__):
+            return JSONResponse({"detail": "O disco do servidor encheu durante o envio. Exclua voos que não usa mais e envie de novo"}, 507)
+        return JSONResponse({"detail": "O arquivo chegou incompleto ao servidor. Confira a internet e envie de novo"}, exc.status_code)
+    return await http_exception_handler(request, exc)
 
 
 @app.middleware("http")
@@ -506,6 +536,8 @@ def delete_trial(tid: int, u: User = Depends(current_user), s: Session = Depends
     paths = [p for f in t.voos for p in (f.caminho, f.previa, f.dsm_caminho) if p]
     paths += [p + ORIG for f in t.voos for p in (f.caminho, f.dsm_caminho) if p]
     fids = [f.id for f in t.voos]
+    from . import odm
+    odm_res = [p for f in t.voos if f.odm_fotos for p in odm.resultados(f)]
     if fids:
         s.execute(delete(PreviewImage).where(PreviewImage.voo_id.in_(fids)))
     s.delete(t)
@@ -513,6 +545,10 @@ def delete_trial(tid: int, u: User = Depends(current_user), s: Session = Depends
     paths += [str(_caderno_path(tid)), str(_caderno_path(tid).with_suffix(".json")), str(_planilha_path(tid)), str(_planilha_path(tid).with_suffix(".xls.json"))]
     for p in paths:
         Path(p).unlink(missing_ok=True)
+    for p in odm_res:
+        espaco.apagar_resultado(p)
+    for fid in fids:
+        shutil.rmtree(odm.fotos_dir(fid), ignore_errors=True)
     return {"ok": True}
 
 
@@ -641,6 +677,25 @@ def _auto_process(tid: int, fid: int) -> None:
     _process(tid, [fid])
 
 
+def _gravar(origem, dest: Path) -> None:
+    """Grava o arquivo recebido; se não couber, não deixa um pedaço para trás."""
+    try:
+        with dest.open("wb") as out:
+            shutil.copyfileobj(origem, out, length=8 * 1024 * 1024)
+    except OSError as e:
+        dest.unlink(missing_ok=True)
+        if espaco.disco_cheio(e):
+            raise espaco.SemEspaco("O disco do servidor encheu durante o envio. Exclua voos que não usa mais e envie de novo") from e
+        raise
+
+
+@app.get("/api/espaco")
+def conferir_espaco(tamanho: int = Query(0, ge=0), _: User = Depends(current_user)):
+    """A tela confere antes de enviar um arquivo grande (ele ocupa o dobro enquanto é recebido)."""
+    espaco.exigir(tamanho * 2, "receber este arquivo")
+    return {"ok": True, "livre": espaco.livre()}
+
+
 @app.post("/api/ensaios/{tid}/voos", status_code=201)
 def upload_flight(tid: int, bg: BackgroundTasks, arquivo: UploadFile = File(...), rotulo: str = Form(""), data_voo: str = Form(""),
                   _: User = Depends(current_user), s: Session = Depends(get_session)):
@@ -651,8 +706,7 @@ def upload_flight(tid: int, bg: BackgroundTasks, arquivo: UploadFile = File(...)
     if not ALLOWED.search(name):
         raise HTTPException(400, "Envie um GeoTIFF (.tif) ou uma imagem JPG/PNG.")
     dest = config.UPLOAD_DIR / f"{tid}_{uuid.uuid4().hex[:10]}{Path(name).suffix.lower()}"
-    with dest.open("wb") as out:
-        shutil.copyfileobj(arquivo.file, out, length=8 * 1024 * 1024)
+    _gravar(arquivo.file, dest)
     data_voo = _data_ok(data_voo)
     f = Flight(ensaio_id=t.id, rotulo=rotulo or data_voo or name, data_voo=data_voo, arquivo=name, caminho=str(dest),
                tamanho=dest.stat().st_size, status="preparando")
@@ -666,6 +720,7 @@ class FotosIn(BaseModel):
     rotulo: str = ""
     data_voo: str = ""
     qualidade: str = "completo"
+    tamanho: int = Field(0, ge=0)  # soma das fotos em bytes, para conferir o espaço antes do envio
 
 
 def _need_envio():
@@ -678,6 +733,8 @@ def start_photos(tid: int, body: FotosIn, _: User = Depends(current_user), s: Se
     """Cria um voo que será montado pelo OpenDroneMap a partir das fotos (enviadas em lotes depois)."""
     _need_envio()
     t = get_trial(s, tid)
+    if body.tamanho:
+        espaco.exigir(body.tamanho * (1 + espaco.FATOR_MONTAGEM), "receber e montar estas fotos")
     q = body.qualidade if body.qualidade in ("rapido", "completo", "maxima") else "completo"
     f = Flight(ensaio_id=t.id, rotulo=body.rotulo or body.data_voo or "Fotos do drone", data_voo=_data_ok(body.data_voo),
                arquivo="Fotos do drone", status="fotos", odm_qualidade=q, odm_fotos=0, tamanho=0)
@@ -703,8 +760,7 @@ def upload_photos(fid: int, fotos: list[UploadFile] = File(...), _: User = Depen
         if Path(name).suffix.lower() not in odm.FOTO_EXT:
             continue
         dest = d / name
-        with dest.open("wb") as out:
-            shutil.copyfileobj(up.file, out, length=4 * 1024 * 1024)
+        _gravar(up.file, dest)
         n, tam = n + 1, tam + dest.stat().st_size
     f.odm_fotos = sum(1 for p in d.iterdir() if p.suffix.lower() in odm.FOTO_EXT)
     f.tamanho = sum(p.stat().st_size for p in d.iterdir())
@@ -722,6 +778,10 @@ def assemble(fid: int, _: User = Depends(current_user), s: Session = Depends(get
     if f.odm_fotos < 5:
         raise HTTPException(400, "Envie pelo menos 5 fotos com sobreposição.")
     from . import odm
+    if odm.fotos_guardadas(f) < 5:
+        raise HTTPException(409, "As fotos deste voo não estão mais no servidor. Exclua o voo e envie de novo.")
+    odm.apagar_parciais(f)
+    odm.exigir_espaco(f)
     for u in {f.odm_uuid, f.odm_uuid_dsm} - {"", None}:
         odm.remove_task(u)
     f.status, f.erro, f.odm_uuid, f.odm_uuid_dsm, f.odm_progresso = "montando", "", "", "", None
@@ -764,6 +824,8 @@ def delete_flight(fid: int, _: User = Depends(current_user), s: Session = Depend
             for u in {f.odm_uuid, f.odm_uuid_dsm} - {"", None}:
                 odm.remove_task(u)
         shutil.rmtree(odm.fotos_dir(f.id), ignore_errors=True)
+        for p in odm.resultados(f):
+            espaco.apagar_resultado(p)
     s.execute(delete(PreviewImage).where(PreviewImage.voo_id == f.id))
     t = f.ensaio
     s.delete(f)
@@ -787,8 +849,7 @@ def upload_dsm(fid: int, bg: BackgroundTasks, arquivo: UploadFile = File(...), _
     if not re.search(r"\.(tif|tiff)$", name, re.I):
         raise HTTPException(400, "Envie o DSM em GeoTIFF (.tif).")
     dest = config.UPLOAD_DIR / f"{f.ensaio_id}_{uuid.uuid4().hex[:10]}_dsm.tif"
-    with dest.open("wb") as out:
-        shutil.copyfileobj(arquivo.file, out, length=8 * 1024 * 1024)
+    _gravar(arquivo.file, dest)
     from . import raster
     try:
         raster.inspect_dsm(dest)

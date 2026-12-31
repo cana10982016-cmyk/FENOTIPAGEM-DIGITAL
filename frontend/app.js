@@ -580,7 +580,8 @@ function guessDate(n) {
   for (const m of n.matchAll(/(?<!\d)(\d{2})[-_.](\d{2})[-_.](\d{4})(?!\d)/g)) { const r = ok(m[3], m[2], m[1]); if (r) return r; }
   return "";
 }
-function upload(file) {
+async function upload(file) {
+  try { await API.get("/api/espaco?tamanho=" + file.size); } catch (er) { $("upProg").hidden = false; $("upBar").style.width = "0"; $("upTxt").textContent = er.message; return; }
   const fd = new FormData(); fd.append("arquivo", file);
   const date = $("upDate").value || guessDate(file.name);
   fd.append("data_voo", date);
@@ -635,7 +636,7 @@ function renderFlights() {
       if (a === "baixar" || a === "baixardsm") { try { const r = await API.post(`/api/voos/${f.id}/baixar?tipo=${a === "baixardsm" ? "dsm" : "orto"}`); location.href = r.url; } catch (er) { toast(er.message); } return; }
       if (!ENVIO) { toast("Faça isso pelo computador do servidor."); return; }
       try {
-        if (a === "dsm") { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".tif,.tiff"; inp.onchange = async () => { if (!inp.files[0]) return; const fd = new FormData(); fd.append("arquivo", inp.files[0]); toast("Enviando o DSM…"); try { await API.upload("/api/voos/" + f.id + "/dsm", fd); toast("DSM recebido. Com o croqui pronto, a altura das plantas é calculada sozinha em instantes."); await refreshTrial(); renderFlights(); } catch (er) { toast(er.message); } }; inp.click(); }
+        if (a === "dsm") { const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".tif,.tiff"; inp.onchange = async () => { if (!inp.files[0]) return; const fd = new FormData(); fd.append("arquivo", inp.files[0]); toast("Enviando o DSM…"); try { await API.get("/api/espaco?tamanho=" + inp.files[0].size); await API.upload("/api/voos/" + f.id + "/dsm", fd); toast("DSM recebido. Com o croqui pronto, a altura das plantas é calculada sozinha em instantes."); await refreshTrial(); renderFlights(); } catch (er) { toast(er.message); } }; inp.click(); }
         if (a === "rmdsm") { await API.del("/api/voos/" + f.id + "/dsm"); await refreshTrial(); renderFlights(); }
         if (a === "solo") {
           S.trial.ajustes.dtm_voo = ref ? null : f.id; dirty = true; await flushSave();
@@ -652,6 +653,11 @@ function renderFlights() {
       await API.del("/api/voos/" + f.id); delete S.bmp[f.id]; if (S.cur === f.id) S.cur = null; await refreshTrial(); renderFlights(); renderDateRadios(); fitView(); };
     d.appendChild(del);
     if (f.erro) { const e = document.createElement("p"); e.className = "err"; e.textContent = f.erro; d.appendChild(e); }
+    if (f.pode_montar && ENVIO) {
+      const v = document.createElement("div"); v.className = "status"; v.innerHTML = `As ${f.odm_fotos} fotos continuam no servidor: não precisa enviar de novo. <div class="btns" style="margin-top:6px"><button class="btn primary">Montar de novo</button></div>`;
+      v.querySelector("button").onclick = async e => { e.target.disabled = true; try { await API.post(`/api/voos/${f.id}/montar`); toast("Montagem iniciada."); await refreshTrial(); renderFlights(); pollIfBusy(); } catch (er) { e.target.disabled = false; toast(er.message); } };
+      m.appendChild(v);
+    }
     if (f.status === "processado" && croqMudou(f)) {
       const v = document.createElement("div"); v.className = "status warn"; v.innerHTML = 'O croqui mudou depois do cálculo: os índices deste voo ainda são das parcelas antigas. <div class="btns" style="margin-top:6px"><button class="btn primary">Recalcular este voo</button></div>';
       v.querySelector("button").onclick = async () => { try { await flushSave(); await API.post(`/api/ensaios/${S.trial.id}/processar?voo=${f.id}`); toast("Recalculando este voo…"); await refreshTrial(); renderFlights(); pollIfBusy(); } catch (e) { toast(e.message); } };
@@ -670,10 +676,11 @@ async function sendPhotos(all, dataFotos) {
   const fotos = all.filter(f => /\.(jpe?g|tiff?|png|dng)$/i.test(f.name));
   if (fotos.length < 5) { toast(fotos.length ? "São necessárias pelo menos 5 fotos." : "Nenhuma foto encontrada nessa pasta."); return; }
   const txt = $("odmTxt"), bar = $("odmBar"); $("odmProg").hidden = false; $("odmDir").disabled = $("odmFiles").disabled = true;
-  const total = fotos.reduce((a, f) => a + f.size, 0); let sent = 0;
+  const total = fotos.reduce((a, f) => a + f.size, 0); let sent = 0, criado = false;
+  bar.style.width = "0"; txt.textContent = "Conferindo o espaço no servidor…";
   try {
     const date = $("upDate").value || dataFotos || guessDate(fotos[0].name);
-    const f = await API.post(`/api/ensaios/${S.trial.id}/fotos`, { rotulo: $("upLabel").value || (date ? date.split("-").reverse().join("/") : "Fotos do drone"), data_voo: date || "", qualidade: $("odmQual").value });
+    const f = await API.post(`/api/ensaios/${S.trial.id}/fotos`, { rotulo: $("upLabel").value || (date ? date.split("-").reverse().join("/") : "Fotos do drone"), data_voo: date || "", qualidade: $("odmQual").value, tamanho: total }); criado = true;
     for (let i = 0; i < fotos.length; i += 8) {
       const fd = new FormData(); fotos.slice(i, i + 8).forEach(x => fd.append("fotos", x, x.name));
       for (let tent = 0; ; tent++) { try { await API.upload(`/api/voos/${f.id}/fotos`, fd); break; } catch (er) { if (tent >= 2) throw er; await sleep(2000); } }
@@ -684,7 +691,7 @@ async function sendPhotos(all, dataFotos) {
     txt.textContent = `${fotos.length} fotos recebidas. A montagem começou. Pode fechar esta tela: o andamento aparece no cartão do voo.`;
     $("upLabel").value = ""; $("upDate").value = "";
     await refreshTrial(); renderFlights(); pollIfBusy();
-  } catch (er) { txt.textContent = "O envio parou: " + er.message + ". O voo ficou como “Fotos incompletas”; exclua e envie de novo."; await refreshTrial(); renderFlights(); }
+  } catch (er) { const msg = er.message.replace(/\.$/, ""); txt.textContent = criado ? "O envio parou: " + msg + ". O voo ficou como “Fotos incompletas”; exclua e envie de novo." : msg + "."; await refreshTrial(); renderFlights(); }
   finally { $("odmDir").disabled = $("odmFiles").disabled = false; }
 }
 

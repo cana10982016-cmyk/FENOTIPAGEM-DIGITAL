@@ -21,7 +21,7 @@ from pathlib import Path
 import requests
 from sqlalchemy import select
 
-from . import config, nuvem, recorte
+from . import config, espaco, nuvem, recorte
 from .db import Flight, SessionLocal, Trial
 
 log = logging.getLogger("fenotipagem.odm")
@@ -216,9 +216,30 @@ def _baixar_zip(uid: str, want: str, dest: Path) -> bool:
         z.unlink(missing_ok=True)
 
 
-def _fetch_results(f: Flight, dsm_uid: str | None) -> tuple[Path, Path | None]:
+def resultados(f: Flight) -> tuple[Path, Path]:
+    """Onde ficam o ortomosaico e o DSM montados deste voo."""
     base = config.UPLOAD_DIR / f"{f.ensaio_id}_odm{f.id}"
-    orto, dsm = Path(f"{base}.tif"), Path(f"{base}_dsm.tif")
+    return Path(f"{base}.tif"), Path(f"{base}_dsm.tif")
+
+
+def apagar_parciais(f: Flight) -> None:
+    """Resultados de uma montagem que não terminou (o voo ainda não aponta para eles)."""
+    for p in resultados(f):
+        if str(p) not in (f.caminho, f.dsm_caminho):
+            espaco.apagar_resultado(p)
+
+
+def fotos_guardadas(f: Flight) -> int:
+    d = fotos_dir(f.id)
+    return sum(1 for p in d.iterdir() if p.suffix.lower() in FOTO_EXT) if d.is_dir() else 0
+
+
+def exigir_espaco(f: Flight) -> None:
+    espaco.exigir((f.tamanho or 0) * espaco.FATOR_MONTAGEM, "montar este voo")
+
+
+def _fetch_results(f: Flight, dsm_uid: str | None) -> tuple[Path, Path | None]:
+    orto, dsm = resultados(f)
     if not (_download(f.odm_uuid, "orthophoto.tif", orto) or _baixar_zip(f.odm_uuid, "odm_orthophoto/odm_orthophoto.tif", orto)):
         raise OdmError("O OpenDroneMap terminou mas não entregou o ortomosaico.")
     ok_d = bool(dsm_uid) and (_download(dsm_uid, "dsm.tif", dsm) or _baixar_zip(dsm_uid, "odm_dem/dsm.tif", dsm))
@@ -323,6 +344,7 @@ def _step(prepare) -> None:
                         f.erro = f"O OpenDroneMap não está acessível em {_base()}. Vou tentar de novo."
                         s.commit()
                         continue
+                    exigir_espaco(f)  # antes de gastar a montagem: sem lugar para o resultado, ela se perde no fim
                     f.erro = ""
                     s.commit()
                     uid, uid_dsm = _submit(f)
@@ -360,7 +382,11 @@ def _step(prepare) -> None:
                 else:
                     f.odm_progresso, f.erro = round((prog_o + prog_d) / 2, 1), ""
                     s.commit()
+            except espaco.SemEspaco as e:
+                f.status, f.erro = "erro", f"{e}. As fotos continuam guardadas."
+                s.commit()
             except OdmError as e:
+                apagar_parciais(f)
                 f.status, f.erro = "erro", str(e)
                 s.commit()
             except requests.RequestException as e:
@@ -368,7 +394,9 @@ def _step(prepare) -> None:
                 s.commit()
             except Exception as e:  # noqa: BLE001
                 log.exception("falha na montagem do voo %s", fid)
-                f.status, f.erro = "erro", f"Falha na montagem: {e}"
+                apagar_parciais(f)
+                f.status, f.erro = "erro", ("O disco do servidor encheu durante a montagem. As fotos continuam guardadas: libere espaço "
+                                            "e monte de novo." if espaco.disco_cheio(e) else f"Falha na montagem: {e}")
                 s.commit()
 
 
